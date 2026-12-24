@@ -22,7 +22,7 @@ export function toDTO(g: Row, labels = typeLabels()): GarmentDTO {
   return { ...g, cutoutUrl: url(g.cutoutPath), thumbUrl: url(g.thumbPath), originalUrl: url(g.originalPath)!, typeLabel: g.typeId ? labels.get(g.typeId) ?? null : null }
 }
 
-export type GarmentQuery = { status?: GarmentStatus, slot?: Slot, family?: ColorFamily, formality?: Formality, season?: Season }
+export type GarmentQuery = { status?: GarmentStatus, slot?: Slot, typeId?: string, family?: ColorFamily, formality?: Formality, season?: Season }
 
 export function listGarments(q: GarmentQuery): GarmentDTO[] {
   const status = q.status ?? 'ready'
@@ -30,6 +30,7 @@ export function listGarments(q: GarmentQuery): GarmentDTO[] {
     // The review page shows errors alongside drafts so they can be retried or discarded.
     status === 'review' ? inArray(garments.status, ['processing', 'review', 'error']) : eq(garments.status, status),
     q.slot && eq(garments.slot, q.slot),
+    q.typeId && eq(garments.typeId, q.typeId),
     q.formality && sql`exists (select 1 from json_each(${garments.formality}) where value = ${q.formality})`,
     q.season && sql`exists (select 1 from json_each(${garments.seasons}) where value = ${q.season})`
   ].filter(Boolean)

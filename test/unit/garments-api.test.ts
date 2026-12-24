@@ -75,6 +75,12 @@ describe('listGarments', () => {
     expect(listGarments({ family: 'blu_scuro' }).map(g => g.id)).toEqual(['navy2'])
   })
 
+  it('filters by category', async () => {
+    await seed('j', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
+    await seed('p', { status: 'ready', typeId: 'pantaloni', slot: 'sotto' })
+    expect(listGarments({ typeId: 'pantaloni' }).map(g => g.id)).toEqual(['p'])
+  })
+
   it('exposes urls and the type label', async () => {
     await seed('r', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
     expect(listGarments({})[0]).toMatchObject({ cutoutUrl: '/images/r/cutout.webp', typeLabel: 'Jeans' })
