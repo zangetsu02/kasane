@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { garments } from '../../server/database/schema'
 import { useDb } from '../../server/utils/db'
-import { confirmImport, createPreview } from '../../server/utils/imports'
+import { confirmImport, createPreview, pruneImports } from '../../server/utils/imports'
 import type { ReadResult } from '../../server/utils/browser'
 import { solid, useTempData } from './helpers'
 
@@ -41,6 +41,15 @@ describe('createPreview', () => {
     const read = reader()
     await expect(createPreview('https://shop.example.com/x', read, async () => ['192.168.1.2'])).rejects.toMatchObject({ statusCode: 400 })
     expect(read).not.toHaveBeenCalled()
+  })
+})
+
+describe('pruneImports', () => {
+  it('keeps a preview that another request is still writing', async () => {
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(previewDir('11111111-1111-4111-8111-111111111111'), { recursive: true })
+    await pruneImports()
+    expect(existsSync(previewDir('11111111-1111-4111-8111-111111111111'))).toBe(true)
   })
 })
 

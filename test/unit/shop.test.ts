@@ -17,6 +17,12 @@ describe('extractProduct', () => {
       gallery: [dir + '208985714-1-cashmereeblue?$n_640w$', dir + '208985714-2?$n_640w$', dir + '208985714-4', 'https://images.asos-media.com/products/jj-rebel-smart-shirt-in-white/207150537-1-white'] }
     expect(extractProduct(asos)!.images).toEqual([dir + '208985714-1-cashmereeblue', dir + '208985714-2?$n_640w$', dir + '208985714-4'])
   })
+  it('leaves out gallery photos of other products kept in the same flat folder', () => {
+    const dir = 'https://cdn.shopify.com/s/files/1/0123/files/'
+    const shop = { ...zara, url: 'https://shop.example.com/p/x', ldJson: [{ '@type': 'Product', name: 'Camicia', image: dir + 'camicia-blu-1.jpg' }],
+      gallery: [dir + 'maglione-rosso.jpg', dir + 'scarpe-nere.jpg'] }
+    expect(extractProduct(shop)!.images).toEqual([dir + 'camicia-blu-1.jpg'])
+  })
   it('reads a Zara product and dedupes photos', () => {
     expect(extractProduct(zara)).toEqual({ name: 'CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', brand: 'ZARA', images: [
       'https://static.zara.net/a/07200308500-a1/07200308500-a1.jpg?w=560', 'https://static.zara.net/a/07200308500-p/07200308500-p.jpg?w=560'] })

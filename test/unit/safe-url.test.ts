@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { assertPublicUrl, isPrivateAddress, isPublicHost } from '../../server/utils/safe-url'
 
 const MSG = 'Questo non sembra il link di un prodotto'
@@ -30,11 +30,24 @@ describe('isPrivateAddress', () => {
 
 describe('isPublicHost', () => {
   it('does not remember a failed lookup, so a network blip does not block a shop until restart', async () => {
-    const cache = new Map<string, Promise<boolean>>()
+    const cache = new Map()
     let up = false
     const lookup = async () => { if (!up) throw new Error('EAI_AGAIN'); return ['23.45.67.89'] }
     expect(await isPublicHost('www.zara.com', lookup, cache)).toBe(false)
     up = true
     expect(await isPublicHost('www.zara.com', lookup, cache)).toBe(true)
+  })
+  it('checks a public host again after a few minutes, so a name that moves home is caught', async () => {
+    vi.useFakeTimers()
+    try {
+      const cache = new Map()
+      let ip = '23.45.67.89'
+      const lookup = async () => [ip]
+      expect(await isPublicHost('evil.example', lookup, cache)).toBe(true)
+      ip = '192.168.178.165'
+      expect(await isPublicHost('evil.example', lookup, cache)).toBe(true)
+      vi.advanceTimersByTime(6 * 60_000)
+      expect(await isPublicHost('evil.example', lookup, cache)).toBe(false)
+    } finally { vi.useRealTimers() }
   })
 })

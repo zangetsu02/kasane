@@ -38,12 +38,14 @@ async function readMeta(previewId: string): Promise<Meta | null> {
   }
 }
 
-/** Deletes previews older than 30 minutes, and leftovers without a readable meta. */
+/** Deletes previews older than 30 minutes, including leftovers without a readable meta. */
 export async function pruneImports(): Promise<void> {
   const ids = await readdir(importsDir()).catch(() => [] as string[])
   await Promise.all(ids.map(async (id) => {
     const meta = await readMeta(id)
-    if (!meta || Date.now() - meta.createdAt > PREVIEW_TTL_MS) await rm(importPath(id), { recursive: true, force: true })
+    // No meta yet can mean another request is still writing it: go by the folder's age then.
+    const createdAt = meta?.createdAt ?? (await stat(importPath(id)).catch(() => null))?.mtimeMs ?? 0
+    if (Date.now() - createdAt > PREVIEW_TTL_MS) await rm(importPath(id), { recursive: true, force: true })
   }))
 }
 

@@ -30,7 +30,10 @@ export function isPrivateAddress(ip: string): boolean {
   return true // not an address at all: treat as unsafe
 }
 
-const hostCache = new Map<string, Promise<boolean>>()
+type HostCache = Map<string, { ok: Promise<boolean>, at: number }>
+const hostCache: HostCache = new Map()
+// A name can be pointed elsewhere at any time: "public" is trusted for a few minutes only.
+const HOST_TTL_MS = 5 * 60_000
 
 async function hostIsPublic(host: string, lookup: Lookup): Promise<boolean> {
   const h = host.replace(/^\[|\]$/g, '').toLowerCase()
@@ -44,16 +47,16 @@ async function hostIsPublic(host: string, lookup: Lookup): Promise<boolean> {
 }
 
 /** Same check as assertPublicUrl, for every request the browser makes; cached per host. */
-export function isPublicHost(host: string, lookup: Lookup = defaultLookup, cache: Map<string, Promise<boolean>> | null = lookup === defaultLookup ? hostCache : null): Promise<boolean> {
+export function isPublicHost(host: string, lookup: Lookup = defaultLookup, cache: HostCache | null = lookup === defaultLookup ? hostCache : null): Promise<boolean> {
   if (!cache) return hostIsPublic(host, lookup)
   const hit = cache.get(host)
-  if (hit) return hit
-  const p = hostIsPublic(host, lookup)
-  // Only "public" is remembered: a failed lookup (network blip) is retried next time.
+  if (hit && Date.now() - hit.at < HOST_TTL_MS) return hit.ok
+  const ok = hostIsPublic(host, lookup)
   if (cache.size > 2000) cache.clear()
-  cache.set(host, p)
-  p.then(ok => { if (!ok) cache.delete(host) })
-  return p
+  cache.set(host, { ok, at: Date.now() })
+  // Only "public" is remembered: a failed lookup (network blip) is retried next time.
+  ok.then((v) => { if (!v) cache.delete(host) })
+  return ok
 }
 
 export async function assertPublicUrl(raw: string, lookup: Lookup = defaultLookup): Promise<URL> {

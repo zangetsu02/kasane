@@ -43,16 +43,20 @@ function absolute(urls: string[], base: string): string[] {
 const folder = (u: URL) => u.origin + u.pathname.slice(0, u.pathname.lastIndexOf('/') + 1)
 const photoKey = (u: URL) => u.origin + u.pathname
 
-/** Adds gallery photos stored in the same folder as a product photo: the same product's other shots, not other products. */
+/** Adds gallery photos stored next to a product photo and named with its product code: the same product's other shots. */
 function withGallery(images: string[], gallery: string[]): string[] {
   const urls = images.map(i => new URL(i))
   const folders = new Set(urls.map(folder))
   const seen = new Set(urls.map(photoKey))
+  // The product's own code (ASOS: 208985714-2) must be in the file name, so a flat CDN folder
+  // shared by every product does not let "you may also like" photos in.
+  const codes = new Set(urls.flatMap(u => u.pathname.split('/').pop()!.match(/\d{5,}/g) ?? []))
   const out = [...images]
   for (const g of gallery) {
     let u: URL
     try { u = new URL(g) } catch { continue }
-    if (!folders.has(folder(u)) || seen.has(photoKey(u))) continue
+    const name = u.pathname.split('/').pop()!
+    if (!folders.has(folder(u)) || seen.has(photoKey(u)) || ![...codes].some(c => name.includes(c))) continue
     seen.add(photoKey(u))
     out.push(u.href)
   }
