@@ -85,6 +85,28 @@ describe('generateOutfits', () => {
     expect(new Set(tops).size).toBe(3)
   })
 
+  it('spreads the jackets across the cards and lets a tee hidden under two layers repeat', () => {
+    // The owner's cold wardrobe, by dominant colour: the same jacket came up on 3 of 5 cards.
+    const half = (a: string, b: string) => ({ colors: [{ hex: a, weight: 0.5 }, { hex: b, weight: 0.5 }] })
+    const summer = { seasons: ['mild', 'hot'] as Season[] }
+    const whiteTee = g('top', '#ffffff', { ...summer, typeId: 't-shirts-tops', ...half('#2e2e2e', '#ffffff') })
+    const jackets = [g('outerwear', '#1e1a19'), g('outerwear', '#1b1b1c'), g('outerwear', '#303030')]
+    const w = [
+      whiteTee, g('top', '#0b0a0b', summer),
+      g('layer', '#161616'), g('layer', '#131215'), g('layer', '#383431'), g('layer', '#692f38'), g('layer', '#480216'),
+      g('layer', '#3c3833'), g('layer', '#efe1c6', half('#efe1c6', '#f4c0ca')),
+      ...jackets,
+      g('bottom', '#151515'), g('bottom', '#1a1a16'), g('bottom', '#0d1d4f', { typeId: 'jeans' }), g('bottom', '#252b32', { typeId: 'jeans' }),
+      g('feet', '#86561f'), g('feet', '#c3b9b0'), g('feet', '#363737')
+    ]
+    const r = generateOutfits(w, { style: 'casual', season: 'cold' }, {})
+    const uses = (id: string) => r.proposals.filter(p => p.garmentIds.includes(id)).length
+    expect(r.proposals.length).toBe(5)
+    for (const j of jackets) expect(uses(j.id)).toBeLessThanOrEqual(2)
+    // Under a sweater and a jacket the tee is a collar and a hem: the best one may stay.
+    expect(uses(whiteTee.id)).toBeGreaterThanOrEqual(3)
+  })
+
   it('is deterministic for a given seed', () => {
     const w = basics()
     const a = generateOutfits(w, { style: 'casual', season: 'mild' }, { seed: 7 })
