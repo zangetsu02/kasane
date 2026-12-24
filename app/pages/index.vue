@@ -15,7 +15,8 @@ const groups = computed(() => {
     .map(t => ({ id: t.id, label: t.label, section: t.section as string | null, items: data.value.filter(g => g.typeId === t.id) }))
     .filter(g => g.items.length)
   const loose = data.value.filter(g => !g.typeId || !known.has(g.typeId))
-  if (loose.length) out.push({ id: 'none', label: 'Senza categoria', section: null, items: loose })
+  // Until the categories load, every garment would look uncategorised: wait for them.
+  if (loose.length && types.value.length) out.push({ id: 'none', label: 'Senza categoria', section: null, items: loose })
   return out.map((g, i) => ({ ...g, heading: g.section && g.section !== out[i - 1]?.section ? SECTION_LABELS[g.section as keyof typeof SECTION_LABELS] : null }))
 })
 

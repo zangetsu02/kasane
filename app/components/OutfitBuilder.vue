@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GarmentDTO } from '~~/server/utils/garments'
-import { SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
+import { BODY_ORDER, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
 import { clashes, validateOutfit } from '~~/shared/outfit/validate'
 
 const props = defineProps<{ initial?: GarmentDTO[], name?: string | null, formality?: Formality | null, season?: Season | null, busy?: boolean }>()
@@ -10,7 +10,6 @@ const picked = ref<GarmentDTO[]>([...(props.initial ?? [])])
 const name = ref(props.name ?? '')
 const picking = ref<Slot | null>(null)
 
-const BODY_ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'intero', 'piedi', 'accessori']
 const { settings } = useSettings()
 // A men-only wardrobe has no dresses: hide that row unless an outfit already has one.
 const rows = computed(() => BODY_ORDER

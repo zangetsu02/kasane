@@ -125,7 +125,7 @@ const SYNONYMS: Record<string, string> = {
   'pantaloncini': 'shorts', 'bermuda': 'shorts',
   'tuta': 'tute-sport', 'jogger': 'tute-sport', 'joggers': 'tute-sport', 'sweatpants': 'tute-sport', 'leggings': 'tute-sport', 'pantaloni sportivi': 'tute-sport',
   'gonna': 'gonne', 'minigonna': 'gonne', 'skirt': 'gonne',
-  'vestito': 'vestiti', 'abito': 'vestiti', 'dress': 'vestiti',
+  'vestito': 'vestiti', 'dress': 'vestiti', // not "abito": in men's shop names it is a suit
   'tuta intera': 'tute-intere', 'salopette': 'tute-intere', 'jumpsuit': 'tute-intere',
   'sneaker': 'sneakers', 'scarpe da ginnastica': 'sneakers', 'trainers': 'sneakers',
   'stivale': 'stivali', 'stivaletti': 'stivali', 'stivaletto': 'stivali', 'anfibi': 'stivali', 'boot': 'stivali', 'boots': 'stivali', 'chelsea': 'stivali',

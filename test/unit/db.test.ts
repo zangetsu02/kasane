@@ -45,17 +45,20 @@ describe('db', () => {
     journal.entries = journal.entries.slice(0, 3)
     writeFileSync(join(old, 'meta/_journal.json'), JSON.stringify(journal))
     migrateDB(db, old)
-    db.$client.prepare("INSERT INTO garment_types (id, slot, label, builtin) VALUES ('mio', 'piedi', 'Scarpe da trekking', 0)").run()
-    db.$client.prepare("INSERT INTO garments (id, status, original_path, created_at, type_id, slot) VALUES ('a', 'ready', 'a/o.jpg', 1, 'capospalla-piumino', 'capospalla'), ('b', 'ready', 'b/o.jpg', 1, 'sotto-gonna', 'sotto'), ('c', 'ready', 'c/o.jpg', 1, 'mio', 'piedi')").run()
+    db.$client.prepare("INSERT INTO garment_types (id, slot, label, builtin) VALUES ('mio', 'piedi', 'Scarpe da trekking', 0), ('doppio', 'piedi', 'mocassini', 0)").run()
+    db.$client.prepare("INSERT INTO garments (id, status, original_path, created_at, type_id, slot) VALUES ('a', 'ready', 'a/o.jpg', 1, 'capospalla-piumino', 'capospalla'), ('b', 'ready', 'b/o.jpg', 1, 'sotto-gonna', 'sotto'), ('c', 'ready', 'c/o.jpg', 1, 'mio', 'piedi'), ('d', 'ready', 'd/o.jpg', 1, 'doppio', 'piedi')").run()
 
     migrateDB(db)
     const byId = Object.fromEntries(db.select().from(garments).all().map(g => [g.id, g]))
     expect(byId.a).toMatchObject({ typeId: 'giacche', slot: 'capospalla' })
     expect(byId.b).toMatchObject({ typeId: 'gonne', slot: 'sotto' })
     expect(byId.c).toMatchObject({ typeId: 'mio', slot: 'piedi' })
+    // A custom category named like a catalogue one merges into it instead of showing twice.
+    expect(byId.d).toMatchObject({ typeId: 'mocassini', slot: 'piedi' })
     const types = db.select().from(garmentTypes).all()
     expect(types.find(t => t.id === 'mio')).toMatchObject({ section: 'scarpe', gender: 'tutti' })
     expect(types.some(t => t.id === 'capospalla-piumino')).toBe(false)
+    expect(types.some(t => t.id === 'doppio')).toBe(false)
   })
 
   it('stores settings as json values', () => {

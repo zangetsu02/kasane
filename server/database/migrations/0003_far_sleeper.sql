@@ -73,3 +73,11 @@ UPDATE garments SET slot = (SELECT slot FROM garment_types t WHERE t.id = garmen
 DELETE FROM garment_types WHERE id IN ('testa-cappello', 'testa-berretto', 'testa-cappellino', 'sopra_base-t-shirt', 'sopra_base-canotta', 'sopra_base-camicia', 'sopra_base-polo', 'sopra_strato-maglione', 'sopra_strato-cardigan', 'sopra_strato-felpa', 'sopra_strato-gilet', 'capospalla-giacca', 'capospalla-piumino', 'capospalla-blazer', 'capospalla-cappotto', 'sotto-pantaloni', 'sotto-jeans', 'sotto-gonna', 'sotto-shorts', 'piedi-scarpe', 'piedi-sneakers', 'piedi-stivali', 'accessori-cintura', 'accessori-borsa', 'accessori-orologio', 'accessori-sciarpa', 'accessori-occhiali');
 --> statement-breakpoint
 UPDATE garment_types SET section = CASE slot WHEN 'piedi' THEN 'scarpe' WHEN 'testa' THEN 'accessori' WHEN 'accessori' THEN 'accessori' ELSE 'abbigliamento' END, position = 1000 WHERE builtin = 0;
+--> statement-breakpoint
+-- A custom category named like a catalogue one (the old form suggested "Mocassini") merges into it.
+UPDATE garments SET type_id = (SELECT b.id FROM garment_types c JOIN garment_types b ON b.builtin = 1 AND lower(b.label) = lower(c.label) WHERE c.id = garments.type_id AND c.builtin = 0)
+WHERE type_id IN (SELECT c.id FROM garment_types c JOIN garment_types b ON b.builtin = 1 AND lower(b.label) = lower(c.label) WHERE c.builtin = 0);
+--> statement-breakpoint
+UPDATE garments SET slot = (SELECT slot FROM garment_types t WHERE t.id = garments.type_id) WHERE type_id IS NOT NULL;
+--> statement-breakpoint
+DELETE FROM garment_types WHERE builtin = 0 AND lower(label) IN (SELECT lower(label) FROM garment_types WHERE builtin = 1);

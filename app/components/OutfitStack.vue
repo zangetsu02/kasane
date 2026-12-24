@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { GarmentDTO } from '~~/server/utils/garments'
-import type { Slot } from '~~/shared/domain'
+import { BODY_ORDER } from '~~/shared/domain'
 
 const props = defineProps<{ garments: GarmentDTO[], compact?: boolean }>()
 // Top to bottom like on a body; outerwear sits above the layers it covers.
-const ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'piedi']
+const ORDER = BODY_ORDER.filter(s => s !== 'accessori')
 const body = computed(() => ORDER.flatMap(s => props.garments.filter(g => g.slot === s)))
 const extras = computed(() => props.garments.filter(g => g.slot === 'accessori'))
 </script>

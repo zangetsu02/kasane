@@ -73,6 +73,7 @@ describe('shop helpers', () => {
       ['Cloud Stepper Sweatpants', 'tute-sport'],
       ['Pantaloni ampi neri a pieghe', 'pantaloni'],
       ['Tuta intera in denim', 'tute-intere'],
+      ['Abito in lana slim fit', null], // a men's suit, not a dress
       ['Profumo 50 ml', null]
     ]
     for (const [name, id] of cases) expect(guessTypeId(name, types), name).toBe(id)

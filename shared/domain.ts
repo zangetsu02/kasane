@@ -3,6 +3,8 @@
 export const SLOTS = ['testa', 'sopra_base', 'sopra_strato', 'capospalla', 'sotto', 'intero', 'piedi', 'accessori'] as const
 export type Slot = typeof SLOTS[number]
 export const REQUIRED_SLOTS = ['sopra_base', 'sotto', 'piedi'] as const satisfies readonly Slot[]
+/** Slots from head to feet: how outfits are drawn, listed and built. */
+export const BODY_ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'intero', 'piedi', 'accessori']
 export const SINGLE_SLOTS = SLOTS.filter(s => s !== 'accessori') as Exclude<Slot, 'accessori'>[]
 
 export const FORMALITIES = ['casual', 'smart', 'elegante'] as const

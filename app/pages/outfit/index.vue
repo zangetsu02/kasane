@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import type { OutfitDTO } from '~~/server/utils/outfits'
-import { FORMALITY_LABELS, SEASON_LABELS, type Slot } from '~~/shared/domain'
+import { BODY_ORDER, FORMALITY_LABELS, SEASON_LABELS } from '~~/shared/domain'
 
 useHead({ title: 'Outfit · Armadio' })
 const { data } = await useFetch<OutfitDTO[]>('/api/outfits', { default: () => [] })
 // Unnamed outfits are captioned by their garments, head to feet like the stack.
-const ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'piedi', 'accessori']
-const types = (o: OutfitDTO) => [...o.garments].sort((a, b) => ORDER.indexOf(a.slot!) - ORDER.indexOf(b.slot!)).map(g => g.typeLabel).join(' · ')
+const types = (o: OutfitDTO) => [...o.garments].sort((a, b) => BODY_ORDER.indexOf(a.slot!) - BODY_ORDER.indexOf(b.slot!)).map(g => g.typeLabel).join(' · ')
 </script>
 
 <template>
