@@ -17,7 +17,9 @@ export function addGarment<T extends { id: string, slot: Slot | null }>(outfit: 
 export function validateOutfit(items: { slot: Slot, garmentId: string }[]): { ok: boolean, missing: Slot[], duplicates: Slot[] } {
   const count = (s: Slot) => items.filter(i => i.slot === s).length
   const dress = count('dress') > 0
-  const missing = REQUIRED_SLOTS.filter(s => count(s) === 0 && !(dress && BODY.includes(s)))
+  // A sweater or sweatshirt can be worn without a top underneath.
+  const coveredTop = (s: Slot) => s === 'top' && count('layer') > 0
+  const missing = REQUIRED_SLOTS.filter(s => count(s) === 0 && !(dress && BODY.includes(s)) && !coveredTop(s))
   const duplicates = SINGLE_SLOTS.filter(s => count(s) > 1 || (dress && BODY.includes(s) && count(s) > 0))
   return { ok: !missing.length && !duplicates.length, missing, duplicates }
 }

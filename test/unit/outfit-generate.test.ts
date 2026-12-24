@@ -35,6 +35,38 @@ describe('generateOutfits', () => {
     for (const p of r.proposals) expect(slotsOf(w, p.garmentIds)).toContain('outerwear')
   })
 
+  it('needs a top in the heat', () => {
+    const w = basics().filter(x => x.slot !== 'top')
+    expect(generateOutfits([...w, g('layer', '#808080')], { style: 'casual', season: 'hot' }, {}).missing).toEqual(['top'])
+  })
+
+  it('lets a sweater or sweatshirt stand without a top in mild and cold weather', () => {
+    const w = [...basics().filter(x => x.slot !== 'top'), g('layer', '#808080'), g('outerwear', '#111111')]
+    for (const season of ['mild', 'cold'] as const) {
+      const r = generateOutfits(w, { style: 'casual', season }, {})
+      expect(r.proposals.length).toBeGreaterThan(0)
+      for (const p of r.proposals) expect(slotsOf(w, p.garmentIds)).toContain('layer')
+    }
+  })
+
+  it('offers looks without a top under the sweater even when tops are available', () => {
+    const w = [...basics(), g('layer', '#808080'), g('outerwear', '#111111')]
+    const r = generateOutfits(w, { style: 'casual', season: 'cold' }, { count: 20 })
+    expect(r.proposals.some(p => !slotsOf(w, p.garmentIds).includes('top'))).toBe(true)
+    for (const p of r.proposals) {
+      const slots = slotsOf(w, p.garmentIds)
+      expect(slots.includes('top') || slots.includes('layer')).toBe(true)
+    }
+  })
+
+  it('keeps a look without a top when only the shoes are swapped', () => {
+    const w = [...basics().filter(x => x.slot !== 'top'), g('top', '#f5f5f5'), g('layer', '#808080'), g('outerwear', '#111111')]
+    const [layer, bottom, coat, shoes] = ['layer', 'bottom', 'outerwear', 'feet'].map(s => w.find(x => x.slot === s)!)
+    const r = generateOutfits(w, { style: 'casual', season: 'cold' }, { keep: [layer!.id, bottom!.id, coat!.id], avoid: [shoes!.id], swapSlot: 'feet' })
+    expect(r.proposals.length).toBeGreaterThan(0)
+    for (const p of r.proposals) expect(slotsOf(w, p.garmentIds)).not.toContain('top')
+  })
+
   it('keeps a pinned garment even if it does not match the occasion', () => {
     const shoes = g('feet', '#111111', { styles: ['elegant'], seasons: ['cold'] })
     const r = generateOutfits([...basics(), shoes], { style: 'casual', season: 'hot' }, { pinned: [shoes.id] })

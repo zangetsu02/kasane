@@ -49,6 +49,8 @@ type Selection = {
   candidatesOf: (slot: Slot) => OutfitGarment[]
   /** Cold weather: a summer top is offered only when there is a layer to cover it. */
   canLayer: boolean
+  /** Out of the heat a sweater or sweatshirt may go without a top underneath. */
+  topOptional: boolean
   needsLayer: (g: OutfitGarment) => boolean
 }
 
@@ -65,6 +67,7 @@ function select(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOpt
     occasion, swap, pinned, held, wardrobe, pinOf, fitsStyle, candidatesOf,
     heatOuterwear: new Set(opts.blazerTypeIds ?? []),
     canLayer: cold && (!!pinOf('layer') || (!swap && candidatesOf('layer').length > 0)),
+    topOptional: occasion.season !== 'hot' && swap !== 'top' && (!!pinOf('layer') || ((!swap || swap === 'layer') && candidatesOf('layer').length > 0)),
     needsLayer: g => cold && g.slot === 'top' && !g.seasons.includes('cold') && !held.has(g.id)
   }
 }
@@ -75,11 +78,14 @@ function bodyChoice(sel: Selection, missing: Slot[]): Choice {
   if (dressPin) return [[dressPin]]
   const topPin = sel.pinOf('top')
   const bottomPin = sel.pinOf('bottom')
-  const tops = topPin ? [topPin] : sel.canLayer ? sel.wardrobe.filter(g => g.slot === 'top' && sel.fitsStyle(g)) : sel.candidatesOf('top')
+  // Swapping anything else in a look without a top never adds one.
+  const keepsTopless = !!sel.swap && sel.swap !== 'top' && !topPin && !!bottomPin
+  const tops = topPin ? [topPin] : keepsTopless ? [] : sel.canLayer ? sel.wardrobe.filter(g => g.slot === 'top' && sel.fitsStyle(g)) : sel.candidatesOf('top')
   const bottoms = bottomPin ? [bottomPin] : sel.candidatesOf('bottom')
   const dresses = topPin || bottomPin ? [] : sel.candidatesOf('dress')
   // Swapping a dress offers only dresses; swapping a top or bottom keeps the other half.
   const pairs = sel.swap === 'dress' ? [] : tops.flatMap(t => bottoms.map(b => [t, b]))
+  if (sel.topOptional && !topPin && sel.swap !== 'dress') pairs.push(...bottoms.map(b => [b]))
   const body = [...pairs, ...dresses.map(d => [d])]
   if (!body.length && sel.swap === 'dress') missing.push('dress')
   else if (!body.length) {
@@ -152,6 +158,7 @@ function scoreCombinations(sel: Selection, choices: Choice[], opts: GenerateOpti
     const key = proposalKey(gs.map(g => g.id))
     if (seen.has(key) || exclude.has(key) || !meet(gs)) return
     if (gs.some(sel.needsLayer) && !gs.some(g => g.slot === 'layer')) return
+    if (!gs.some(g => g.slot === 'top' || g.slot === 'dress' || g.slot === 'layer')) return // a bare chest
     seen.add(key)
     const share = gs.filter(g => g.styles.includes(sel.occasion.style)).length / gs.length
     proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: sel.occasion.season, pinned: sel.pinned }) + EXACT_STYLE_BONUS * share })

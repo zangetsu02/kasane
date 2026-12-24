@@ -13,6 +13,11 @@ describe('validateOutfit', () => {
   it('flags a missing required slot', () => {
     expect(validateOutfit(base.filter(i => i.slot !== 'feet'))).toMatchObject({ ok: false, missing: ['feet'] })
   })
+  it('accepts a sweater or sweatshirt worn without a top underneath', () => {
+    const noTop = base.filter(i => i.slot !== 'top')
+    expect(validateOutfit([...noTop, { slot: 'layer', garmentId: 'l1' }])).toEqual({ ok: true, missing: [], duplicates: [] })
+    expect(validateOutfit(noTop)).toMatchObject({ ok: false, missing: ['top'] })
+  })
   it('allows several accessories', () => {
     const acc = ['a', 'b', 'c'].map(garmentId => ({ slot: 'accessories' as const, garmentId }))
     expect(validateOutfit([...base, ...acc]).ok).toBe(true)
