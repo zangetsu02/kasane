@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import { SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
 import { validateOutfit } from '~~/shared/outfit/validate'
@@ -26,26 +25,25 @@ const save = () => emit('save', { name: name.value.trim() || null, items: picked
 </script>
 
 <template>
-  <div class="grid gap-6 md:grid-cols-[1fr_16rem]">
-    <ul class="space-y-2">
-      <li v-for="r in rows" :key="r.slot" class="flex items-center gap-3 rounded-xl border border-stone-200 p-2 dark:border-stone-800">
-        <span class="w-24 shrink-0 text-sm font-medium">{{ SLOT_LABELS[r.slot] }}</span>
-        <div class="flex flex-1 flex-wrap gap-2">
-          <div v-for="g in r.garments" :key="g.id" class="relative">
-            <GarmentImage :garment="g" thumb class="size-16" />
-            <button type="button" class="absolute -right-1 -top-1 rounded-full bg-stone-900 p-0.5 text-white dark:bg-stone-100 dark:text-stone-900" :aria-label="`Togli ${g.typeLabel}`" @click="removeGarment(g.id)">
-              <X class="size-3" aria-hidden="true" />
-            </button>
+  <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_22rem] md:gap-16">
+    <ul class="divide-y divide-line border-y border-line">
+      <li v-for="r in rows" :key="r.slot" class="flex min-h-20 items-center gap-4 py-2">
+        <span class="label w-20 shrink-0 md:w-28">{{ SLOT_LABELS[r.slot] }}</span>
+        <div class="flex flex-1 flex-wrap gap-0.5">
+          <div v-for="g in r.garments" :key="g.id" class="flex flex-col items-start">
+            <GarmentImage :garment="g" thumb class="h-24 w-20 md:h-28 md:w-[5.5rem]" />
+            <button type="button" class="link text-mute" :aria-label="`Togli ${g.typeLabel}`" @click="removeGarment(g.id)">Togli</button>
           </div>
         </div>
-        <button type="button" class="btn !px-3 !py-1.5" @click="picking = r.slot">{{ r.garments.length && r.slot !== 'accessori' ? 'Cambia' : 'Scegli' }}</button>
+        <button type="button" class="link shrink-0 px-2" @click="picking = r.slot">{{ r.garments.length && r.slot !== 'accessori' ? 'Cambia' : 'Scegli' }}</button>
       </li>
     </ul>
-    <aside class="space-y-3">
+    <aside class="space-y-5 md:sticky md:top-6 md:self-start">
       <OutfitStack v-if="picked.length" :garments="picked" />
+      <div v-else class="grid aspect-[4/5] place-items-center bg-ground"><span class="label text-mute">Scegli i capi</span></div>
       <input v-model="name" class="field" placeholder="Nome (facoltativo)" aria-label="Nome dell’outfit">
       <button class="btn btn-primary w-full" :disabled="!check.ok || busy" @click="save">Salva outfit</button>
-      <p v-if="reason" class="text-sm text-stone-500">{{ reason }}</p>
+      <p v-if="reason" class="label text-mute">{{ reason }}</p>
     </aside>
     <SlotPicker v-if="picking" :slot="picking" :selected="picked.map(g => g.id)" @pick="pick" @close="picking = null" />
   </div>

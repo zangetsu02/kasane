@@ -18,7 +18,7 @@ export default defineNuxtConfig({
       title: 'Armadio',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#1c1917' }
+        { name: 'theme-color', content: '#ffffff' }
       ],
       link: [{ rel: 'manifest', href: '/manifest.webmanifest' }, { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }]
     }

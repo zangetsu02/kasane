@@ -1,7 +1,7 @@
 <template>
-  <div class="min-h-dvh pb-20 md:pb-0">
+  <div class="min-h-dvh pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
     <AppNav />
-    <main class="mx-auto max-w-5xl px-4 py-4 md:py-6">
+    <main class="mx-auto max-w-[90rem] px-4 pb-10 pt-6 md:px-10 md:pt-4">
       <slot />
     </main>
   </div>

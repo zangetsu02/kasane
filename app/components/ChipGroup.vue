@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends string">
+// Choices are underlined words, never filled boxes: black fills are reserved for actions.
 const props = defineProps<{ options: { value: T, label: string }[], label: string, multiple?: boolean }>()
 const model = defineModel<T[]>({ required: true })
 
@@ -10,17 +11,15 @@ function toggle(v: T) {
 
 <template>
   <fieldset>
-    <legend class="mb-1.5 text-sm font-medium">{{ label }}</legend>
-    <div class="flex flex-wrap gap-2">
+    <legend class="label pb-2 text-mute">{{ label }}</legend>
+    <div class="flex flex-wrap gap-x-6">
       <button
         v-for="o in options"
         :key="o.value"
         type="button"
         :aria-pressed="model.includes(o.value)"
-        class="rounded-full border px-3 py-1.5 text-sm transition"
-        :class="model.includes(o.value)
-          ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900'
-          : 'border-stone-300 hover:border-stone-500 dark:border-stone-700'"
+        class="label min-h-11 transition-colors"
+        :class="model.includes(o.value) ? 'underline underline-offset-[6px]' : 'text-mute hover:text-ink'"
         @click="toggle(o.value)"
       >
         {{ o.label }}

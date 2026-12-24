@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 
 useHead({ title: 'Componi · Armadio' })
@@ -25,10 +26,10 @@ async function save(body: { name: string | null, items: unknown[] }) {
 </script>
 
 <template>
-  <section class="space-y-4">
-    <NuxtLink to="/outfit" class="text-sm text-stone-500">← Outfit</NuxtLink>
-    <h1 class="text-2xl font-semibold">Componi un outfit</h1>
+  <section class="space-y-6">
+    <NuxtLink to="/outfit" class="link -mt-3"><ArrowLeft class="size-3.5" aria-hidden="true" />Outfit</NuxtLink>
+    <h1 class="title">Componi</h1>
     <OutfitBuilder v-if="all" :key="initial.length" :initial="initial" :busy="busy" @save="save" />
-    <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
+    <p v-if="error" class="text-alert">{{ error }}</p>
   </section>
 </template>

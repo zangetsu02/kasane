@@ -44,47 +44,49 @@ const discard = () => act(() => $fetch(`/api/garments/${current.value!.id}`, { m
 </script>
 
 <template>
-  <section class="space-y-4">
-    <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h1 class="text-2xl font-semibold">Da rivedere</h1>
-      <p class="text-sm text-stone-500">
+  <section class="space-y-6">
+    <header class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <h1 class="title">Da rivedere</h1>
+      <p class="label flex items-center gap-1.5 text-mute">
         {{ queue.length - processing }} da confermare
-        <span v-if="processing" class="inline-flex items-center gap-1"> · <Loader2 class="size-3.5 animate-spin" aria-hidden="true" /> {{ processing }} in elaborazione</span>
+        <template v-if="processing"> · <Loader2 class="size-3 animate-spin" aria-hidden="true" /> {{ processing }} in elaborazione</template>
       </p>
     </header>
 
-    <div v-if="current" :key="current.id" class="grid gap-6 md:grid-cols-2">
-      <div class="space-y-2">
-        <GarmentImage :garment="current" :show-original="showOriginal" class="aspect-square" />
-        <div v-if="current.status !== 'error'" class="flex justify-center gap-1 text-sm" role="group" aria-label="Immagine da usare">
-          <button type="button" class="rounded-full px-3 py-1" :class="!showOriginal && 'bg-stone-200 dark:bg-stone-800'" :aria-pressed="!showOriginal" @click="showOriginal = false">Scontornato</button>
-          <button type="button" class="rounded-full px-3 py-1" :class="showOriginal && 'bg-stone-200 dark:bg-stone-800'" :aria-pressed="showOriginal" @click="showOriginal = true">Originale</button>
+    <div v-if="current" :key="current.id" class="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-16">
+      <div>
+        <GarmentImage :garment="current" :show-original="showOriginal" class="aspect-[4/5]" />
+        <div v-if="current.status !== 'error'" class="flex justify-center gap-6" role="group" aria-label="Immagine da usare">
+          <button type="button" class="label min-h-11 underline-offset-[6px]" :class="showOriginal ? 'text-mute' : 'underline'" :aria-pressed="!showOriginal" @click="showOriginal = false">Scontornato</button>
+          <button type="button" class="label min-h-11 underline-offset-[6px]" :class="showOriginal ? 'underline' : 'text-mute'" :aria-pressed="showOriginal" @click="showOriginal = true">Originale</button>
         </div>
       </div>
 
-      <div v-if="current.status === 'error'" class="space-y-4">
-        <p class="rounded-lg bg-red-50 p-3 text-red-700 dark:bg-red-950 dark:text-red-300">{{ current.error }}</p>
-        <div class="flex gap-2">
+      <div v-if="current.status === 'error'" class="space-y-6">
+        <p class="border-l border-alert pl-4 text-alert">{{ current.error }}</p>
+        <div class="flex flex-col gap-2 sm:flex-row">
           <button class="btn btn-primary" :disabled="busy" @click="retry">Riprova</button>
           <button class="btn btn-danger" :disabled="busy" @click="discard">Scarta</button>
         </div>
       </div>
-      <GarmentForm v-else :garment="current" :defaults="defaults.value" submit-label="Conferma" :busy="busy" :errors="errors" @save="confirm">
-        <template #actions>
-          <button type="button" class="btn" :disabled="busy" @click="retry">Rifai scontorno</button>
-          <button type="button" class="btn btn-danger" :disabled="busy" @click="discard">Scarta</button>
-        </template>
-      </GarmentForm>
-      <p v-if="errors._" class="text-sm text-red-600">{{ errors._ }}</p>
+      <div v-else>
+        <GarmentForm :garment="current" :defaults="defaults.value" submit-label="Conferma" :busy="busy" :errors="errors" @save="confirm">
+          <template #actions>
+            <button type="button" class="btn" :disabled="busy" @click="retry">Rifai scontorno</button>
+            <button type="button" class="btn btn-danger" :disabled="busy" @click="discard">Scarta</button>
+          </template>
+        </GarmentForm>
+        <p v-if="errors._" class="pt-3 text-alert">{{ errors._ }}</p>
+      </div>
     </div>
 
-    <div v-else-if="processing" class="flex flex-col items-center gap-3 py-16 text-stone-500">
-      <Loader2 class="size-8 animate-spin" aria-hidden="true" />
-      <p>Sto togliendo lo sfondo…</p>
+    <div v-else-if="processing" class="flex flex-col items-center gap-4 py-24">
+      <Loader2 class="size-6 animate-spin stroke-[1.25]" aria-hidden="true" />
+      <p class="label">Sto togliendo lo sfondo…</p>
     </div>
-    <div v-else class="py-16 text-center text-stone-500">
-      <p>Niente da rivedere.</p>
-      <NuxtLink to="/carica" class="btn mt-4">Carica altre foto</NuxtLink>
+    <div v-else class="flex flex-col items-center gap-5 py-24">
+      <p class="label">Niente da rivedere</p>
+      <NuxtLink to="/carica" class="btn">Carica altre foto</NuxtLink>
     </div>
   </section>
 </template>

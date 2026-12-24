@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { Pin, RefreshCw } from '@lucide/vue'
+import { ArrowLeft, Plus, RefreshCw, X } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
+import { outfitRule } from '~~/shared/outfit/score'
+import type { OutfitGarment } from '~~/shared/outfit/generate'
 import { FORMALITIES, FORMALITY_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
 
 useHead({ title: 'Per un’occasione · Armadio' })
@@ -53,45 +55,56 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
 </script>
 
 <template>
-  <section class="space-y-5">
-    <NuxtLink to="/outfit" class="text-sm text-stone-500">← Outfit</NuxtLink>
-    <h1 class="text-2xl font-semibold">Cosa mi metto?</h1>
+  <section class="space-y-6">
+    <NuxtLink to="/outfit" class="link -mt-3"><ArrowLeft class="size-3.5" aria-hidden="true" />Outfit</NuxtLink>
+    <h1 class="title">Cosa mi metto</h1>
 
-    <div class="space-y-4">
+    <div class="grid gap-4 md:grid-cols-[auto_auto_1fr] md:gap-12">
       <ChipGroup v-model="formality" :options="formalityOptions" label="Formalità" />
       <ChipGroup v-model="season" :options="seasonOptions" label="Stagione" />
       <div>
-        <p class="mb-1.5 text-sm font-medium">Parti da… <span class="font-normal text-stone-500">(facoltativo)</span></p>
-        <div class="flex flex-wrap items-center gap-2">
+        <p class="label pb-2 text-mute">Parti da un capo</p>
+        <div class="flex flex-wrap items-center gap-0.5">
           <button v-for="g in pinned" :key="g.id" type="button" class="relative" :aria-label="`Togli ${g.typeLabel}`" @click="pinned = pinned.filter(x => x.id !== g.id)">
-            <GarmentImage :garment="g" thumb class="size-14" />
-            <Pin class="absolute -right-1 -top-1 size-4 rounded-full bg-stone-900 p-0.5 text-white" aria-hidden="true" />
+            <GarmentImage :garment="g" thumb class="h-14 w-11" />
+            <X class="absolute right-0 top-0 size-4 bg-paper/80 p-0.5" aria-hidden="true" />
           </button>
-          <select class="field !w-auto" :value="''" aria-label="Fissa un capo" @change="pinning = (($event.target as HTMLSelectElement).value as Slot) || null; ($event.target as HTMLSelectElement).value = ''">
-            <option value="">+ Fissa un capo</option>
-            <option v-for="s in PIN_SLOTS" :key="s" :value="s">{{ SLOT_LABELS[s] }}</option>
-          </select>
+          <label class="label relative flex h-11 cursor-pointer items-center gap-1 px-2">
+            <Plus class="size-3.5" aria-hidden="true" />Fissa
+            <select class="absolute inset-0 cursor-pointer opacity-0" :value="''" aria-label="Fissa un capo" @change="pinning = (($event.target as HTMLSelectElement).value as Slot) || null; ($event.target as HTMLSelectElement).value = ''">
+              <option value="">Fissa un capo…</option>
+              <option v-for="s in PIN_SLOTS" :key="s" :value="s">{{ SLOT_LABELS[s] }}</option>
+            </select>
+          </label>
         </div>
       </div>
     </div>
 
-    <p v-if="!ready" class="py-8 text-center text-stone-500">Scegli formalità e stagione.</p>
-    <p v-else-if="result?.missing.length" class="rounded-lg bg-amber-50 p-3 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-      Nessun capo per {{ missingText }} adatto a {{ FORMALITY_LABELS[formality[0]!] }} · {{ SEASON_LABELS[season[0]!] }}.
-    </p>
+    <p v-if="!ready" class="label py-16 text-center text-mute">Scegli formalità e stagione</p>
+    <div v-else-if="result?.missing.length" class="space-y-4 border-l border-ink pl-4">
+      <p>Nessun capo per {{ missingText }} adatto a {{ FORMALITY_LABELS[formality[0]!] }} · {{ SEASON_LABELS[season[0]!] }}.</p>
+      <p class="text-mute">Prova un’altra stagione o formalità, oppure carica i capi che mancano.</p>
+      <NuxtLink to="/carica" class="btn">Carica capi</NuxtLink>
+    </div>
     <template v-else-if="result">
-      <p v-if="!result.proposals.length" class="py-8 text-center text-stone-500">Hai visto tutte le combinazioni.</p>
-      <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
-        <article v-for="p in result.proposals" :key="p.key" class="flex flex-col gap-3 rounded-2xl border border-stone-200 p-3 dark:border-stone-800">
-          <OutfitStack :garments="p.garments" compact />
-          <div class="mt-auto flex flex-col gap-2">
-            <button class="btn btn-primary !py-2" :disabled="savedKeys.includes(p.key)" @click="save(p)">{{ savedKeys.includes(p.key) ? 'Salvato' : 'Salva' }}</button>
-            <NuxtLink :to="changeLink(p)" class="btn !py-2">Cambia capo</NuxtLink>
+      <p v-if="!result.proposals.length" class="label py-16 text-center text-mute">Hai visto tutte le combinazioni</p>
+      <p v-else class="label text-mute">{{ result.proposals.length }} proposte<span class="md:hidden"> · scorri</span></p>
+      <div class="-mx-4 flex snap-x snap-mandatory gap-0.5 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-3 md:px-0 xl:grid-cols-4">
+        <article v-for="(p, i) in result.proposals" :key="p.key" class="w-[82%] shrink-0 snap-center md:w-auto">
+          <div class="relative">
+            <OutfitStack :garments="p.garments" />
+            <span class="label absolute right-3 top-3 text-mute">{{ i + 1 }} / {{ result.proposals.length }}</span>
+          </div>
+          <p class="label px-2 pt-2">{{ outfitRule(p.garments as unknown as OutfitGarment[]) }}</p>
+          <p class="label truncate px-2 text-mute">{{ p.garments.map(g => g.typeLabel).join(' · ') }}</p>
+          <div class="flex justify-between px-2">
+            <button class="link" :disabled="savedKeys.includes(p.key)" @click="save(p)">{{ savedKeys.includes(p.key) ? 'Salvato' : 'Salva' }}</button>
+            <NuxtLink :to="changeLink(p)" class="link">Cambia capo</NuxtLink>
           </div>
         </article>
       </div>
-      <button v-if="result.proposals.length" class="btn" :disabled="busy" @click="run(true)">
-        <RefreshCw class="size-4" :class="busy && 'animate-spin'" aria-hidden="true" />Altre proposte
+      <button v-if="result.proposals.length" class="btn w-full sm:w-auto" :disabled="busy" @click="run(true)">
+        <RefreshCw class="size-3.5" :class="busy && 'animate-spin'" aria-hidden="true" />Altre proposte
       </button>
     </template>
     <SlotPicker v-if="pinning" :slot="pinning" :selected="pinned.map(g => g.id)" @pick="pin" @close="pinning = null" />

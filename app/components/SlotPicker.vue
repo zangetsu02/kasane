@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { X } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import { SLOT_LABELS, type Slot } from '~~/shared/domain'
 
@@ -10,19 +11,31 @@ onMounted(() => dialog.value?.showModal())
 </script>
 
 <template>
-  <dialog ref="dialog" class="m-auto max-h-[85dvh] w-[min(40rem,92vw)] rounded-2xl bg-stone-50 p-4 text-inherit backdrop:bg-black/50 dark:bg-stone-900" @close="emit('close')">
-    <header class="mb-3 flex items-center justify-between">
-      <h2 class="text-lg font-semibold">{{ SLOT_LABELS[slot] }}</h2>
-      <button class="btn !px-3 !py-1.5" @click="dialog?.close()">Chiudi</button>
+  <dialog
+    ref="dialog"
+    class="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink/40
+      md:m-auto md:h-auto md:max-h-[85dvh] md:w-[min(56rem,92vw)]"
+    @close="emit('close')"
+  >
+    <header class="sticky top-0 z-10 flex items-center justify-between bg-paper px-4 py-2 md:px-6">
+      <h2 class="label">{{ SLOT_LABELS[slot] }}</h2>
+      <button class="grid size-11 place-items-center" aria-label="Chiudi" @click="dialog?.close()"><X class="size-4" aria-hidden="true" /></button>
     </header>
-    <p v-if="!data.length" class="py-8 text-center text-stone-500">Nessun capo in questo slot.</p>
-    <div class="grid grid-cols-3 gap-3 sm:grid-cols-4">
+    <div v-if="!data.length" class="flex flex-col items-center gap-5 py-24">
+      <p class="label">Nessun capo in questo slot</p>
+      <NuxtLink to="/carica" class="btn">Carica capi</NuxtLink>
+    </div>
+    <div class="grid grid-cols-2 gap-0.5 sm:grid-cols-3 md:grid-cols-4">
       <button
-        v-for="g in data" :key="g.id" type="button" class="rounded-xl text-left ring-2 ring-transparent"
-        :class="selected.includes(g.id) && '!ring-stone-900 dark:!ring-stone-100'" @click="emit('pick', g); dialog?.close()"
+        v-for="g in data" :key="g.id" type="button" class="relative text-left"
+        :aria-pressed="selected.includes(g.id)" @click="emit('pick', g); dialog?.close()"
       >
-        <GarmentImage :garment="g" thumb class="aspect-square" />
-        <span class="mt-1 block truncate text-xs">{{ g.name || g.typeLabel }}</span>
+        <GarmentImage :garment="g" thumb class="aspect-[3/4]" />
+        <span v-if="selected.includes(g.id)" class="label absolute left-2 top-2 bg-ink px-1.5 text-paper">Scelto</span>
+        <span class="flex items-center justify-between gap-2 px-2 pb-3 pt-2">
+          <span class="label truncate">{{ g.name || g.typeLabel }}</span>
+          <span class="flex shrink-0 gap-[3px]"><span v-for="c in g.colors" :key="c.hex" class="size-2.5 border border-black/15" :style="{ background: c.hex }" /></span>
+        </span>
       </button>
     </div>
   </dialog>

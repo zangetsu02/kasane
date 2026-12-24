@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import type { OutfitDTO } from '~~/server/utils/outfits'
 
 const id = useRoute().params.id as string
@@ -31,18 +32,21 @@ async function remove() {
 </script>
 
 <template>
-  <section v-if="outfit" class="space-y-4">
-    <NuxtLink to="/outfit" class="text-sm text-stone-500">← Outfit</NuxtLink>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ outfit.name || 'Outfit' }}</h1>
-      <button class="btn btn-danger" @click="remove">Elimina</button>
+  <section v-if="outfit" class="space-y-6">
+    <NuxtLink to="/outfit" class="link -mt-3"><ArrowLeft class="size-3.5" aria-hidden="true" />Outfit</NuxtLink>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <h1 class="title">{{ outfit.name || 'Outfit' }}</h1>
+      <button class="link text-alert" @click="remove">Elimina outfit</button>
     </div>
-    <p v-if="outfit.incomplete" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+    <p v-if="outfit.incomplete" class="border-l border-warn pl-4 text-warn">
       Un capo di questo outfit è stato eliminato: scegline un altro per completarlo.
     </p>
     <OutfitBuilder :key="outfit.garments.map(g => g.id).join()" :initial="outfit.garments" :name="outfit.name" :busy="busy" @save="save" />
-    <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
-    <p v-if="saved" class="text-sm text-green-700 dark:text-green-400" role="status">Salvato</p>
+    <p v-if="error" class="text-alert">{{ error }}</p>
+    <p v-if="saved" class="label" role="status">Salvato</p>
   </section>
-  <p v-else-if="loadError" class="py-16 text-center text-stone-500">Outfit non trovato.</p>
+  <div v-else-if="loadError" class="flex flex-col items-center gap-5 py-24">
+    <p class="label">Outfit non trovato</p>
+    <NuxtLink to="/outfit" class="btn">Torna agli outfit</NuxtLink>
+  </div>
 </template>

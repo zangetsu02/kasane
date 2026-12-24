@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
+import { SLOT_LABELS } from '~~/shared/domain'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import type { GarmentPatch } from '~~/shared/schemas'
 
@@ -34,18 +36,28 @@ async function remove() {
 </script>
 
 <template>
-  <section v-if="garment" class="grid gap-6 md:grid-cols-2">
-    <GarmentImage :garment="garment" class="aspect-square" />
-    <div class="space-y-4">
-      <NuxtLink to="/" class="text-sm text-stone-500">← Armadio</NuxtLink>
-      <h1 class="text-2xl font-semibold">{{ garment.name || garment.typeLabel }}</h1>
-      <GarmentForm :key="garment.cutoutPath ?? ''" :garment="garment" submit-label="Salva" :busy="busy" :errors="errors" @save="save">
+  <section v-if="garment" class="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-16">
+    <div>
+      <NuxtLink to="/" class="link -mt-3 md:hidden"><ArrowLeft class="size-3.5" aria-hidden="true" />Armadio</NuxtLink>
+      <GarmentImage :garment="garment" class="aspect-[4/5] md:sticky md:top-6" />
+    </div>
+    <div class="space-y-8">
+      <NuxtLink to="/" class="link hidden md:inline-flex"><ArrowLeft class="size-3.5" aria-hidden="true" />Armadio</NuxtLink>
+      <header class="space-y-1.5">
+        <h1 class="text-base font-normal uppercase tracking-[.12em]">{{ garment.name || garment.typeLabel }}</h1>
+        <p class="label text-mute">{{ garment.slot ? SLOT_LABELS[garment.slot] : 'Senza slot' }}</p>
+      </header>
+      <NuxtLink :to="{ path: '/outfit/nuovo', query: { items: garment.id } }" class="btn w-full">Crea un outfit con questo</NuxtLink>
+      <GarmentForm :key="garment.cutoutPath ?? ''" :garment="garment" submit-label="Salva modifiche" :busy="busy" :errors="errors" @save="save">
         <template #actions>
           <button type="button" class="btn btn-danger" @click="remove">Elimina</button>
-          <span v-if="saved" class="self-center text-sm text-green-700 dark:text-green-400" role="status">Salvato</span>
+          <span v-if="saved" class="label self-center" role="status">Salvato</span>
         </template>
       </GarmentForm>
     </div>
   </section>
-  <p v-else-if="error" class="py-16 text-center text-stone-500">Capo non trovato.</p>
+  <div v-else-if="error" class="flex flex-col items-center gap-5 py-24">
+    <p class="label">Capo non trovato</p>
+    <NuxtLink to="/" class="btn">Torna all’armadio</NuxtLink>
+  </div>
 </template>
