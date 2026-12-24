@@ -77,6 +77,21 @@ function neutralLightness(garments: OutfitGarment[]): number | null {
   }
   return area ? sum / area : null
 }
+const TINT = 0.025 // OKLCH chroma under which a neutral has no hue to speak of (black, white, grey)
+const TONAL_DEG = 40 // muted earth hues drift more than vivid ones: olive, khaki and cream are one family
+const DARK = 0.3
+
+/** Olive, khaki and cream (or browns) across the outfit at different lightness: the heaviest tint, or null. */
+function neutralTone(garments: OutfitGarment[]): string | null {
+  const tints = garments.flatMap(g => g.typeId === 'jeans'
+    ? []
+    : g.colors.filter(c => c.weight >= ACCENT_MIN_WEIGHT && info(c.hex).c >= TINT).map(c => ({ g, hex: c.hex, w: c.weight * SLOT_WEIGHT[g.slot], ...info(c.hex) })))
+    .sort((a, b) => b.w - a.w)
+  if (new Set(tints.map(t => t.g.id)).size < 2 || !tints.every(t => hueDist(t.h, tints[0]!.h) <= TONAL_DEG)) return null
+  const ls = tints.map(t => t.l)
+  return Math.max(...ls) - Math.min(...ls) >= 0.15 ? tints[0]!.hex : null
+}
+
 const isDarkWithAccent = (garments: OutfitGarment[], hues: Cluster[]) =>
   hues.length === 1 && isVivid(hues[0]!) && (neutralLightness(garments) ?? 1) < 0.4
 
@@ -91,7 +106,10 @@ export function outfitRule(garments: OutfitGarment[]): string {
 
 function colourRule(garments: OutfitGarment[]): string {
   const hues = accentHues(garments)
-  if (hues.length === 0) return 'Solo neutri'
+  if (hues.length === 0) {
+    const tone = neutralTone(garments)
+    return tone ? `Tono su tono ${FAMILY_LABELS[colorFamily(tone)].toLowerCase()}` : 'Solo neutri'
+  }
   if (hues.length === 1) {
     if (isToneOnTone(hues[0]!)) return `Tono su tono ${family(hues[0]!)}`
     return isDarkWithAccent(garments, hues) ? `Scuro con accento ${family(hues[0]!)}` : `Neutri e un accento ${family(hues[0]!)}`
@@ -119,6 +137,7 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   // Spec: "neutrals plus at most one accent colour", so zero accents is as good as one.
   if (hues.length === 0) {
     score += 3
+    if (neutralTone(garments)) score += 1 // like tone-on-tone with an accent
   } else if (hues.length === 1) {
     score += 3
     if (isToneOnTone(hues[0]!)) score += 1
@@ -151,7 +170,8 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   }
 
   const dominant = garments.map(g => g.colors[0] ? info(g.colors[0].hex).l : 0.5)
-  if (Math.max(...dominant) - Math.min(...dominant) < 0.1) score -= 0.5
+  // Everything at one lightness looks flat, except total black, which the owner wears on purpose.
+  if (Math.max(...dominant) - Math.min(...dominant) < 0.1 && Math.max(...dominant) >= DARK) score -= 0.5
   // Summer leans light, winter dark: a preference, never a ban.
   const area = garments.reduce((s, g) => s + SLOT_WEIGHT[g.slot], 0)
   const lightness = garments.reduce((s, g, i) => s + dominant[i]! * SLOT_WEIGHT[g.slot], 0) / (area || 1)

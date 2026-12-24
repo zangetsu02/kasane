@@ -111,4 +111,26 @@ describe('colour rules from the guide', () => {
     expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'trousers'), g('feet', WHITE)])).not.toBe('Neutri e un accento rosso')
     expect(rule([g('top', RED), g('bottom', '#556b2f'), g('feet', '#f3ead3')])).toBe('Neutri e un accento rosso')
   })
+
+})
+
+describe('tonal looks the owner likes', () => {
+  it('does not mark down a total black look (black knit, wide black trousers, black leather shoes)', () => {
+    const black = [g('top', BLACK), g('layer', '#131215'), g('bottom', '#1a1a16'), g('feet', '#151515')]
+    const withWhiteTee = [g('top', WHITE), g('layer', '#131215'), g('bottom', '#1a1a16'), g('feet', '#151515')]
+    expect(scoreOutfit(black)).toBe(scoreOutfit(withWhiteTee))
+  })
+  it('still marks down a flat grey look', () => {
+    expect(outfit(['top', GREY], ['bottom', GREY], ['feet', GREY])).toBeLessThan(outfit(['top', WHITE], ['bottom', GREY], ['feet', BLACK]))
+  })
+  it('rewards and names earth tones at different lightness (olive bomber, cream knit, khaki trousers)', () => {
+    const earth = [g('outerwear', '#4b5320'), g('layer', '#e8dcc0'), g('bottom', '#a89f7a'), g('feet', BLACK), g('head', GREY)]
+    const mixed = [g('outerwear', '#4b5320'), g('layer', '#e8dcc0'), g('bottom', NAVY), g('feet', BLACK), g('head', GREY)]
+    expect(scoreOutfit(earth)).toBeGreaterThan(scoreOutfit(mixed))
+    expect(outfitRule(earth)).toBe('Tono su tono verde')
+    expect(outfitRule(mixed)).toBe('Solo neutri')
+  })
+  it('does not call jeans with a beige top tonal', () => {
+    expect(outfitRule([g('top', BEIGE), g('bottom', '#8a9a7a', 'jeans'), g('feet', WHITE)])).toBe('Solo neutri')
+  })
 })
