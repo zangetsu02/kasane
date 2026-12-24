@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@lucide/vue": "^1.95.0",
+    "@nuxtjs/i18n": "^10.8.0",
     "@tailwindcss/vite": "^4.3.5",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/vue": "0.1.0-beta.17",

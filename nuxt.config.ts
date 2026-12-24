@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@ui-sdk/vue'],
+  modules: ['@nuxt/eslint', '@ui-sdk/vue', '@nuxtjs/i18n'],
   // Personal PWA behind Tailscale: no SEO, and client-only avoids hydration issues with localStorage.
   ssr: false,
   css: ['~/assets/css/main.css'],
@@ -15,14 +15,23 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      htmlAttrs: { lang: 'it' },
-      title: 'Kasane',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'theme-color', content: '#ffffff' }
       ],
       link: [{ rel: 'manifest', href: '/manifest.webmanifest' }, { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }]
     }
+  },
+  i18n: {
+    // Italian URLs stay as they are in every language.
+    strategy: 'no_prefix',
+    defaultLocale: 'it',
+    locales: [
+      { code: 'it', language: 'it-IT', name: 'Italiano', file: 'it.json' },
+      { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' }
+    ],
+    // First visit: the browser's language if we have it; the choice made in Settings is kept in a cookie.
+    detectBrowserLanguage: { useCookie: true, cookieKey: 'kasane_locale', fallbackLocale: 'it' }
   },
   hooks: {
     // The migrator needs a real folder: ship it next to .output/server/index.mjs.
