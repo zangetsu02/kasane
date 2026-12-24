@@ -96,6 +96,33 @@ function neutralTone(garments: OutfitGarment[]): string | null {
   return Math.max(...ls) - Math.min(...ls) >= 0.15 ? tints[0]!.hex : null
 }
 
+const NEAR_BLACK = 0.35 // OKLCH lightness under which a brown or a grey reads as almost black
+const CLOSE_LIGHTNESS = 0.12
+const WARM_TIE = 0.04 // chroma from which a brown or beige is clearly warm, not a greige
+const NEAR_BLACK_BROWN = 3
+
+/**
+ * A brown almost as dark as the black beside it looks like a black that does not match,
+ * unless another clearly warm brown or beige makes the brown look meant.
+ */
+function nearBlackBrownClash(garments: OutfitGarment[]): boolean {
+  const main = (g: OutfitGarment) => g.colors[0] && info(g.colors[0].hex)
+  const darkBrowns = garments.filter((g) => {
+    const m = main(g)
+    return m && colorFamily(g.colors[0]!.hex) === 'brown' && m.l < NEAR_BLACK && m.c >= TINT / 2
+  })
+  return darkBrowns.some((brown) => {
+    const l = main(brown)!.l
+    const besideBlack = garments.some((g) => {
+      const m = main(g)
+      return g !== brown && m && ['black', 'grey'].includes(colorFamily(g.colors[0]!.hex)) && Math.abs(m.l - l) < CLOSE_LIGHTNESS
+    })
+    const tied = garments.some(g => g !== brown && g.colors.some(c =>
+      c.weight >= ACCENT_MIN_WEIGHT && ['brown', 'beige'].includes(colorFamily(c.hex)) && info(c.hex).c >= WARM_TIE))
+    return besideBlack && !tied
+  })
+}
+
 const isDarkWithAccent = (garments: OutfitGarment[], hues: Cluster[]) =>
   hues.length === 1 && isVivid(hues[0]!) && (neutralLightness(garments) ?? 1) < 0.4
 
@@ -135,7 +162,8 @@ function colourRule(garments: OutfitGarment[]): { rule: ColourRule, colours: Col
 /**
  * Higher is better. Neutrals + at most one accent, tone-on-tone and analogous hues, one complementary pair,
  * and from the colour guide: split complementary and triads at equal intensity, loud colours on small garments,
- * dark + one strong accent, a pinned accessory that stands out, never loud red with loud green, season lightness.
+ * dark + one strong accent, a pinned accessory that stands out, never loud red with loud green, season lightness,
+ * and no near-black brown passing for black.
  */
 export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): number {
   const hues = accentHues(garments)
@@ -170,6 +198,7 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   // Two loud colours each on a big garment shout; one of them belongs on the shoes or the cap.
   if (hues.length >= 2 && new Set(hues.flatMap(c => [...c.big])).size >= 2) score -= 1
   if (!palette && hues.some(c => isRed(c.h) && isVivid(c)) && hues.some(c => isGreen(c.h) && isVivid(c))) score -= 3
+  if (!palette?.own && nearBlackBrownClash(garments)) score -= NEAR_BLACK_BROWN
 
   const pinnedAccessories = garments.filter(g => g.slot === 'accessories' && ctx.pinned?.has(g.id))
   if (pinnedAccessories.length) {

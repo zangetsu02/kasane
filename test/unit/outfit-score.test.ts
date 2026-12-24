@@ -16,6 +16,20 @@ const RED = '#d62828', GREEN = '#228b22', PURPLE = '#800080', LIGHT_BLUE = '#96b
 const clash = () => outfit(['top', RED], ['bottom', GREEN], ['feet', PURPLE])
 
 describe('scoreOutfit', () => {
+  // The owner's 545 corduroy, Saikuru jacket and GEL-NYC: a brown so dark it reads as a black that does not match.
+  const DARK_BROWN = '#2e2721', JACKET_BLACK = '#1b1b1c', GREIGE = '#c3b9b0', BOOT_BROWN = '#86561f'
+  it('marks down near-black brown next to black', () => {
+    expect(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', DARK_BROWN], ['feet', GREIGE]))
+      .toBeLessThan(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', BLACK], ['feet', GREIGE]) - 2)
+  })
+  it('keeps near-black brown next to black when another warm brown ties it in', () => {
+    expect(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', DARK_BROWN], ['feet', BOOT_BROWN]))
+      .toBeGreaterThan(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', DARK_BROWN], ['feet', GREIGE]) + 2)
+  })
+  it('leaves a clearly lighter brown next to black alone', () => {
+    expect(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', BOOT_BROWN], ['feet', GREIGE]))
+      .toBeGreaterThan(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', DARK_BROWN], ['feet', GREIGE]) + 2)
+  })
   it('prefers neutrals with one accent over three loud hues', () => {
     expect(outfit(['top', NAVY], ['bottom', GREY], ['feet', BLACK], ['accessories', RED])).toBeGreaterThan(clash())
   })
