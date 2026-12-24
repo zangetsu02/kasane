@@ -20,4 +20,7 @@ describe('styles', () => {
     for (const c of CATALOGUE) expect(defaultStyles(c.id).length, c.id).toBeGreaterThan(0)
     expect(defaultStyles(null)).toEqual([])
   })
+  it('starts leather shoes casual too, so they go with streetwear jeans and cargos', () => {
+    for (const id of ['loafers', 'dress-shoes']) expect(stylesMeet(defaultStyles(id), ['streetwear']), id).toBe(true)
+  })
 })

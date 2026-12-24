@@ -92,7 +92,7 @@ const CATEGORY_STYLES: Record<string, Style[]> = {
   'shirts': ['casual'], 'polos': ['casual'], 'sweaters-cardigans': ['casual'], 'vests': ['casual'], 'trousers': ['casual'], 'jeans': ['casual'],
   'shorts': ['casual'], 'boots': ['casual'], 'sandals-slides': ['casual'],
   'coats': ['casual', 'minimal'], 'skirts': ['casual', 'minimal'], 'dresses': ['casual', 'minimal'], 'jumpsuits': ['casual', 'minimal'], 'ballet-flats': ['casual', 'minimal'],
-  'blazers': ['elegant', 'minimal'], 'dress-shoes': ['elegant', 'minimal'], 'loafers': ['elegant', 'minimal'], 'heels': ['elegant', 'minimal'],
+  'blazers': ['elegant', 'minimal'], 'dress-shoes': ['elegant', 'minimal', 'casual'], 'loafers': ['elegant', 'minimal', 'casual'], 'heels': ['elegant', 'minimal'],
   'bags-backpacks': ['casual', 'minimal', 'streetwear'], 'belts': ['casual', 'minimal', 'streetwear'], 'glasses': ['casual', 'minimal', 'streetwear'],
   'watches-jewellery': ['casual', 'minimal', 'streetwear'], 'scarves-gloves': ['casual', 'minimal', 'streetwear']
 }
