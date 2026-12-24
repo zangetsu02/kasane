@@ -9,6 +9,12 @@ useHead({ title: 'Acquisti · Armadio' })
 // Lazy: the page draws at once and shows its shape while the server tries the purchases.
 const { data, status, refresh } = useFetch<PurchasesResult>('/api/purchases', { lazy: true })
 const outfits = (n: number) => n === 1 ? '1 outfit' : `${n} outfit`
+// "la tua 'camo, nero e rosa'" for the owner's own, the book number for Wada's; two named, the rest counted.
+const combinations = (names: string[]) => {
+  const said = names.slice(0, 2).map(n => n.startsWith('Wada') ? n : `la tua “${n}”`)
+  const rest = names.length - said.length
+  return said.join(' e ') + (rest > 0 ? ` e altre ${rest} combinazioni` : '')
+}
 const what = (p: PurchaseDTO) => `${p.typeLabel} ${p.colorLabel.toLowerCase()}`
 </script>
 
@@ -61,7 +67,8 @@ const what = (p: PurchaseDTO) => `${p.typeLabel} ${p.colorLabel.toLowerCase()}`
             <PurchaseSwatch :purchase="p" bare />
             <div class="min-w-0 space-y-1">
               <p class="label">{{ what(p) }}</p>
-              <p class="text-mute">Fino a {{ outfits(p.unlocks) }} nuovi</p>
+              <p v-if="p.palettes.length" class="text-mute">Completa {{ combinations(p.palettes) }} · {{ outfits(p.unlocks) }}</p>
+              <p v-else class="text-mute">Un capo base: fino a {{ outfits(p.unlocks) }} nuovi</p>
               <div v-if="p.example.length" class="flex items-center gap-0.5 pt-1 md:hidden">
                 <GarmentImage v-for="g in p.example" :key="g.id" :garment="g" thumb class="h-10 w-8" />
               </div>

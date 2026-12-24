@@ -60,3 +60,16 @@ function eachOnItsOwn(palette: number[], outfit: Set<number>[], used = new Set<n
   const [first, ...rest] = palette
   return outfit.some((near, j) => !used.has(j) && near.has(first!) && eachOnItsOwn(rest, outfit, new Set([...used, j])))
 }
+
+/** Colours the wardrobe lacks to complete a combination: every other colour of the palette is already there. */
+export function missingColours(garments: OutfitGarment[]): Map<string, Palette[]> {
+  const present = new Set(garments.flatMap(g => g.colors.filter(c => c.weight >= SIGNIFICANT_WEIGHT).flatMap(c => [...close(c.hex)])))
+  const missing = new Map<string, Palette[]>()
+  for (const [i, p] of PALETTES.entries()) {
+    const absent = paletteIndex[i]!.filter(c => !present.has(c))
+    if (!usable[i] || absent.length !== 1) continue
+    const hex = PALETTE_COLORS[absent[0]!]!
+    missing.set(hex, [...(missing.get(hex) ?? []), p])
+  }
+  return missing
+}

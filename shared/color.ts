@@ -42,6 +42,9 @@ export function colorFamily(hex: string): ColorFamily {
   if (isBrown(o)) return 'brown'
   if (o.c < 0.04) return 'grey'
   const family = HUES.find(([to]) => o.h < to)?.[1] ?? 'red'
-  // Italian names a light blue apart ("azzurro"), even when its hue sits in the blue range.
-  return family === 'blue' && o.l >= 0.72 ? 'light_blue' : family
+  // Lightness changes the name: a light blue is "azzurro", a light red is pink, a dark pink is plum (purple).
+  if (family === 'blue' && o.l >= 0.72) return 'light_blue'
+  if (family === 'red' && o.l >= 0.75) return 'pink'
+  if (family === 'pink' && o.l < 0.45) return 'purple'
+  return family
 }

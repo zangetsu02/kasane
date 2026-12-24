@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { CATALOGUE, SEASONS, type Season, type Slot, type Style } from '../../shared/domain'
 import type { OutfitGarment } from '../../shared/outfit/generate'
 import { SUGGESTED_COLOURS, suggestPurchases } from '../../shared/outfit/shopping'
+import { differenceCiede2000 } from 'culori'
+import { isNeutral } from '../../shared/color'
 
 let n = 0
 const g = (slot: Slot, hex: string, typeId: string, styles: Style[] = ['casual'], seasons: Season[] = [...SEASONS]): OutfitGarment =>
@@ -39,12 +41,12 @@ describe('suggestPurchases', () => {
     expect(cold).toEqual([...cold].sort((a, b) => a - b))
   })
 
-  it('ranks single purchases by the good outfits they add, at most five, one per category', () => {
+  it('ranks single purchases by the combinations they complete, at most five, one per category', () => {
     const { more } = suggestPurchases(casualWardrobe(), { gender: 'men' })
     expect(more.length).toBeGreaterThan(0)
     expect(more.length).toBeLessThanOrEqual(5)
     expect(new Set(more.map(m => m.typeId)).size).toBe(more.length)
-    expect(more.map(m => m.unlocks)).toEqual([...more.map(m => m.unlocks)].sort((a, b) => b - a))
+    expect(more.map(m => m.palettes.length > 0)).toEqual([...more.map(m => m.palettes.length > 0)].sort((a, b) => Number(b) - Number(a)))
     expect(more.every(m => m.unlocks > 0)).toBe(true)
   })
 
@@ -73,5 +75,22 @@ describe('suggestPurchases', () => {
     const black = [g('top', '#111111', 't-shirts-tops'), g('top', '#1e1e1e', 't-shirts-tops'), g('feet', '#111111', 'sneakers')]
     const gap = suggestPurchases(black, { gender: 'men' }).gaps.find(x => x.style === 'casual' && x.season === 'mild')!
     expect(gap.items.map(i => i.hex)).not.toContain('#d7242e')
+  })
+  it('suggests the colour that completes one of the owner\'s combinations, and says which', () => {
+    // Light grey and off-white are there: the dark red of "grigio chiaro, bianco sporco e rosso scuro" is missing.
+    const w = [
+      g('top', '#f5f3ef', 't-shirts-tops'), g('top', '#111111', 't-shirts-tops'),
+      g('bottom', '#b4b5b2', 'trousers'), g('bottom', '#1f2a44', 'jeans'), g('feet', '#111111', 'sneakers')
+    ]
+    const red = suggestPurchases(w, { gender: 'men' }).more.find(m => m.hex === '#832026')
+    expect(red).toBeDefined()
+    expect(red!.palettes).toContain('grigio chiaro, bianco sporco e rosso scuro')
+  })
+
+  it('adds colour: at most one neutral, never two purchases of the same colour', () => {
+    const { more } = suggestPurchases(casualWardrobe(), { gender: 'men' })
+    expect(more.filter(m => isNeutral(m.hex)).length).toBeLessThanOrEqual(1)
+    const deltaE = differenceCiede2000()
+    for (const [i, a] of more.entries()) for (const b of more.slice(i + 1)) expect(deltaE(a.hex, b.hex)).toBeGreaterThanOrEqual(15)
   })
 })
