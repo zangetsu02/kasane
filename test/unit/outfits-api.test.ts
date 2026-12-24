@@ -89,7 +89,7 @@ describe('generate', () => {
   it('swaps one garment: the others stay pinned and the avoided one is not offered', async () => {
     await basic()
     await seed('t2', 'sopra_base', '#1f2a44')
-    const r = generate({ style: 'casual', season: 'mezza', pinned: ['p', 's'], avoid: ['t'] })
+    const r = generate({ style: 'casual', season: 'mezza', keep: ['p', 's'], avoid: ['t'], swapSlot: 'sopra_base' })
     expect(r.proposals.map(p => p.key)).toEqual(['p,s,t2'])
   })
 })

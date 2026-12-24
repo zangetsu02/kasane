@@ -18,7 +18,9 @@ function seasonOfMonth(m = new Date().getMonth() + 1): Season {
   return 'mezza'
 }
 
-const style = ref<Style[]>(['streetwear'])
+// SPA only (ssr: false), so localStorage is there on setup: the first request already uses the saved style.
+const savedStyle = localStorage.getItem(STYLE_KEY) as Style | null
+const style = ref<Style[]>([savedStyle && STYLES.includes(savedStyle) ? savedStyle : 'streetwear'])
 const season = ref<Season[]>([seasonOfMonth()])
 const pinned = ref<GarmentDTO[]>([])
 const result = ref<Result | null>(null)
@@ -30,10 +32,6 @@ const pinning = ref<Slot | null>(null)
 const selected = ref<{ key: string, id: string } | null>(null)
 const swapNote = ref<string | null>(null)
 
-onMounted(() => {
-  const saved = localStorage.getItem(STYLE_KEY) as Style | null
-  if (saved && STYLES.includes(saved)) style.value = [saved]
-})
 watch(style, ([s]) => { if (s) localStorage.setItem(STYLE_KEY, s) })
 
 const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
@@ -41,17 +39,21 @@ const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value]
 const { settings } = useSettings()
 const PIN_SLOTS = computed<Slot[]>(() => ['sopra_base', 'sopra_strato', 'capospalla', 'sotto', ...(settings.value.gender === 'uomo' ? [] : ['intero' as const]), 'piedi', 'testa', 'accessori'])
 
-const request = (extra: { pinned?: string[], exclude?: string[], avoid?: string[] } = {}) =>
+const request = (extra: { exclude?: string[], keep?: string[], avoid?: string[], swapSlot?: Slot } = {}) =>
   $fetch<Result>('/api/outfits/generate', { method: 'POST', body: { style: style.value[0], season: season.value[0], pinned: pinned.value.map(g => g.id), ...extra } })
 
+let runs = 0
 async function run(more = false) {
   if (!more) shown.value = []
   selected.value = null
   swapNote.value = null
   busy.value = true
+  const ticket = ++runs
   try {
-    result.value = await request({ exclude: shown.value })
-    shown.value.push(...result.value.proposals.map(p => p.key))
+    const r = await request({ exclude: shown.value })
+    if (ticket !== runs) return // a newer tap on the chips already asked again
+    result.value = r
+    shown.value.push(...r.proposals.map(p => p.key))
   } finally {
     busy.value = false
   }
@@ -77,10 +79,11 @@ async function swap(p: Proposal, g: GarmentDTO) {
   swapNote.value = null
   busy.value = true
   try {
-    const others = p.garments.filter(x => x.id !== g.id).map(x => x.id)
-    // No exclude: the swapped outfit may match another card, which beats "no other choice".
-    const r = await request({ pinned: [...new Set([...pinned.value.map(x => x.id), ...others])], avoid: [g.id] })
-    const next = r.proposals[0]
+    const keep = p.garments.filter(x => x.id !== g.id).map(x => x.id)
+    const r = await request({ keep, avoid: [g.id], swapSlot: g.slot! })
+    // Never the same outfit as another card already on screen.
+    const onScreen = new Set(result.value?.proposals.map(x => x.key))
+    const next = r.proposals.find(x => !onScreen.has(x.key))
     if (!next || !result.value) {
       swapNote.value = `Nessun’altra scelta per ${SLOT_LABELS[g.slot!].toLowerCase()} con questo stile e questa stagione`
       return
@@ -138,12 +141,12 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
             <span class="label absolute right-3 top-3 text-mute">{{ i + 1 }} / {{ result.proposals.length }}</span>
           </div>
           <p class="label px-2 pt-2">{{ outfitRule(p.garments as unknown as OutfitGarment[]) }}</p>
-          <div class="flex gap-0.5 overflow-x-auto px-2 pt-2" role="group" :aria-label="`Capi della proposta ${i + 1}`">
+          <div class="flex flex-wrap gap-0.5 px-2 pt-2" role="group" :aria-label="`Capi della proposta ${i + 1}`">
             <button
               v-for="g in p.garments" :key="g.id" type="button" class="shrink-0" :aria-pressed="isSelected(p, g)" :aria-label="g.typeLabel ?? 'Capo'"
               @click="selected = isSelected(p, g) ? null : { key: p.key, id: g.id }"
             >
-              <GarmentImage :garment="g" thumb class="h-12 w-10" :class="isSelected(p, g) ? 'outline outline-1 outline-ink' : ''" />
+              <GarmentImage :garment="g" thumb class="h-14 w-11" :class="isSelected(p, g) ? 'outline outline-1 outline-ink' : ''" />
             </button>
           </div>
           <div v-if="selected?.key === p.key" class="flex gap-4 px-2">

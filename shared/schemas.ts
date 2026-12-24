@@ -34,5 +34,7 @@ export const generateSchema = z.object({
   pinned: z.array(z.string()).optional(),
   exclude: z.array(z.string()).optional(),
   avoid: z.array(z.string()).optional(),
+  keep: z.array(z.string()).optional(),
+  swapSlot: z.enum(SLOTS).optional(),
   seed: z.number().int().optional()
 })

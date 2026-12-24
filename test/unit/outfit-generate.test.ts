@@ -1,3 +1,4 @@
+import { scoreOutfit } from '../../shared/outfit/score'
 import { describe, expect, it } from 'vitest'
 import type { Style, Season, Slot } from '../../shared/domain'
 import { generateOutfits, type OutfitGarment } from '../../shared/outfit/generate'
@@ -166,5 +167,42 @@ describe('generateOutfits', () => {
     const w = [g('sopra_base', '#f5f5f5', { id: 'light-top' }), g('sopra_base', '#111111', { id: 'dark-top' }), g('sotto', '#d2b48c', { id: 'light-bottom' }), g('sotto', '#1f2a44', { id: 'dark-bottom' }), g('piedi', '#808080'), g('capospalla', '#3a3a3a')]
     expect(generateOutfits(w, { style: 'casual', season: 'caldo' }, {}).proposals[0]!.garmentIds).toContain('light-top')
     expect(generateOutfits(w, { style: 'casual', season: 'freddo' }, {}).proposals[0]!.garmentIds).toContain('dark-top')
+  })
+  describe('changing one garment (keep + swapSlot)', () => {
+    const casual = (slot: Slot, hex: string, id: string, styles: Style[] = ['casual']) => g(slot, hex, { id, styles })
+    it('checks the replacement against the kept garments: Sport never next to Elegante', () => {
+      const w = [casual('sopra_base', '#f5f5f5', 'top'), casual('sopra_base', '#808080', 'sport-top', ['sport']), casual('sopra_base', '#1f2a44', 'top2'),
+        casual('sotto', '#111111', 'bottom'), casual('piedi', '#5c4033', 'moc', ['elegante', 'minimal'])]
+      const r = generateOutfits(w, { style: 'casual', season: 'mezza' }, { keep: ['bottom', 'moc'], avoid: ['top'], swapSlot: 'sopra_base', count: 10 })
+      expect(r.proposals.map(p => p.garmentIds.find(id => id.includes('top')))).toEqual(['top2'])
+    })
+    it('changes only that garment: no layer or coat is added', () => {
+      const w = [...basics(), g('sopra_strato', '#808080'), g('capospalla', '#111111')]
+      const [top, , , bottom, , shoes] = w
+      const r = generateOutfits(w, { style: 'casual', season: 'mezza' }, { keep: [bottom!.id, shoes!.id], avoid: [top!.id], swapSlot: 'sopra_base', count: 10 })
+      for (const p of r.proposals) expect(p.garmentIds).toHaveLength(3)
+    })
+    it('swaps a dress for another dress, not for a top and a bottom', () => {
+      const d1 = g('intero', '#1f2a44', { id: 'd1' }), d2 = g('intero', '#808080', { id: 'd2' })
+      const w = [...basics(), d1, d2]
+      const shoes = w[5]!
+      const r = generateOutfits(w, { style: 'casual', season: 'caldo' }, { keep: [shoes.id], avoid: ['d1'], swapSlot: 'intero', count: 10 })
+      expect(r.proposals.map(p => [...p.garmentIds].sort())).toEqual([[shoes.id, 'd2'].sort()])
+    })
+    it('replaces a pinned or accessory garment too: avoid wins over a pin', () => {
+      const a1 = g('accessori', '#111111', { id: 'a1' }), a2 = g('accessori', '#808080', { id: 'a2' })
+      const w = [...basics(), a1, a2]
+      const [top, , , bottom, , shoes] = w
+      const r = generateOutfits(w, { style: 'casual', season: 'caldo' }, { pinned: ['a1'], keep: [top!.id, bottom!.id, shoes!.id], avoid: ['a1'], swapSlot: 'accessori' })
+      expect(r.proposals.map(p => p.garmentIds.filter(id => id.startsWith('a')))).toEqual([['a2']])
+    })
+  })
+  it('rewards the share of garments in the chosen style, not their number', () => {
+    const street = (slot: Slot, hex: string) => g(slot, hex, { styles: ['streetwear'] })
+    const w = [street('sopra_base', '#f5f5f5'), street('sotto', '#111111'), street('piedi', '#808080'), street('sopra_strato', '#808080')]
+    const r = generateOutfits(w, { style: 'streetwear', season: 'mezza' }, { count: 2 })
+    const bonus = (p: { garmentIds: string[], score: number }) => p.score - scoreOutfit(p.garmentIds.map(id => w.find(x => x.id === id)!), { season: 'mezza', pinned: new Set() })
+    expect(r.proposals).toHaveLength(2)
+    expect(bonus(r.proposals[0]!)).toBeCloseTo(bonus(r.proposals[1]!), 5)
   })
 })
