@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ArrowLeft, Loader2 } from '@lucide/vue'
+import { ArrowLeft, Loader2, X } from '@lucide/vue'
+import { COLOR_FAMILIES, PAIR_KINDS, type ColorFamily, type ColourPair } from '~~/shared/color'
 import { GENDER_SETTINGS, OUTFIT_RULES, type GenderSetting, type OutfitRuleId } from '~~/shared/domain'
 import type { Settings } from '~~/shared/types'
 
@@ -32,6 +33,24 @@ const gender = computed<GenderSetting[]>({
 
 const ruleOn = (r: OutfitRuleId) => !settings.value.rulesOff.includes(r)
 const toggleRule = (r: OutfitRuleId) => store({ rulesOff: ruleOn(r) ? [...settings.value.rulesOff, r] : settings.value.rulesOff.filter(x => x !== r) })
+
+// The owner's own pairs: pick never/always and two colours, then add.
+type Kind = ColourPair['kind']
+const kindGroups = computed(() => [{ options: PAIR_KINDS.map(value => ({ value, label: t(`settings.pairKind.${value}`) })) }])
+const colourGroups = computed(() => [{ options: COLOR_FAMILIES.map(value => ({ value, label: t(`families.${value}`) })) }])
+const newKind = ref<Kind | undefined>('never')
+const newA = ref<ColorFamily>()
+const newB = ref<ColorFamily>()
+const samePair = (p: ColourPair, a: ColorFamily, b: ColorFamily) => (p.a === a && p.b === b) || (p.a === b && p.b === a)
+function addPair() {
+  if (!newKind.value || !newA.value || !newB.value) return
+  const a = newA.value, b = newB.value
+  // A pair says one thing: the new one replaces an older never/always for the same two colours.
+  store({ colourPairs: [...settings.value.colourPairs.filter(p => !samePair(p, a, b)), { a, b, kind: newKind.value }] })
+  newA.value = newB.value = undefined
+}
+const removePair = (p: ColourPair) => store({ colourPairs: settings.value.colourPairs.filter(x => x !== p) })
+const pairText = (p: ColourPair) => t(`settings.pair.${p.kind}`, { a: t(`families.${p.a}`), b: t(`families.${p.b}`).toLocaleLowerCase(locale.value) })
 
 type AiChoice = 'off' | 'on'
 const aiOptions = computed(() => (['off', 'on'] as const).map(value => ({ value, label: t(`settings.aiChoice.${value}`) })))
@@ -118,6 +137,25 @@ async function describeWardrobe() {
           </button>
         </li>
       </ul>
+      <div class="space-y-3 pt-4">
+        <h3 class="label">{{ $t('settings.pairs') }}</h3>
+        <p class="text-mute">{{ $t('settings.pairsHint') }}</p>
+        <ul v-if="settings.colourPairs.length" class="divide-y divide-line border-y border-line">
+          <li v-for="p in settings.colourPairs" :key="`${p.a}-${p.b}`" class="flex min-h-11 items-center justify-between gap-4">
+            <span>{{ pairText(p) }}</span>
+            <button type="button" class="flex size-11 items-center justify-end text-mute hover:text-ink" :aria-label="$t('settings.removePair', { pair: pairText(p) })" @click="removePair(p)">
+              <X class="size-4" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <PickMenu v-model="newKind" :label="$t('settings.pairKindLabel')" :groups="kindGroups" />
+          <PickMenu v-model="newA" :label="$t('settings.colourA')" :groups="colourGroups" />
+          <span class="label text-mute">{{ $t('settings.with') }}</span>
+          <PickMenu v-model="newB" :label="$t('settings.colourB')" :groups="colourGroups" />
+          <button type="button" class="btn ml-auto" :disabled="!newKind || !newA || !newB" @click="addPair">{{ $t('common.add') }}</button>
+        </div>
+      </div>
     </section>
     <div class="border-t border-line pt-8">
       <ChipGroup v-model="language" :options="languages" :label="$t('settings.language')" />

@@ -320,7 +320,22 @@
     "rules": "Regole degli outfit",
     "rulesHint": "Le regole che “Cosa mi metto” e Acquisti seguono oltre alla teoria dei colori. Spegni quelle che non ti somigliano.",
     "ruleOn": "Accesa",
-    "ruleOff": "Spenta"
+    "ruleOff": "Spenta",
+    "pairs": "Le tue coppie di colori",
+    "pairsHint": "“Mai” scarta gli outfit con quei due colori su capi diversi; “Sempre bene” li fa salire.",
+    "pairKind": {
+      "never": "Mai",
+      "always": "Sempre bene"
+    },
+    "pairKindLabel": "Mai o sempre",
+    "colourA": "Un colore",
+    "colourB": "L’altro colore",
+    "with": "con",
+    "pair": {
+      "never": "Mai {a} con {b}",
+      "always": "{a} con {b}: sempre bene"
+    },
+    "removePair": "Togli “{pair}”"
   },
   "upload": {
     "intro": "Scegli una o più foto: lo sfondo viene tolto in automatico e poi le confermi qui sotto. Per un capo comprato online basta incollare il link.",

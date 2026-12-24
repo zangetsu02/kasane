@@ -6,7 +6,7 @@ import type { PurchaseDTO, PurchasesResult } from '../../shared/types'
 import { garments } from '../database/schema'
 import { useDb } from './db'
 import { toDTO, typeLabels } from './garments'
-import { getSettings } from './settings'
+import { getSettings, taste } from './settings'
 
 // Trying every category in every colour takes a moment: the answer is kept until the wardrobe or the setting changes.
 let cache: { key: string, value: PurchasesResult } | null = null
@@ -14,12 +14,13 @@ let cache: { key: string, value: PurchasesResult } | null = null
 export function purchases(): PurchasesResult {
   const ready = useDb().select().from(garments).where(eq(garments.status, 'ready')).all()
   const wardrobe = ready.filter(g => g.slot && g.typeId).map(g => ({ ...g, slot: g.slot!, typeId: g.typeId! }))
-  const { gender, rulesOff } = getSettings()
+  const { gender } = getSettings()
+  const owner = taste()
   const season = seasonOfMonth()
-  const key = JSON.stringify([gender, season, rulesOff, wardrobe.map(g => [g.id, g.slot, g.typeId, g.colors, g.styles, g.seasons])])
+  const key = JSON.stringify([gender, season, owner, wardrobe.map(g => [g.id, g.slot, g.typeId, g.colors, g.styles, g.seasons])])
   if (cache?.key === key) return cache.value
 
-  const r = suggestPurchases(wardrobe, { gender, season, rulesOff })
+  const r = suggestPurchases(wardrobe, { gender, season, taste: owner })
   const byId = new Map(ready.map(g => [g.id, g]))
   const labels = typeLabels()
   const dto = (p: Purchase): PurchaseDTO => ({

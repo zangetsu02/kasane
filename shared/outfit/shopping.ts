@@ -1,7 +1,8 @@
 import { differenceCiede2000 } from 'culori'
-import { CATALOGUE, HEAT_OUTERWEAR_TYPE_IDS, type OutfitRuleId, SEASONS, showsGender, STYLES, type GenderSetting, type Season, type Slot, type Style } from '../domain'
+import { CATALOGUE, HEAT_OUTERWEAR_TYPE_IDS, SEASONS, showsGender, STYLES, type GenderSetting, type Season, type Slot, type Style } from '../domain'
 import { isNeutral } from '../color'
 import { allOutfits, type Occasion, type OutfitGarment } from './generate'
+import type { Taste } from './score'
 import { matchPalette, missingColours } from './palettes'
 
 /** A garment worth buying: a category in a colour, and what it would make possible. */
@@ -54,8 +55,8 @@ const toPurchase = (v: OutfitGarment, unlocks: number, example: string[], palett
   ({ typeId: v.typeId, slot: v.slot, hex: v.colors[0]!.hex, styles: v.styles, seasons: v.seasons, unlocks, example, palettes })
 
 /** Good outfits with the added garments in them, for one occasion. */
-function goodWith(wardrobe: OutfitGarment[], added: OutfitGarment[], occasion: Occasion, rulesOff: OutfitRuleId[]) {
-  const r = allOutfits([...wardrobe, ...added], occasion, { keep: added.map(v => v.id), blazerTypeIds: HEAT_OUTERWEAR_TYPE_IDS, rulesOff })
+function goodWith(wardrobe: OutfitGarment[], added: OutfitGarment[], occasion: Occasion, taste: Taste) {
+  const r = allOutfits([...wardrobe, ...added], occasion, { keep: added.map(v => v.id), blazerTypeIds: HEAT_OUTERWEAR_TYPE_IDS, taste })
   return r.proposals.filter(p => p.score >= GOOD_SCORE)
 }
 const ownGarments = (ids: string[]) => ids.filter(id => !id.startsWith(VIRTUAL))
@@ -65,14 +66,14 @@ const SAME_COLOUR_DELTA_E = 10
 const owned = (wardrobe: OutfitGarment[], typeId: string, hex: string) =>
   wardrobe.some(g => g.typeId === typeId && g.colors[0] && deltaE(g.colors[0].hex, hex) < SAME_COLOUR_DELTA_E)
 
-export function suggestPurchases(wardrobe: OutfitGarment[], opts: { gender: GenderSetting, season?: Season, rulesOff?: OutfitRuleId[] }): { gaps: Gap[], more: Purchase[] } {
+export function suggestPurchases(wardrobe: OutfitGarment[], opts: { gender: GenderSetting, season?: Season, taste?: Taste }): { gaps: Gap[], more: Purchase[] } {
   if (!wardrobe.length) return { gaps: [], more: [] }
   const visible = SUGGESTABLE.filter(s => showsGender(opts.gender, CATALOGUE.find(c => c.id === s.typeId)!.gender))
-  const rulesOff = opts.rulesOff ?? []
-  return { gaps: gapsOf(wardrobe, visible, rulesOff, opts.season), more: moreOf(wardrobe, visible, rulesOff) }
+  const taste = opts.taste ?? {}
+  return { gaps: gapsOf(wardrobe, visible, taste, opts.season), more: moreOf(wardrobe, visible, taste) }
 }
 
-function gapsOf(wardrobe: OutfitGarment[], visible: typeof SUGGESTABLE, rulesOff: OutfitRuleId[], current?: Season): Gap[] {
+function gapsOf(wardrobe: OutfitGarment[], visible: typeof SUGGESTABLE, taste: Taste, current?: Season): Gap[] {
   const gaps: Gap[] = []
   for (const style of STYLES) for (const season of SEASONS) {
     const occasion = { style, season }
@@ -89,12 +90,12 @@ function gapsOf(wardrobe: OutfitGarment[], visible: typeof SUGGESTABLE, rulesOff
       for (const hex of SUGGESTED_COLOURS) {
         if (owned(wardrobe, p!.typeId, hex)) continue
         const trial = chosen.map((v, j) => j === i ? virtual(p!, hex, [style], i) : v)
-        const count = goodWith(wardrobe, trial, occasion, rulesOff).length
+        const count = goodWith(wardrobe, trial, occasion, taste).length
         if (count > best.count) best = { hex, count }
       }
       chosen[i] = virtual(p!, best.hex, [style], i)
     }
-    const outfits = goodWith(wardrobe, chosen, occasion, rulesOff)
+    const outfits = goodWith(wardrobe, chosen, occasion, taste)
     const example = ownGarments(outfits[0]?.garmentIds ?? [])
     gaps.push({ style, season, missing, items: chosen.map(v => toPurchase(v, outfits.length, example)), unlocks: outfits.length })
   }
@@ -109,7 +110,7 @@ const MAX_PALETTE_COLOURS = 16 // the colours completing the most combinations; 
  * colours are already in the wardrobe, in the category where it completes the most combinations.
  * At most one neutral basic, never two colours that read alike, one per category.
  */
-function moreOf(wardrobe: OutfitGarment[], visible: typeof SUGGESTABLE, rulesOff: OutfitRuleId[]): Purchase[] {
+function moreOf(wardrobe: OutfitGarment[], visible: typeof SUGGESTABLE, taste: Taste): Purchase[] {
   const missing = [...missingColours(wardrobe)]
     .sort(([, a], [, b]) => Number(b.some(p => p.own)) - Number(a.some(p => p.own)) || b.length - a.length)
     .slice(0, MAX_PALETTE_COLOURS)
@@ -122,7 +123,7 @@ function moreOf(wardrobe: OutfitGarment[], visible: typeof SUGGESTABLE, rulesOff
     const palettes = new Map<string, boolean>() // name → own
     let unlocks = 0, example: string[] = [], exampleScore = -Infinity
     for (const style of v.styles) for (const season of v.seasons) {
-      for (const o of goodWith(wardrobe, [v], { style, season }, rulesOff)) {
+      for (const o of goodWith(wardrobe, [v], { style, season }, taste)) {
         const p = matchPalette(o.garmentIds.map(id => byId.get(id)!))
         if (p) palettes.set(p.name, p.own)
         // A colour counts the outfits where it makes a combination; a neutral basic every good outfit.

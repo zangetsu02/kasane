@@ -4,6 +4,10 @@ export const COLOR_FAMILIES = ['black', 'white', 'grey', 'beige', 'brown', 'navy
   'yellow', 'green', 'light_blue', 'blue', 'purple', 'pink'] as const
 export type ColorFamily = typeof COLOR_FAMILIES[number]
 
+// The owner's own colour pairs: "never brown with black", "navy with black always works".
+export const PAIR_KINDS = ['never', 'always'] as const
+export type ColourPair = { a: ColorFamily, b: ColorFamily, kind: typeof PAIR_KINDS[number] }
+
 export function toOklch(hex: string): { l: number, c: number, h: number } {
   const o = oklch(hex)
   if (!o) throw new Error(`Invalid colour: ${hex}`)

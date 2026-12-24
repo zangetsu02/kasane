@@ -156,7 +156,7 @@ describe('generateOutfits', () => {
     const sneakers = g('feet', '#151515', { ...st, typeId: 'sneakers' })
     const boots = g('feet', '#151515', { ...st, typeId: 'boots' })
     const w = [g('top', '#f5f5f5', st), g('bottom', '#8fa8c8', { ...st, typeId: 'jeans' }), sneakers, boots]
-    const scores = generateOutfits(w, { style: 'streetwear', season: 'mild' }, { rulesOff: ['leatherShoes'] }).proposals.map(p => p.score)
+    const scores = generateOutfits(w, { style: 'streetwear', season: 'mild' }, { taste: { rulesOff: ['leatherShoes'] } }).proposals.map(p => p.score)
     expect(scores[0]).toBe(scores[1])
   })
 

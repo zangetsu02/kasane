@@ -320,7 +320,22 @@
     "rules": "Outfit rules",
     "rulesHint": "The rules “What to wear” and Shopping follow on top of colour theory. Turn off the ones that are not you.",
     "ruleOn": "On",
-    "ruleOff": "Off"
+    "ruleOff": "Off",
+    "pairs": "Your colour pairs",
+    "pairsHint": "“Never” drops outfits with those two colours on different garments; “Always works” moves them up.",
+    "pairKind": {
+      "never": "Never",
+      "always": "Always works"
+    },
+    "pairKindLabel": "Never or always",
+    "colourA": "A colour",
+    "colourB": "The other colour",
+    "with": "with",
+    "pair": {
+      "never": "Never {a} with {b}",
+      "always": "{a} with {b}: always works"
+    },
+    "removePair": "Remove “{pair}”"
   },
   "upload": {
     "intro": "Choose one or more photos: the background is removed automatically, then you confirm them below. For something bought online, just paste the link.",

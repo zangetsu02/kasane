@@ -1,4 +1,4 @@
-import { colorFamily, isNeutral, toOklch, type ColorFamily } from '../color'
+import { colorFamily, isNeutral, toOklch, type ColorFamily, type ColourPair } from '../color'
 import type { OutfitRuleId, Season } from '../domain'
 import type { OutfitGarment } from './generate'
 import { matchPalette, type Palette } from './palettes'
@@ -33,7 +33,9 @@ const STATEMENT_VISIBLE = 0.5 // a tee under a sweatshirt (0.36) is a hem, not a
 const TWO_STATEMENTS = 1.5
 const WIDE_BOTTOM = 0.25 // wide or baggy trousers in ten of the owner's eleven liked outfits
 
-export type ScoreContext = { season?: Season, pinned?: Set<string>, rulesOff?: ReadonlySet<OutfitRuleId> }
+/** The owner's taste from the settings: rules turned off and their own colour pairs. */
+export type Taste = { rulesOff?: OutfitRuleId[], pairs?: ColourPair[] }
+export type ScoreContext = { season?: Season, pinned?: Set<string>, taste?: Taste }
 type Cluster = { h: number, hex: string, weight: number, garments: Set<string>, lightness: number[], chroma: number[], big: Set<string> }
 
 // Jeans are neutral whatever their blue (denim goes with everything); a blue shirt stays a colour.
@@ -123,6 +125,15 @@ function nearBlackBrownClash(garments: OutfitGarment[]): boolean {
   })
 }
 
+const NEVER_PAIR = -5 // as good as a ban: the owner said never
+const ALWAYS_PAIR = 1
+
+/** Two different garments carry the pair's two colours (a striped shirt alone is not a pair). */
+function wears(garments: OutfitGarment[], { a, b }: ColourPair): boolean {
+  const families = garments.map(g => new Set(g.colors.filter(c => c.weight >= ACCENT_MIN_WEIGHT).map(c => colorFamily(c.hex))))
+  return families.some((x, i) => x.has(a) && families.some((y, j) => j !== i && y.has(b)))
+}
+
 const isDarkWithAccent = (garments: OutfitGarment[], hues: Cluster[]) =>
   hues.length === 1 && isVivid(hues[0]!) && (neutralLightness(garments) ?? 1) < 0.4
 
@@ -168,7 +179,7 @@ function colourRule(garments: OutfitGarment[]): { rule: ColourRule, colours: Col
 export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): number {
   const hues = accentHues(garments)
   const palette = matchPalette(garments)
-  const on = (rule: OutfitRuleId) => !ctx.rulesOff?.has(rule)
+  const on = (rule: OutfitRuleId) => !ctx.taste?.rulesOff?.includes(rule)
 
   let score = 0
   // Spec: "neutrals plus at most one accent colour", so zero accents is as good as one.
@@ -218,5 +229,6 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   const statements = garments.filter(g => g.pattern && g.pattern !== 'solid' && visibleWeight(g, garments) >= STATEMENT_VISIBLE)
   if (on('twoStatements') && statements.length >= 2) score -= TWO_STATEMENTS
   if (on('wideBottom') && garments.some(g => g.slot === 'bottom' && g.fit === 'wide')) score += WIDE_BOTTOM
+  for (const pair of ctx.taste?.pairs ?? []) if (wears(garments, pair)) score += pair.kind === 'never' ? NEVER_PAIR : ALWAYS_PAIR
   return score
 }

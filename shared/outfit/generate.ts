@@ -1,14 +1,14 @@
-import { SLOTS, nearStyle, type OutfitRuleId, stylesMeet, type Fit, type Pattern, type Style, type GarmentColor, type Season, type Slot } from '../domain'
+import { SLOTS, nearStyle, stylesMeet, type Fit, type Pattern, type Style, type GarmentColor, type Season, type Slot } from '../domain'
 import { mulberry32 } from '../random'
 import { matchPalette } from './palettes'
-import { scoreOutfit } from './score'
+import { scoreOutfit, type Taste } from './score'
 import { visibleWeight } from './visibility'
 
 export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], styles: Style[], seasons: Season[], typeId: string, pattern?: Pattern | null, fit?: Fit | null }
 export type Occasion = { style: Style, season: Season }
 // "Cambia solo questo": keep = the rest of the outfit (fixed, but still style-checked, unlike the owner's pins),
 // avoid = the garment being replaced (wins over a pin), swapSlot = the only place a new garment may go.
-export type GenerateOptions = { pinned?: string[], keep?: string[], avoid?: string[], swapSlot?: Slot, exclude?: string[], count?: number, seed?: number, blazerTypeIds?: string[], rulesOff?: OutfitRuleId[] }
+export type GenerateOptions = { pinned?: string[], keep?: string[], avoid?: string[], swapSlot?: Slot, exclude?: string[], count?: number, seed?: number, blazerTypeIds?: string[], taste?: Taste }
 export type Proposal = { garmentIds: string[], score: number }
 
 const MAX_COMBINATIONS = 20_000
@@ -46,7 +46,7 @@ type Selection = {
   /** Pins plus the garments kept while swapping one. */
   held: Set<string>
   heatOuterwear: Set<string>
-  rulesOff: ReadonlySet<OutfitRuleId>
+  taste: Taste
   wardrobe: OutfitGarment[]
   pinOf: (slot: Slot) => OutfitGarment | undefined
   /** The chosen style or a near one; the exact style is preferred in the score. */
@@ -71,7 +71,7 @@ function select(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOpt
   return {
     occasion, swap, pinned, held, wardrobe, pinOf, fitsStyle, candidatesOf,
     heatOuterwear: new Set(opts.blazerTypeIds ?? []),
-    rulesOff: new Set(opts.rulesOff ?? []),
+    taste: opts.taste ?? {},
     canLayer: cold && (!!pinOf('layer') || (!swap && candidatesOf('layer').length > 0)),
     topOptional: occasion.season !== 'hot' && swap !== 'top' && (!!pinOf('layer') || ((!swap || swap === 'layer') && candidatesOf('layer').length > 0)),
     needsLayer: g => cold && g.slot === 'top' && !g.seasons.includes('cold') && !held.has(g.id)
@@ -168,8 +168,8 @@ function scoreCombinations(sel: Selection, choices: Choice[], opts: GenerateOpti
     if (!gs.some(g => g.slot === 'top' || g.slot === 'dress' || g.slot === 'layer')) return // a bare chest
     seen.add(key)
     const share = gs.filter(g => g.styles.includes(sel.occasion.style)).length / gs.length
-    const leather = casualLook && !sel.rulesOff.has('leatherShoes') && gs.some(g => g.slot === 'feet' && LEATHER_SHOES.has(g.typeId)) ? LEATHER_SHOE_BONUS : 0
-    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: sel.occasion.season, pinned: sel.pinned, rulesOff: sel.rulesOff }) + EXACT_STYLE_BONUS * share + leather })
+    const leather = casualLook && !sel.taste.rulesOff?.includes('leatherShoes') && gs.some(g => g.slot === 'feet' && LEATHER_SHOES.has(g.typeId)) ? LEATHER_SHOE_BONUS : 0
+    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: sel.occasion.season, pinned: sel.pinned, taste: sel.taste }) + EXACT_STYLE_BONUS * share + leather })
   }
   if (total <= MAX_COMBINATIONS) {
     for (let i = 0; i < total; i++) consider(i)

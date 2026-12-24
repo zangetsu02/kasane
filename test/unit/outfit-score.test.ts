@@ -28,7 +28,20 @@ describe('scoreOutfit', () => {
   })
   it('skips a rule the owner turned off', () => {
     const look = [g('outerwear', JACKET_BLACK), g('top', WHITE), g('bottom', DARK_BROWN), g('feet', GREIGE)]
-    expect(scoreOutfit(look, { rulesOff: new Set(['nearBlackBrown']) }) - scoreOutfit(look)).toBe(3)
+    expect(scoreOutfit(look, { taste: { rulesOff: ['nearBlackBrown'] } }) - scoreOutfit(look)).toBe(3)
+  })
+  it('marks down a colour pair the owner never wears', () => {
+    const look = [g('top', NAVY), g('bottom', BLACK), g('feet', WHITE)]
+    expect(scoreOutfit(look, { taste: { pairs: [{ a: 'black', b: 'navy', kind: 'never' }] } })).toBeLessThan(scoreOutfit(look) - 4)
+  })
+  it('favours a colour pair the owner always likes', () => {
+    const look = [g('top', NAVY), g('bottom', BLACK), g('feet', WHITE)]
+    expect(scoreOutfit(look, { taste: { pairs: [{ a: 'navy', b: 'black', kind: 'always' }] } })).toBe(scoreOutfit(look) + 1)
+  })
+  it('needs two garments for a colour pair: one striped shirt is not a pair', () => {
+    const shirt: OutfitGarment = { ...g('top', NAVY), colors: [{ hex: NAVY, weight: 0.5 }, { hex: BLACK, weight: 0.5 }] }
+    const look = [shirt, g('bottom', GREY), g('feet', WHITE)]
+    expect(scoreOutfit(look, { taste: { pairs: [{ a: 'black', b: 'navy', kind: 'never' }] } })).toBe(scoreOutfit(look))
   })
   it('leaves a clearly lighter brown next to black alone', () => {
     expect(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', BOOT_BROWN], ['feet', GREIGE]))
