@@ -11,7 +11,8 @@ export function toOklch(hex: string): { l: number, c: number, h: number } {
 }
 
 const inHue = (h: number, from: number, to: number) => h >= from && h <= to
-const isNavy = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 230, 275) && l < 0.45 && c < 0.13
+// Raw denim leans violet (hue ~278); below 0.02 chroma a dark blue-grey is still charcoal.
+const isNavy = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 230, 290) && l < 0.45 && c >= 0.02 && c < 0.13
 const isBeige = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 40, 100) && c < 0.09 && l >= 0.6
 const isBrown = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 20, 90) && c < 0.12 && l < 0.5
 

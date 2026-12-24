@@ -19,6 +19,8 @@ describe('colorFamily', () => {
     ['#f5f5f5', 'white'],
     ['#808080', 'grey'],
     ['#1f2a44', 'navy'],
+    ['#202231', 'navy'], // raw denim: a violet-leaning navy, not a grey
+    ['#252b32', 'grey'], // charcoal with a hint of blue stays grey
     ['#d2b48c', 'beige'],
     ['#5c4033', 'brown'],
     ['#228b22', 'green'],
