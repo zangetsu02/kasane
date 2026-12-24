@@ -67,13 +67,9 @@ const missingText = computed(() => {
             <GarmentImage :garment="g" thumb class="h-14 w-11" />
             <span class="absolute right-0 top-0 grid size-5 place-items-center bg-ink text-paper group-hover:bg-[#333]"><X class="size-3" aria-hidden="true" /></span>
           </button>
-          <label class="label relative flex h-11 cursor-pointer items-center gap-1 px-2">
-            <Plus class="size-3.5" aria-hidden="true" />{{ $t('occasion.pin') }}
-            <select class="absolute inset-0 cursor-pointer opacity-0" :value="''" :aria-label="$t('occasion.pinGarment')" @change="pinning = (($event.target as HTMLSelectElement).value as Slot) || null; ($event.target as HTMLSelectElement).value = ''">
-              <option value="">{{ $t('occasion.pinPrompt') }}</option>
-              <option v-for="s in PIN_SLOTS" :key="s" :value="s">{{ $t(`slots.${s}`) }}</option>
-            </select>
-          </label>
+          <PickMenu :model-value="undefined" :label="$t('occasion.pinGarment')" :groups="[{ options: PIN_SLOTS.map(value => ({ value, label: $t(`slots.${value}`) })) }]" @update:model-value="v => (pinning = v ?? null)">
+            <template #trigger><Plus class="size-3.5" aria-hidden="true" />{{ $t('occasion.pin') }}</template>
+          </PickMenu>
         </div>
       </div>
     </div>

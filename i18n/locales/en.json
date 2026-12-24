@@ -188,8 +188,6 @@
     "perRow": "{n} per row",
     "noMatch": "No garments match these filters",
     "clearFilters": "Clear the filters",
-    "today": "Today · {season} · {style}",
-    "seeProposals": "See the proposals",
     "removeFilter": "Remove the {value} filter"
   },
   "garment": {
@@ -230,7 +228,6 @@
     "startFrom": "Start from a garment",
     "pin": "Pin",
     "pinGarment": "Pin a garment",
-    "pinPrompt": "Pin a garment…",
     "preparing": "Preparing the proposals",
     "missing": "For {style} · {season} you are missing {needs}.",
     "missingHint": "Often you already own the garment: open the wardrobe and add the {style} style to the garments that suit it. Or try another style.",

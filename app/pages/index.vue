@@ -65,10 +65,9 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
 
 <template>
   <section>
-    <header class="grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-5 pb-4 md:grid-cols-[1fr_auto_auto] md:gap-x-8 md:pb-8">
+    <header class="flex items-end justify-between gap-4 pb-4 md:pb-8">
       <h1 class="title">Kasane</h1>
-      <TodayOutfit class="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1" />
-      <div class="flex items-center gap-2 md:border-l md:border-line md:pl-6">
+      <div class="flex items-center gap-2">
         <span class="label text-mute">{{ $t('wardrobe.count', data.length) }}</span>
         <NuxtLink to="/impostazioni" class="grid size-11 place-items-center" :aria-label="$t('wardrobe.settings')"><Settings class="size-4" aria-hidden="true" /></NuxtLink>
       </div>

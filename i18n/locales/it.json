@@ -188,8 +188,6 @@
     "perRow": "{n} per riga",
     "noMatch": "Nessun capo con questi filtri",
     "clearFilters": "Togli i filtri",
-    "today": "Oggi · {season} · {style}",
-    "seeProposals": "Vedi le proposte",
     "removeFilter": "Togli il filtro {value}"
   },
   "garment": {
@@ -230,7 +228,6 @@
     "startFrom": "Parti da un capo",
     "pin": "Fissa",
     "pinGarment": "Fissa un capo",
-    "pinPrompt": "Fissa un capo…",
     "preparing": "Preparo le proposte",
     "missing": "Per {style} · {season} ti manca {needs}. | Per {style} · {season} ti mancano {needs}.",
     "missingHint": "Spesso il capo ce l’hai già: apri l’armadio e aggiungi lo stile {style} ai capi adatti. Oppure prova un altro stile.",
