@@ -18,17 +18,12 @@ const MAX_PHOTO_BYTES = 25 * 1024 * 1024
 const READABLE = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
-let shared: Promise<Browser> | null = null
-async function connectShared(): Promise<Browser> {
-  const current = shared && await shared.catch(() => null)
-  if (current?.isConnected()) return current
-  const ws = process.env.NUXT_BROWSER_WS || useRuntimeConfig().browserWs
-  shared = chromium.connectOverCDP(ws, { timeout: 10_000 })
-  shared.catch(() => { shared = null })
-  return shared
+// A fresh connection per read: browserless ends a session after its TIMEOUT, so a long-lived one dies mid-import.
+function connect(): Promise<Browser> {
+  return chromium.connectOverCDP(process.env.NUXT_BROWSER_WS || useRuntimeConfig().browserWs, { timeout: 10_000 })
 }
 
-const defaultDeps: BrowserDeps = { connect: connectShared, isPublicHost: host => isPublicHost(host) }
+const defaultDeps: BrowserDeps = { connect, isPublicHost: host => isPublicHost(host) }
 
 // One page read at a time: the browser container is sized for a single tab.
 let chain: Promise<unknown> = Promise.resolve()
@@ -46,9 +41,11 @@ async function read(url: URL, deps: BrowserDeps): Promise<ReadResult> {
     console.error('[browser] connect failed:', e)
     throw new HttpError(503, UNAVAILABLE)
   }
-  const ctx = await browser.newContext({ locale: 'it-IT', userAgent: USER_AGENT, viewport: { width: 1366, height: 900 } })
+  let ctx: BrowserContext | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
+    // route() does not see requests a service worker answers, so none may register.
+    ctx = await browser.newContext({ locale: 'it-IT', userAgent: USER_AGENT, viewport: { width: 1366, height: 900 }, serviceWorkers: 'block' })
     const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), TOTAL_TIMEOUT_MS) })
     return await Promise.race([visit(ctx, url, deps), timeout])
   } catch (e) {
@@ -57,20 +54,29 @@ async function read(url: URL, deps: BrowserDeps): Promise<ReadResult> {
     throw new HttpError(422, READ_FAILED)
   } finally {
     clearTimeout(timer)
-    await ctx.close().catch(() => {})
+    await ctx?.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {})
+    await ctx?.close().catch(() => {})
+    await browser.close().catch(() => {})
   }
 }
 
 async function visit(ctx: BrowserContext, url: URL, deps: BrowserDeps): Promise<ReadResult> {
-  // Every navigation, redirect and subresource is checked, not just the pasted link.
+  // Every navigation and subresource is checked, not just the pasted link.
   await ctx.route('**/*', async (route) => {
     const target = new URL(route.request().url())
     const web = target.protocol === 'http:' || target.protocol === 'https:'
     if (web && !(await deps.isPublicHost(target.hostname))) return route.abort()
     return route.continue()
   })
+  // route() never sees websockets: same check for them.
+  await ctx.routeWebSocket(/.*/, async (ws) => {
+    if (await deps.isPublicHost(new URL(ws.url()).hostname)) ws.connectToServer()
+    else await ws.close()
+  })
   const page = await ctx.newPage()
   await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+  // route() does not see redirect hops (checked on browserless): refuse a page that ended up at home.
+  if (!(await deps.isPublicHost(new URL(page.url()).hostname))) throw new HttpError(422, READ_FAILED)
   await page.waitForSelector('script[type="application/ld+json"]', { state: 'attached', timeout: 5_000 }).catch(() => {})
   await page.waitForTimeout(2_000)
   const data = await page.evaluate(readPageData)
@@ -87,7 +93,8 @@ function readPageData(): PageData {
   const ldJson = [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((s) => {
     try { return [JSON.parse(s.textContent ?? '')] } catch { return [] }
   })
-  return { url: location.href, title: document.title, ogTitle: meta('og:title'), ogImage: meta('og:image'), ldJson }
+  const gallery = [...document.images].map(i => i.currentSrc || i.src).filter(Boolean)
+  return { url: location.href, title: document.title, ogTitle: meta('og:title'), ogImage: meta('og:image'), ldJson, gallery }
 }
 
 // Runs inside the page: a fetch from the shop's own tab carries its cookies and passes CDN bot checks

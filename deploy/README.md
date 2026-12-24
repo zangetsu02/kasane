@@ -6,7 +6,15 @@ Misurato sulla workstation: picco del container rembg ~1,13 GiB su una foto 640�
 
 ## Import da link
 
-Il container `browser` (browserless/chromium) legge le pagine dei negozi per l'import da link. Misurato sulla workstation: ~300 MB in uso, tetto a 1,5 GB, 3–4 s per pagina (Zara, Zalando, ASOS). I negozi possono cambiare le protezioni anti-robot: se succede, l'app risponde "Non sono riuscito a leggere la pagina" e resta il caricamento a mano delle foto. Il browser non può raggiungere la rete di casa: ogni sua richiesta viene controllata.
+Il container `browser` (browserless/chromium) legge le pagine dei negozi per l'import da link. Misurato sulla workstation: ~300 MB in uso, tetto a 1,5 GB, 3–4 s per pagina (Zara, Zalando, ASOS). I negozi possono cambiare le protezioni anti-robot: se succede, l'app risponde "Non sono riuscito a leggere la pagina" e resta il caricamento a mano delle foto. L'app controlla ogni richiesta del browser e rifiuta gli indirizzi di casa, ma non vede tutti i salti di un redirect e non può impedire a un nome di rispondere in modo diverso al browser. Il blocco vero è di rete: il container `browser` sta nella sottorete `172.30.99.0/24` e il CT deve scartare il suo traffico verso la rete di casa. Regola da mettere nel CT (e rendere persistente, per esempio con `iptables-persistent`):
+
+```sh
+for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
+  iptables -I DOCKER-USER -s 172.30.99.0/24 ! -d 172.30.99.0/24 -d "$net" -j DROP
+done
+```
+
+Verifica dopo il deploy: `docker compose exec browser curl -m 5 -sI http://192.168.178.165` deve andare in timeout, mentre `docker compose exec browser curl -m 10 -sI https://www.zara.com` deve rispondere.
 
 ## Passi
 

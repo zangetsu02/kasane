@@ -66,7 +66,7 @@ Si confronta il nome letto (minuscolo, senza accenti) con le etichette dei tipi 
 
 ### Sicurezza
 
-Il server apre URL scelti da chi usa l'app. L'app vive dietro Tailscale ed è usata dal solo proprietario. Si accettano comunque solo URL `https://` con nome host pubblico. Si rifiutano `localhost`, gli IP letterali e i nomi che risolvono verso indirizzi privati, di loopback o link-local. Lo stesso controllo vale per ogni richiesta che fa il browser, redirect, risorse della pagina e download delle foto: un intercettore (`context.route`) risolve il nome host, con cache, e blocca le richieste verso la rete di casa. Così il browser non diventa un modo per raggiungerla.
+Il server apre URL scelti da chi usa l'app. L'app vive dietro Tailscale ed è usata dal solo proprietario. Si accettano comunque solo URL `https://` con nome host pubblico. Si rifiutano `localhost`, gli IP letterali e i nomi che risolvono verso indirizzi privati, di loopback o link-local. Lo stesso controllo vale per ogni richiesta che fa il browser, risorse della pagina, websocket e download delle foto: un intercettore (`context.route`) risolve il nome host, con cache dei soli esiti positivi, e blocca le richieste verso la rete di casa; i service worker sono disattivati. L'intercettore non vede i salti intermedi di un redirect (verificato su browserless), quindi si controlla anche la pagina d'arrivo. Il blocco che regge davvero è di rete: il container del browser sta in una sottorete propria e il firewall del CT scarta il suo traffico verso gli indirizzi privati (vedi `deploy/README.md`).
 
 ### Dati
 

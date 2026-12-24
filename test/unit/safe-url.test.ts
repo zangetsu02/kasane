@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertPublicUrl, isPrivateAddress } from '../../server/utils/safe-url'
+import { assertPublicUrl, isPrivateAddress, isPublicHost } from '../../server/utils/safe-url'
 
 const MSG = 'Questo non sembra il link di un prodotto'
 const resolvesTo = (...ips: string[]) => async () => ips
@@ -25,5 +25,16 @@ describe('isPrivateAddress', () => {
   it('knows home, tailscale, loopback and link-local ranges', () => {
     for (const ip of ['100.101.1.2', '::ffff:192.168.1.1', 'fe80::1', '127.0.0.1', '172.20.0.1', '169.254.1.1', '0.0.0.0', 'fd12::1', '::1']) expect(isPrivateAddress(ip), ip).toBe(true)
     for (const ip of ['8.8.8.8', '172.32.0.1', '2a00:1450::1']) expect(isPrivateAddress(ip), ip).toBe(false)
+  })
+})
+
+describe('isPublicHost', () => {
+  it('does not remember a failed lookup, so a network blip does not block a shop until restart', async () => {
+    const cache = new Map<string, Promise<boolean>>()
+    let up = false
+    const lookup = async () => { if (!up) throw new Error('EAI_AGAIN'); return ['23.45.67.89'] }
+    expect(await isPublicHost('www.zara.com', lookup, cache)).toBe(false)
+    up = true
+    expect(await isPublicHost('www.zara.com', lookup, cache)).toBe(true)
   })
 })

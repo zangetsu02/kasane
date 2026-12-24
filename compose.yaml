@@ -12,6 +12,7 @@ services:
     depends_on:
       - rembg
       - browser
+    networks: [default, shop]
     restart: unless-stopped
 
   rembg:
@@ -28,7 +29,15 @@ services:
       CONCURRENT: 1
       TIMEOUT: 60000
     mem_limit: 1536m
+    # Its own subnet, so the host firewall can cut it off from the home network (deploy/README.md).
+    networks: [shop]
     restart: unless-stopped
+
+networks:
+  shop:
+    ipam:
+      config:
+        - subnet: 172.30.99.0/24
 
 volumes:
   armadio_data:

@@ -44,10 +44,15 @@ async function hostIsPublic(host: string, lookup: Lookup): Promise<boolean> {
 }
 
 /** Same check as assertPublicUrl, for every request the browser makes; cached per host. */
-export function isPublicHost(host: string, lookup: Lookup = defaultLookup): Promise<boolean> {
-  if (lookup !== defaultLookup) return hostIsPublic(host, lookup)
-  let p = hostCache.get(host)
-  if (!p) hostCache.set(host, p = hostIsPublic(host, lookup))
+export function isPublicHost(host: string, lookup: Lookup = defaultLookup, cache: Map<string, Promise<boolean>> | null = lookup === defaultLookup ? hostCache : null): Promise<boolean> {
+  if (!cache) return hostIsPublic(host, lookup)
+  const hit = cache.get(host)
+  if (hit) return hit
+  const p = hostIsPublic(host, lookup)
+  // Only "public" is remembered: a failed lookup (network blip) is retried next time.
+  if (cache.size > 2000) cache.clear()
+  cache.set(host, p)
+  p.then(ok => { if (!ok) cache.delete(host) })
   return p
 }
 

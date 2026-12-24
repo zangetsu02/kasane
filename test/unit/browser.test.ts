@@ -3,20 +3,23 @@ import { readProductPage, type BrowserDeps } from '../../server/utils/browser'
 import type { PageData } from '../../server/utils/shop'
 
 const page: PageData = {
-  url: 'https://www.zara.com/it/it/x-p1.html', title: 'X', ogTitle: null, ogImage: null,
+  url: 'https://www.zara.com/it/it/x-p1.html', title: 'X', ogTitle: null, ogImage: null, gallery: [],
   ldJson: [{ '@type': 'Product', name: 'CAMICIA', brand: 'ZARA', image: ['https://static.zara.net/a-a1.jpg', 'https://static.zara.net/a-p.jpg'] }]
 }
 type Fetched = { type: string, base64: string } | null
 const img = (type = 'image/jpeg'): Fetched => ({ type, base64: Buffer.from('jpg').toString('base64') })
 
-function fakeBrowser(o: { data?: PageData, responses?: Fetched[], goto?: () => Promise<unknown> } = {}) {
+function fakeBrowser(o: { data?: PageData, responses?: Fetched[], goto?: () => Promise<unknown>, landedOn?: string } = {}) {
   const log: string[] = []
   const responses = o.responses ?? [img(), img()]
   const fetched: string[] = []
   const ctx = {
     route: vi.fn(async () => {}),
+    routeWebSocket: vi.fn(async () => {}),
+    unrouteAll: vi.fn(async () => {}),
     newPage: async () => ({
       goto: o.goto ?? (async () => null),
+      url: () => o.landedOn ?? page.url,
       waitForSelector: async () => null,
       waitForTimeout: async () => {},
       // No argument: read the page. A url argument: fetch one photo from inside the page.
@@ -28,7 +31,7 @@ function fakeBrowser(o: { data?: PageData, responses?: Fetched[], goto?: () => P
     }),
     close: vi.fn(async () => { log.push('close') })
   }
-  const browser = { newContext: vi.fn(async () => { log.push('open'); return ctx }) }
+  const browser = { newContext: vi.fn(async () => { log.push('open'); return ctx }), close: vi.fn(async () => { log.push('disconnect') }) }
   const deps: BrowserDeps = { connect: async () => browser as any, isPublicHost: async () => true }
   return { ctx, browser, deps, log, fetched }
 }
@@ -74,7 +77,7 @@ describe('readProductPage', () => {
     expect(log).toEqual(['open'])
     release()
     await Promise.all([a, b])
-    expect(log).toEqual(['open', 'close', 'open', 'close'])
+    expect(log).toEqual(['open', 'close', 'disconnect', 'open', 'close', 'disconnect'])
   })
   it('blocks requests to private hosts', async () => {
     const { deps, ctx } = fakeBrowser()
@@ -94,5 +97,28 @@ describe('readProductPage', () => {
     const r = await readProductPage(url, deps)
     expect(r.photos[0]).toBeNull()
     expect(fetched).toEqual(['https://static.zara.net/b.jpg'])
+  })
+  it('disconnects from the browser after every read, so its session limit never cuts one short', async () => {
+    const { deps, browser, log } = fakeBrowser()
+    await readProductPage(url, deps)
+    expect(browser.close).toHaveBeenCalledTimes(1)
+    expect(log.at(-1)).toBe('disconnect')
+  })
+  it('blocks service workers and websockets to private hosts', async () => {
+    const { deps, browser, ctx } = fakeBrowser()
+    deps.isPublicHost = async h => h !== '192.168.178.1'
+    await readProductPage(url, deps)
+    expect(browser.newContext).toHaveBeenCalledWith(expect.objectContaining({ serviceWorkers: 'block' }))
+    const handler = (ctx.routeWebSocket.mock.calls[0] as unknown as [unknown, (ws: unknown) => Promise<void>])[1]
+    const ws = (u: string) => ({ url: () => u, close: vi.fn(async () => {}), connectToServer: vi.fn() })
+    const home = ws('ws://192.168.178.1:8080/'); await handler(home)
+    const shop = ws('wss://www.zara.com/live'); await handler(shop)
+    expect(home.close).toHaveBeenCalled(); expect(home.connectToServer).not.toHaveBeenCalled()
+    expect(shop.connectToServer).toHaveBeenCalled()
+  })
+  it('refuses a page that redirected to a private host', async () => {
+    const { deps } = fakeBrowser({ landedOn: 'http://192.168.178.1/' })
+    deps.isPublicHost = async h => h !== '192.168.178.1'
+    await expect(readProductPage(url, deps)).rejects.toMatchObject({ statusCode: 422 })
   })
 })
