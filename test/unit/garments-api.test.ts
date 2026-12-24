@@ -32,7 +32,7 @@ describe('patchGarment', () => {
     await seed('g1')
     const e = httpError(() => patchGarment('g1', { typeId: 'jeans', styles: ['casual'], confirm: true }))
     expect(e.statusCode).toBe(422)
-    expect(e.data.fields.seasons).toBe('Scegli almeno una stagione')
+    expect(e.data.fields.seasons).toBe('seasonRequired')
   })
 
   it('reports every missing field at once when confirming an empty form', async () => {
@@ -141,7 +141,7 @@ describe('deleteGarment / retryGarment / counts', () => {
   })
 
   it('puts an errored garment back in processing', async () => {
-    await seed('g1', { status: 'error', error: 'Scontorno non riuscito' })
+    await seed('g1', { status: 'error', error: 'cutoutFailed' })
     const job = retryGarment('g1', noQueue)
     expect(row('g1')).toMatchObject({ status: 'processing', error: null })
     await job

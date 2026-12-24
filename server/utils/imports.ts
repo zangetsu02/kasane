@@ -74,12 +74,12 @@ const confirmSchema = z.object({
 
 export async function confirmImport(body: unknown): Promise<{ id: string }> {
   const parsed = confirmSchema.safeParse(body)
-  if (!parsed.success) throw new HttpError(422, 'Dati non validi')
+  if (!parsed.success) throw new HttpError(422, 'invalidData')
   const { previewId, image, name } = parsed.data
   const meta = await readMeta(previewId)
-  if (!meta || Date.now() - meta.createdAt > PREVIEW_TTL_MS) throw new HttpError(410, 'L’anteprima è scaduta: incolla di nuovo il link')
+  if (!meta || Date.now() - meta.createdAt > PREVIEW_TTL_MS) throw new HttpError(410, 'previewExpired')
   const file = meta.files[image]
-  if (!file) throw new HttpError(404, 'Foto non trovata')
+  if (!file) throw new HttpError(404, 'photoNotFound')
 
   const types = useDb().select().from(garmentTypes).all()
   const finalName = (name || meta.name).slice(0, 80)

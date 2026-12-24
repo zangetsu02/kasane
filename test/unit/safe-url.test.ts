@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { assertPublicUrl, isPrivateAddress, isPublicHost } from '../../server/utils/safe-url'
 
-const MSG = 'Questo non sembra il link di un prodotto'
+const MSG = 'notAProduct'
 const resolvesTo = (...ips: string[]) => async () => ips
 
 describe('assertPublicUrl', () => {

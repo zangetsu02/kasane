@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { colorFamily } from '../../shared/color'
+import { isErrorCode, type ErrorCode } from '../../shared/errors'
 import { defaultStyles, SECTIONS, sectionForSlot, type GarmentStatus } from '../../shared/domain'
 import { garmentPatchSchema, garmentTypeSchema, type GarmentQuery } from '../../shared/schemas'
 import type { GarmentCounts, GarmentDTO, GarmentType } from '../../shared/types'
@@ -43,7 +44,7 @@ export function listGarments(q: GarmentQuery): GarmentDTO[] {
 
 function findOrThrow(id: string): Row {
   const g = useDb().select().from(garments).where(eq(garments.id, id)).get()
-  if (!g) throw new HttpError(404, 'Capo non trovato')
+  if (!g) throw new HttpError(404, 'garmentNotFound')
   return g
 }
 
@@ -55,8 +56,9 @@ export function countGarments(): GarmentCounts {
   return { processing: n('processing'), review: n('review'), error: n('error') }
 }
 
-const fieldErrors = (issues: { path: PropertyKey[], message: string }[]) =>
-  Object.fromEntries(issues.map(i => [String(i.path[0] ?? '_'), i.message]))
+// Our schemas use error codes as messages; zod's own checks (a name too long) fall back to invalidData.
+const fieldErrors = (issues: { path: PropertyKey[], message: string }[]): Record<string, ErrorCode> =>
+  Object.fromEntries(issues.map(i => [String(i.path[0] ?? '_'), isErrorCode(i.message) ? i.message : 'invalidData']))
 
 export function patchGarment(id: string, body: unknown): GarmentDTO {
   const g = findOrThrow(id)
@@ -65,15 +67,15 @@ export function patchGarment(id: string, body: unknown): GarmentDTO {
     const fields = fieldErrors(parsed.error.issues)
     // Report the missing type too, so an empty form shows every problem at once.
     const sent = (body ?? {}) as { confirm?: unknown, typeId?: unknown }
-    if (sent.confirm && !sent.typeId && !g.typeId) fields.typeId ??= 'Scegli il tipo'
-    throw new HttpError(422, 'Dati non validi', { fields })
+    if (sent.confirm && !sent.typeId && !g.typeId) fields.typeId ??= 'typeRequired'
+    throw new HttpError(422, 'invalidData', { fields })
   }
   const { confirm, ...patch } = parsed.data
 
   let slot = g.slot
   if (patch.typeId !== undefined) {
     const type = useDb().select().from(garmentTypes).where(eq(garmentTypes.id, patch.typeId)).get()
-    if (!type) throw new HttpError(422, 'Dati non validi', { fields: { typeId: 'Tipo sconosciuto' } })
+    if (!type) throw new HttpError(422, 'invalidData', { fields: { typeId: 'unknownType' } })
     slot = type.slot
     // A garment that has no styles yet starts from its category's; the owner's own choice is kept.
     if (!patch.styles && !g.styles.length) patch.styles = defaultStyles(type.id)
@@ -81,13 +83,13 @@ export function patchGarment(id: string, body: unknown): GarmentDTO {
   const next = { ...g, ...patch }
   const extra: Partial<Row> = {}
   if (confirm) {
-    if (g.status !== 'review' && g.status !== 'ready') throw new HttpError(409, 'Il capo non è pronto da confermare')
-    const missing: Record<string, string> = {}
-    if (!next.typeId) missing.typeId = 'Scegli il tipo'
-    if (!next.styles.length) missing.styles = 'Scegli almeno uno stile'
-    if (!next.seasons.length) missing.seasons = 'Scegli almeno una stagione'
-    if (!next.colors.length) missing.colors = 'Serve almeno un colore'
-    if (Object.keys(missing).length) throw new HttpError(422, 'Dati mancanti', { fields: missing })
+    if (g.status !== 'review' && g.status !== 'ready') throw new HttpError(409, 'notReadyToConfirm')
+    const missing: Record<string, ErrorCode> = {}
+    if (!next.typeId) missing.typeId = 'typeRequired'
+    if (!next.styles.length) missing.styles = 'styleRequired'
+    if (!next.seasons.length) missing.seasons = 'seasonRequired'
+    if (!next.colors.length) missing.colors = 'colourRequired'
+    if (Object.keys(missing).length) throw new HttpError(422, 'missingData', { fields: missing })
     Object.assign(extra, { status: 'ready', confirmedAt: g.confirmedAt ?? Date.now() })
   }
   useDb().update(garments).set({ ...patch, slot, ...extra }).where(eq(garments.id, id)).run()
@@ -96,9 +98,9 @@ export function patchGarment(id: string, body: unknown): GarmentDTO {
 
 /** Stores an uploaded photo as a new garment and queues its cutout. */
 export async function createGarment(file: { data: Buffer, type?: string } | undefined, deps?: QueueDeps): Promise<{ id: string }> {
-  if (!file) throw new HttpError(400, 'Nessun file')
-  if (!file.type?.startsWith('image/')) throw new HttpError(415, 'Formato non supportato')
-  if (file.data.length > MAX_IMAGE_BYTES) throw new HttpError(413, 'File troppo grande (max 25 MB)')
+  if (!file) throw new HttpError(400, 'noFile')
+  if (!file.type?.startsWith('image/')) throw new HttpError(415, 'unsupportedFormat')
+  if (file.data.length > MAX_IMAGE_BYTES) throw new HttpError(413, 'fileTooLarge', { params: { max: MAX_IMAGE_BYTES / 1024 / 1024 } })
   const id = randomUUID()
   const originalPath = await writeImage(id, `original.${extensionOf(file.type) ?? 'img'}`, file.data)
   useDb().insert(garments).values({ id, status: 'processing', originalPath, createdAt: Date.now() }).run()
@@ -115,7 +117,7 @@ export async function deleteGarment(id: string): Promise<void> {
 /** Returns the queued job; callers don't need to wait for it. */
 export function retryGarment(id: string, deps?: QueueDeps): Promise<void> {
   // A ready garment would drop out of the wardrobe and its outfits while being re-cut.
-  if (!['error', 'review'].includes(findOrThrow(id).status)) throw new HttpError(409, 'Questo capo non si può riscontornare')
+  if (!['error', 'review'].includes(findOrThrow(id).status)) throw new HttpError(409, 'cannotRecut')
   useDb().update(garments).set({ status: 'processing', error: null }).where(eq(garments.id, id)).run()
   return enqueue(id, deps)
 }
@@ -126,10 +128,10 @@ export const listTypes = (): GarmentType[] => useDb().select().from(garmentTypes
 
 export function createType(body: unknown): GarmentType {
   const parsed = garmentTypeSchema.safeParse(body)
-  if (!parsed.success) throw new HttpError(422, 'Dati non validi', { fields: fieldErrors(parsed.error.issues) })
+  if (!parsed.success) throw new HttpError(422, 'invalidData', { fields: fieldErrors(parsed.error.issues) })
   const { slot, label } = parsed.data
   const dup = useDb().select().from(garmentTypes).where(sql`lower(${garmentTypes.label}) = lower(${label})`).get()
-  if (dup) throw new HttpError(409, 'Esiste già una categoria con questo nome')
+  if (dup) throw new HttpError(409, 'categoryExists')
   const row = { id: randomUUID(), slot, label, builtin: false, section: sectionForSlot(slot), gender: 'all' as const, position: 1000 }
   useDb().insert(garmentTypes).values(row).run()
   return row

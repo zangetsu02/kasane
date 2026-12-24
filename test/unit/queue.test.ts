@@ -46,13 +46,13 @@ describe('processGarment', () => {
   it('marks the garment as error when rembg fails', async () => {
     await insertGarment('g1', await solid(50, 50, [1, 2, 3, 255]).jpeg().toBuffer())
     await processGarment('g1', { removeBg: () => Promise.reject(new Error('timeout')) })
-    expect(row('g1')).toMatchObject({ status: 'error', error: 'Scontorno non riuscito' })
+    expect(row('g1')).toMatchObject({ status: 'error', error: 'cutoutFailed' })
   })
 
   it('marks undecodable files as unsupported format', async () => {
     await insertGarment('g1', Buffer.from('not an image'))
     await expect(processGarment('g1', { removeBg: fakeRemoveBg })).resolves.toBeUndefined()
-    expect(row('g1')).toMatchObject({ status: 'error', error: 'Formato non supportato' })
+    expect(row('g1')).toMatchObject({ status: 'error', error: 'unsupportedFormat' })
   })
 
   it('keeps an exif-rotated portrait upright', async () => {

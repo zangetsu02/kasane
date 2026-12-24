@@ -1,4 +1,5 @@
 import { asc, eq } from 'drizzle-orm'
+import type { ErrorCode } from '../../shared/errors'
 import { garments } from '../database/schema'
 import { useDb } from './db'
 import { extractColors, hasUsableAlpha, thumbnail, toWebp, trimTransparent } from './image'
@@ -53,7 +54,7 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
     const colors = await extractColors(cutout)
     db.update(garments).set({ status: 'review', ...paths, colors, error: null }).where(eq(garments.id, id)).run()
   } catch (e) {
-    const error = e instanceof UnsupportedFormat ? 'Formato non supportato' : e instanceof CutoutFailed ? 'Scontorno non riuscito' : 'Elaborazione non riuscita'
+    const error: ErrorCode = e instanceof UnsupportedFormat ? 'unsupportedFormat' : e instanceof CutoutFailed ? 'cutoutFailed' : 'processingFailed'
     console.error(`[queue] ${id}:`, e)
     db.update(garments).set({ status: 'error', error }).where(eq(garments.id, id)).run()
   }

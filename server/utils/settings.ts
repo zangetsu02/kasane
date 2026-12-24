@@ -18,7 +18,7 @@ export function getSettings(): Settings {
 
 export function saveSettings(body: unknown): Settings {
   const parsed = schema.safeParse(body)
-  if (!parsed.success) throw new HttpError(422, 'Impostazione non valida')
+  if (!parsed.success) throw new HttpError(422, 'invalidSetting')
   useDb().insert(settings).values({ key: 'gender', value: parsed.data.gender })
     .onConflictDoUpdate({ target: settings.key, set: { value: parsed.data.gender } }).run()
   return parsed.data

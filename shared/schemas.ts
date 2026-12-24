@@ -2,16 +2,16 @@ import { z } from 'zod'
 import { COLOR_FAMILIES } from './color'
 import { STATUSES, STYLES, SEASONS, SLOTS } from './domain'
 
-const color = z.object({ hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Colore non valido'), weight: z.number().min(0).max(1) })
+const color = z.object({ hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'invalidColour'), weight: z.number().min(0).max(1) })
 
 export const garmentPatchSchema = z.object({
   typeId: z.string().min(1).optional(),
   name: z.string().trim().max(80).nullable().optional(),
-  colors: z.array(color).min(1, 'Serve almeno un colore').max(3, 'Massimo 3 colori')
-    .refine(cs => Math.abs(cs.reduce((s, c) => s + c.weight, 0) - 1) <= 0.01, 'I pesi dei colori devono sommare a 1')
+  colors: z.array(color).min(1, 'colourRequired').max(3, 'tooManyColours')
+    .refine(cs => Math.abs(cs.reduce((s, c) => s + c.weight, 0) - 1) <= 0.01, 'weightsSum')
     .optional(),
-  styles: z.array(z.enum(STYLES)).min(1, 'Scegli almeno uno stile').optional(),
-  seasons: z.array(z.enum(SEASONS)).min(1, 'Scegli almeno una stagione').optional(),
+  styles: z.array(z.enum(STYLES)).min(1, 'styleRequired').optional(),
+  seasons: z.array(z.enum(SEASONS)).min(1, 'seasonRequired').optional(),
   notes: z.string().max(500).nullable().optional(),
   useOriginal: z.boolean().optional(),
   confirm: z.literal(true).optional()

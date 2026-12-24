@@ -7,7 +7,6 @@ import { HttpError } from './http'
 export type Lookup = (host: string) => Promise<string[]>
 const defaultLookup: Lookup = async host => (await dnsLookup(host, { all: true })).map(a => a.address)
 
-const NOT_A_PRODUCT = 'Questo non sembra il link di un prodotto'
 
 const V4_PRIVATE: [string, number][] = [
   ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
@@ -64,8 +63,8 @@ export async function assertPublicUrl(raw: string, lookup: Lookup = defaultLooku
   try {
     url = new URL(raw.trim())
   } catch {
-    throw new HttpError(400, NOT_A_PRODUCT)
+    throw new HttpError(400, 'notAProduct')
   }
-  if (url.protocol !== 'https:' || !(await isPublicHost(url.hostname, lookup))) throw new HttpError(400, NOT_A_PRODUCT)
+  if (url.protocol !== 'https:' || !(await isPublicHost(url.hostname, lookup))) throw new HttpError(400, 'notAProduct')
   return url
 }

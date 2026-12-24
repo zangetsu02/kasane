@@ -13,8 +13,6 @@ export type Photo = { data: Buffer, type: string }
 export type ReadResult = { product: Product, photos: (Photo | null)[] }
 export type BrowserDeps = { connect: () => Promise<Browser>, isPublicHost: (host: string) => Promise<boolean> }
 
-const READ_FAILED = 'Non sono riuscito a leggere la pagina. Puoi caricare le foto a mano.'
-const UNAVAILABLE = 'Import da link non disponibile in questo momento'
 const TOTAL_TIMEOUT_MS = 45_000
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
@@ -39,7 +37,7 @@ async function read(url: URL, deps: BrowserDeps): Promise<ReadResult> {
     browser = await deps.connect()
   } catch (e) {
     console.error('[browser] connect failed:', e)
-    throw new HttpError(503, UNAVAILABLE)
+    throw new HttpError(503, 'importUnavailable')
   }
   let ctx: BrowserContext | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -51,7 +49,7 @@ async function read(url: URL, deps: BrowserDeps): Promise<ReadResult> {
   } catch (e) {
     if (e instanceof HttpError) throw e
     console.error(`[browser] ${url.href}:`, e)
-    throw new HttpError(422, READ_FAILED)
+    throw new HttpError(422, 'pageReadFailed')
   } finally {
     clearTimeout(timer)
     await ctx?.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {})
@@ -76,14 +74,14 @@ async function visit(ctx: BrowserContext, url: URL, deps: BrowserDeps): Promise<
   const page = await ctx.newPage()
   await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30_000 })
   // route() does not see redirect hops (checked on browserless): refuse a page that ended up at home.
-  if (!(await deps.isPublicHost(new URL(page.url()).hostname))) throw new HttpError(422, READ_FAILED)
+  if (!(await deps.isPublicHost(new URL(page.url()).hostname))) throw new HttpError(422, 'pageReadFailed')
   await page.waitForSelector('script[type="application/ld+json"]', { state: 'attached', timeout: 5_000 }).catch(() => {})
   await page.waitForTimeout(2_000)
   const data = await page.evaluate(readPageData)
   const product = extractProduct(data)
-  if (!product) throw new HttpError(422, READ_FAILED)
+  if (!product) throw new HttpError(422, 'pageReadFailed')
   const photos = await Promise.all(product.images.map(i => download(page, bestImageUrl(i), deps)))
-  if (photos.every(p => !p)) throw new HttpError(422, READ_FAILED)
+  if (photos.every(p => !p)) throw new HttpError(422, 'pageReadFailed')
   return { product, photos }
 }
 

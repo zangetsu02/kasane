@@ -53,7 +53,7 @@ describe('readProductPage', () => {
   })
   it('fails with the read message when the page has no product', async () => {
     const { deps } = fakeBrowser({ data: { ...page, ldJson: [] } })
-    await expect(readProductPage(url, deps)).rejects.toMatchObject({ statusCode: 422, message: 'Non sono riuscito a leggere la pagina. Puoi caricare le foto a mano.' })
+    await expect(readProductPage(url, deps)).rejects.toMatchObject({ statusCode: 422, message: 'pageReadFailed' })
   })
   it('fails with the read message when every photo fails', async () => {
     const { deps } = fakeBrowser({ responses: [img('text/html'), img('text/html')] })
@@ -61,7 +61,7 @@ describe('readProductPage', () => {
   })
   it('fails with 503 when the browser is down', async () => {
     await expect(readProductPage(url, { connect: async () => { throw new Error('ECONNREFUSED') }, isPublicHost: async () => true }))
-      .rejects.toMatchObject({ statusCode: 503, message: 'Import da link non disponibile in questo momento' })
+      .rejects.toMatchObject({ statusCode: 503, message: 'importUnavailable' })
   })
   it('closes the context even on failure', async () => {
     const { deps, ctx } = fakeBrowser({ goto: async () => { throw new Error('net::ERR_TIMED_OUT') } })

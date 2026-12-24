@@ -12,20 +12,18 @@ import { HttpError } from './http'
 
 type OutfitRow = typeof outfits.$inferSelect
 
-const SLOT_ERRORS = { missing: 'Manca un capo per', duplicates: 'Un solo capo ammesso per' }
-
 function parseOutfit(body: unknown) {
   const parsed = outfitSchema.safeParse(body)
-  if (!parsed.success) throw new HttpError(422, 'Dati non validi', { issues: parsed.error.issues.map(i => i.message) })
+  if (!parsed.success) throw new HttpError(422, 'invalidData', { issues: parsed.error.issues.map(i => i.message) })
   const input = parsed.data
   const v = validateOutfit(input.items)
-  if (!v.ok) throw new HttpError(422, 'Outfit non valido', { missing: v.missing, duplicates: v.duplicates, messages: SLOT_ERRORS })
+  if (!v.ok) throw new HttpError(422, 'invalidOutfit', { missing: v.missing, duplicates: v.duplicates })
   const ids = input.items.map(i => i.garmentId)
   const rows = useDb().select().from(garments).where(inArray(garments.id, ids)).all()
   for (const item of input.items) {
     const g = rows.find(r => r.id === item.garmentId)
-    if (!g || g.status !== 'ready') throw new HttpError(422, 'Capo non disponibile', { garmentId: item.garmentId })
-    if (g.slot !== item.slot) throw new HttpError(422, 'Il capo non appartiene a questo slot', { garmentId: item.garmentId })
+    if (!g || g.status !== 'ready') throw new HttpError(422, 'garmentUnavailable', { garmentId: item.garmentId })
+    if (g.slot !== item.slot) throw new HttpError(422, 'garmentWrongSlot', { garmentId: item.garmentId })
   }
   return input
 }
@@ -61,7 +59,7 @@ export function updateOutfit(id: string, body: unknown): OutfitDTO {
 
 function findOrThrow(id: string): OutfitRow {
   const o = useDb().select().from(outfits).where(eq(outfits.id, id)).get()
-  if (!o) throw new HttpError(404, 'Outfit non trovato')
+  if (!o) throw new HttpError(404, 'outfitNotFound')
   return o
 }
 
@@ -92,7 +90,7 @@ export function deleteOutfit(id: string): void {
 
 export function generate(body: unknown): GenerateResult {
   const parsed = generateSchema.safeParse(body)
-  if (!parsed.success) throw new HttpError(422, 'Scegli stile e stagione')
+  if (!parsed.success) throw new HttpError(422, 'occasionRequired')
   const { style, season, ...opts } = parsed.data
   const ready = useDb().select().from(garments).where(eq(garments.status, 'ready')).all()
   const wardrobe = ready.filter(g => g.slot && g.typeId).map(g => ({ ...g, slot: g.slot!, typeId: g.typeId! }))
