@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import { colorFamily, isNeutral } from '../../shared/color'
+
+describe('isNeutral', () => {
+  it.each([
+    ['#1f2a44', true], // navy
+    ['#000000', true],
+    ['#d2b48c', true], // beige
+    ['#5c4033', true], // brown
+    ['#d62828', false],
+    ['#228b22', false]
+  ])('%s → %s', (hex, expected) => expect(isNeutral(hex)).toBe(expected))
+})
+
+describe('colorFamily', () => {
+  it.each([
+    ['#000000', 'nero'],
+    ['#f5f5f5', 'bianco'],
+    ['#808080', 'grigio'],
+    ['#1f2a44', 'blu_scuro'],
+    ['#d2b48c', 'beige'],
+    ['#5c4033', 'marrone'],
+    ['#228b22', 'verde'],
+    ['#d62828', 'rosso'],
+    ['#add8e6', 'azzurro'],
+    ['#ff8c00', 'arancione']
+  ])('%s → %s', (hex, expected) => expect(colorFamily(hex)).toBe(expected))
+})
