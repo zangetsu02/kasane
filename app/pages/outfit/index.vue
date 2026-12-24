@@ -2,7 +2,7 @@
 import type { OutfitDTO } from '~~/shared/types'
 import { BODY_ORDER, STYLE_LABELS, SEASON_LABELS } from '~~/shared/domain'
 
-useHead({ title: 'Outfit · Armadio' })
+useHead({ title: 'Outfit · Kasane' })
 const { data } = await useFetch<OutfitDTO[]>('/api/outfits', { default: () => [] })
 // Unnamed outfits are captioned by their garments, head to feet like the stack.
 const types = (o: OutfitDTO) => [...o.garments].sort((a, b) => BODY_ORDER.indexOf(a.slot!) - BODY_ORDER.indexOf(b.slot!)).map(g => g.typeLabel).join(' · ')

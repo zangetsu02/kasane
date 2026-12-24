@@ -4,7 +4,7 @@ import type { GarmentDTO } from '~~/shared/types'
 import { SECTION_LABELS } from '~~/shared/domain'
 import type { Filters } from '~/components/GarmentFilters.vue'
 
-useHead({ title: 'Armadio' })
+useHead({ title: 'Armadio · Kasane' })
 const filters = ref<Filters>({})
 const { data, status } = await useFetch<GarmentDTO[]>('/api/garments', { query: filters, default: () => [] })
 const { types } = useGarmentTypes()
@@ -54,7 +54,7 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
 <template>
   <section>
     <header class="flex items-end justify-between gap-4 pb-4 md:pb-8">
-      <h1 class="title">Armadio</h1>
+      <h1 class="title">Kasane</h1>
       <div class="flex items-center gap-2">
         <span class="label text-mute">{{ data.length }} capi</span>
         <NuxtLink to="/impostazioni" class="grid size-11 place-items-center" aria-label="Impostazioni"><Settings class="size-4" aria-hidden="true" /></NuxtLink>

@@ -5,7 +5,7 @@ import { GENDER_SETTINGS, GENDER_SETTING_LABELS, type GenderSetting } from '~~/s
 // Italian URL kept for the owner's links and bookmarks.
 definePageMeta({ path: '/impostazioni' })
 
-useHead({ title: 'Impostazioni · Armadio' })
+useHead({ title: 'Impostazioni · Kasane' })
 const { settings, save } = useSettings()
 const options = GENDER_SETTINGS.map(value => ({ value, label: GENDER_SETTING_LABELS[value] }))
 const saved = ref(false)

@@ -8,7 +8,7 @@ import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, seasonOfMont
 // Italian URL kept for the owner's links and bookmarks.
 definePageMeta({ path: '/outfit/occasione' })
 
-useHead({ title: 'Cosa mi metto · Armadio' })
+useHead({ title: 'Cosa mi metto · Kasane' })
 
 
 // Read on setup, so the first request already uses the saved style.

@@ -9,7 +9,7 @@ definePageMeta({ path: '/capi/:id' })
 const route = useRoute()
 const id = route.params.id as string
 const { data: garment, error, refresh } = await useFetch<GarmentDTO>(`/api/garments/${id}`)
-useHead({ title: () => `${garment.value?.name || garment.value?.typeLabel || 'Capo'} · Armadio` })
+useHead({ title: () => `${garment.value?.name || garment.value?.typeLabel || 'Capo'} · Kasane` })
 
 const { busy, fields: errors, saved, run } = useSaveAction()
 const save = (patch: GarmentPatch) => run(async () => {

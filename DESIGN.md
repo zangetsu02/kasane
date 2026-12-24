@@ -1,5 +1,5 @@
 ---
-name: Armadio
+name: Kasane
 description: A private wardrobe shown the way a fashion catalogue shows clothes.
 colors:
   ink: "#111111"
@@ -108,7 +108,7 @@ components:
     padding: "0 6px"
 ---
 
-# Design System: Armadio
+# Design System: Kasane
 
 ## Overview
 
@@ -159,7 +159,7 @@ An achromatic ink-and-paper palette with one warm grey for garment grounds. The 
 **Character:** One neutral grotesque used in two registers. Light wide-tracked capitals give titles a catalogue masthead feel. Small tracked capitals do all the operating work. Tabular figures are on globally so counts and fractions line up.
 
 ### Hierarchy
-- **Display** (300, 1.625rem with 0.28em tracking on phone; 3rem with 0.36em from md; line-height 1; uppercase, balanced): Page titles only, one per page ("Armadio", "Cosa mi metto").
+- **Display** (300, 1.625rem with 0.28em tracking on phone; 3rem with 0.36em from md; line-height 1; uppercase, balanced): Page titles only, one per page ("Kasane" on the wardrobe, "Cosa mi metto").
 - **Headline** (400, 1rem, 0.12em tracking, uppercase): A single object's name on its detail page.
 - **Body** (400, 0.875rem): Field values, explanatory sentences, error messages.
 - **Label** (400, 11px / 16px, 0.12em tracking, uppercase): Everything else: navigation, buttons, links, filters, choices, captions, section headings, counts, legends.

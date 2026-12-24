@@ -5,7 +5,7 @@ import type { GarmentDTO } from '~~/shared/types'
 // Italian URL kept for the owner's links and bookmarks.
 definePageMeta({ path: '/outfit/nuovo' })
 
-useHead({ title: 'Componi · Armadio' })
+useHead({ title: 'Componi · Kasane' })
 // "Cambia capo" from a proposal lands here with the garments already chosen.
 const route = useRoute()
 const ids = String(route.query.items ?? '').split(',').filter(Boolean)

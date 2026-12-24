@@ -39,7 +39,7 @@ A private, self-hosted wardrobe: photos are cut out automatically on the owner's
 - Outfits: saved manual or generated; an outfit whose garment was deleted shows as "incompleto".
 - UI copy is Italian only. Mobile-first, usable at 375 px, also comfortable on desktop.
 - Nuxt 4 SPA + Tailwind 4; images are transparent cut-outs (WebP) shown on a neutral ground.
-- Open: the product name. "Armadio" is a placeholder the owner is willing to replace.
+- Product name: Kasane (重ね, "layers"): the Heian art of matching the colours of robes worn one over another, which is what the app does with layers and colour combinations. "Armadio" stays as the name of the wardrobe section.
 
 ## Brand Commitments
 

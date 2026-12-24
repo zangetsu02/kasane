@@ -7,7 +7,7 @@ import { SEASONS, type Season } from '~~/shared/domain'
 // Italian URL kept for the owner's links and bookmarks.
 definePageMeta({ path: '/da-rivedere' })
 
-useHead({ title: 'Da rivedere · Armadio' })
+useHead({ title: 'Da rivedere · Kasane' })
 const { data: queue, refresh: refreshQueue } = await useFetch<GarmentDTO[]>('/api/garments', { query: { status: 'review' }, default: () => [] })
 const { counts, refresh: refreshCounts } = useCounts()
 

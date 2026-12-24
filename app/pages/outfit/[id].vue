@@ -4,7 +4,7 @@ import type { OutfitDTO } from '~~/shared/types'
 
 const id = useRoute().params.id as string
 const { data: outfit, error: loadError, refresh } = await useFetch<OutfitDTO>(`/api/outfits/${id}`)
-useHead({ title: () => `${outfit.value?.name || 'Outfit'} · Armadio` })
+useHead({ title: () => `${outfit.value?.name || 'Outfit'} · Kasane` })
 const { busy, error, saved, run } = useSaveAction()
 const save = (body: { name: string | null, items: unknown[] }) => run(async () => {
   const o = outfit.value!

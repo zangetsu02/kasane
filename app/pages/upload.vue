@@ -5,11 +5,11 @@ import { sharedUrl } from '~~/shared/share'
 // Italian URL kept: links, bookmarks and the Android share target use it.
 definePageMeta({ path: '/carica' })
 
-useHead({ title: 'Carica · Armadio' })
+useHead({ title: 'Carica · Kasane' })
 const { add, items } = useUploader()
 const { counts, refresh } = useCounts()
 const waiting = computed(() => counts.value.review + counts.value.error)
-// "Condividi → Armadio" on Android opens /carica?text=…: start the import straight away.
+// "Condividi → Kasane" on Android opens /carica?text=…: start the import straight away.
 const shared = sharedUrl(useRoute().query)
 const linkImport = useTemplateRef('linkImport')
 onMounted(() => { if (shared) linkImport.value?.read() })

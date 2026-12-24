@@ -4,7 +4,7 @@ import { STYLE_LABELS, SEASON_LABELS } from '~~/shared/domain'
 
 // Italian URL, like the other pages.
 definePageMeta({ path: '/acquisti' })
-useHead({ title: 'Acquisti · Armadio' })
+useHead({ title: 'Acquisti · Kasane' })
 
 // Lazy: the page draws at once and shows its shape while the server tries the purchases.
 const { data, status, refresh } = useFetch<PurchasesResult>('/api/purchases', { lazy: true })
