@@ -27,7 +27,7 @@ const save = () => emit('save', { name: name.value.trim() || null, items: picked
   <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_22rem] md:gap-16">
     <ul class="divide-y divide-line border-y border-line">
       <li v-for="r in rows" :key="r.slot" class="flex min-h-20 items-center gap-4 py-2">
-        <span class="label w-20 shrink-0 md:w-28">{{ SLOT_LABELS[r.slot] }}</span>
+        <span class="label w-20 shrink-0 md:w-40">{{ SLOT_LABELS[r.slot] }}</span>
         <div class="flex flex-1 flex-wrap gap-0.5">
           <div v-for="g in r.garments" :key="g.id" class="flex flex-col items-start">
             <GarmentImage :garment="g" thumb class="h-24 w-20 md:h-28 md:w-[5.5rem]" />
@@ -39,7 +39,7 @@ const save = () => emit('save', { name: name.value.trim() || null, items: picked
     </ul>
     <aside class="space-y-5 md:sticky md:top-6 md:self-start">
       <OutfitStack v-if="picked.length" :garments="picked" />
-      <div v-else class="grid aspect-[4/5] place-items-center bg-ground"><span class="label text-mute">Scegli i capi</span></div>
+      <div v-else class="grid aspect-[3/4] place-items-center bg-studio"><span class="label text-mute">Scegli i capi</span></div>
       <input v-model="name" class="field" placeholder="Nome (facoltativo)" aria-label="Nome dell’outfit">
       <button class="btn btn-primary w-full" :disabled="!check.ok || busy" @click="save">Salva outfit</button>
       <p v-if="reason" class="label text-mute">{{ reason }}</p>

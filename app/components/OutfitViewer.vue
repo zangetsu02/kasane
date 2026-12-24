@@ -19,7 +19,7 @@ const named = computed(() => [...props.garments].sort((a, b) => BODY_ORDER.index
     @close="emit('close')" @click.self="dialog?.close()"
   >
     <div class="flex h-full flex-col md:flex-row">
-      <div class="flex min-h-0 flex-1 items-center justify-center bg-[linear-gradient(180deg,#e9eaec_0%,#d9dbde_100%)]" @click.self="dialog?.close()">
+      <div class="flex min-h-0 flex-1 items-center justify-center bg-studio" @click.self="dialog?.close()">
         <OutfitStack :garments="garments" class="h-full max-h-full max-w-full" />
       </div>
       <aside class="flex shrink-0 flex-col gap-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 md:w-80 md:px-8 md:pt-8">

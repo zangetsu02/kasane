@@ -18,7 +18,10 @@ const types = (o: OutfitDTO) => [...o.garments].sort((a, b) => BODY_ORDER.indexO
       <NuxtLink to="/outfit/occasione" class="btn btn-primary">Cosa mi metto?</NuxtLink>
       <NuxtLink to="/outfit/nuovo" class="btn">Componi a mano</NuxtLink>
     </div>
-    <div v-if="!data.length" class="py-16 text-center"><p class="label text-mute">Nessun outfit salvato</p></div>
+    <div v-if="!data.length" class="max-w-[48ch] space-y-2 border-t border-line pt-6">
+      <p class="label">Nessun outfit salvato</p>
+      <p class="text-mute">Salva una proposta da “Cosa mi metto”, oppure componine uno scegliendo i capi uno per uno.</p>
+    </div>
     <div class="grid grid-cols-2 gap-0.5 sm:grid-cols-3 md:grid-cols-5">
       <NuxtLink v-for="o in data" :key="o.id" :to="`/outfit/${o.id}`" class="group block">
         <OutfitStack :garments="o.garments" compact class="transition-opacity group-hover:opacity-85" />

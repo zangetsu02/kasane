@@ -2,14 +2,15 @@
 const { counts, refresh } = useCounts()
 onMounted(refresh)
 const badge = computed(() => counts.value.processing + counts.value.review + counts.value.error)
+// The daily question first, loading last: "Da rivedere" lives under Carica, with its count.
 const links = [
-  { to: '/', label: 'Armadio' },
-  { to: '/carica', label: 'Carica' },
-  { to: '/da-rivedere', label: 'Da rivedere', badge: true },
-  { to: '/outfit', label: 'Outfit' },
-  { to: '/acquisti', label: 'Acquisti' }
+  { to: '/', label: 'Armadio', match: (p: string) => p === '/' || p.startsWith('/capi') },
+  { to: '/outfit/occasione', label: 'Cosa mi metto', match: (p: string) => p.startsWith('/outfit/occasione') },
+  { to: '/outfit', label: 'Outfit', match: (p: string) => p.startsWith('/outfit') && !p.startsWith('/outfit/occasione') },
+  { to: '/acquisti', label: 'Acquisti', match: (p: string) => p.startsWith('/acquisti') },
+  { to: '/carica', label: 'Carica', badge: true, match: (p: string) => p.startsWith('/carica') || p.startsWith('/da-rivedere') }
 ]
-const on = 'underline'
+const route = useRoute()
 </script>
 
 <template>
@@ -23,9 +24,9 @@ const on = 'underline'
         <li v-for="l in links" :key="l.to">
           <NuxtLink
             :to="l.to"
-            class="label flex h-14 items-center gap-1 px-1.5 underline-offset-[6px] hover:underline md:h-auto md:px-0"
-            :active-class="l.to === '/' ? undefined : on"
-            :exact-active-class="l.to === '/' ? on : undefined"
+            class="label flex h-14 items-center gap-1 px-1.5 underline-offset-[6px] hover:underline md:h-11 md:px-0"
+            :class="l.match(route.path) && 'underline'" :aria-current="l.match(route.path) ? 'page' : undefined"
+            active-class="" exact-active-class=""
           >
             {{ l.label }}
             <sup v-if="l.badge && badge > 0" class="text-[11px] tracking-normal" :aria-label="`${badge} da rivedere`">{{ badge }}</sup>

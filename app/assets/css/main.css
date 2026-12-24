@@ -44,6 +44,10 @@ input, textarea { caret-color: var(--color-ink); }
 @utility link {
   @apply label inline-flex min-h-11 items-center gap-1.5 underline-offset-[5px] hover:underline disabled:pointer-events-none disabled:opacity-40;
 }
+/* The outfit figure's backdrop: a cool studio grey, lighter at the top, so black garments still stand out. */
+@utility bg-studio {
+  background: linear-gradient(180deg, #e9eaec 0%, #d9dbde 100%);
+}
 @utility field {
-  @apply w-full border-0 border-b border-ink bg-transparent px-0 py-2 text-sm outline-none placeholder:text-mute focus:border-b-2;
+  @apply min-h-11 w-full border-0 border-b border-ink bg-transparent px-0 py-2 text-sm outline-none placeholder:text-mute focus:border-b-2;
 }

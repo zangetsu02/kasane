@@ -8,7 +8,7 @@ useHead({ title: 'Armadio' })
 const filters = ref<Filters>({})
 const { data, status } = await useFetch<GarmentDTO[]>('/api/garments', { query: filters, default: () => [] })
 const { types } = useGarmentTypes()
-// One group per category, in shop order; a section heading where the section changes.
+// One group per category, in shop order.
 const groups = computed(() => {
   const known = new Set(types.value.map(t => t.id))
   const out = types.value
@@ -17,7 +17,19 @@ const groups = computed(() => {
   const loose = data.value.filter(g => !g.typeId || !known.has(g.typeId))
   // Until the categories load, every garment would look uncategorised: wait for them.
   if (loose.length && types.value.length) out.push({ id: 'none', label: 'Senza categoria', section: null, items: loose })
-  return out.map((g, i) => ({ ...g, heading: g.section && g.section !== out[i - 1]?.section ? SECTION_LABELS[g.section as keyof typeof SECTION_LABELS] : null }))
+  return out
+})
+// One continuous grid per section, the category named over its first garment: categories share rows
+// like a catalogue sheet instead of each leaving a half-empty row.
+const sections = computed(() => {
+  const out: { id: string, heading: string | null, tiles: { garment: GarmentDTO, category: string | null, count: number }[] }[] = []
+  for (const g of groups.value) {
+    const id = g.section ?? 'none'
+    let s = out.at(-1)
+    if (s?.id !== id) out.push(s = { id, heading: g.section ? SECTION_LABELS[g.section as keyof typeof SECTION_LABELS] : null, tiles: [] })
+    s.tiles.push(...g.items.map((garment, i) => ({ garment, category: i === 0 ? g.label : null, count: g.items.length })))
+  }
+  return out
 })
 
 // Garments per row, remembered separately for phone and PC: big to look, dense to search.
@@ -62,13 +74,17 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
       </div>
     </div>
 
-    <div v-for="g in groups" :key="g.id" class="mt-4">
-      <p v-if="g.heading" class="label border-t border-line pb-2 pt-6 text-mute">{{ g.heading }}</p>
-      <h2 class="label pb-2">{{ g.label }} <span class="ml-1.5 text-mute">{{ g.items.length }}</span></h2>
-      <div class="grid gap-0.5" :class="gridClass">
-        <GarmentCard v-for="item in g.items" :key="item.id" :garment="item" :caption-class="density.m === 4 && 'max-md:hidden'" />
+    <section v-for="s in sections" :key="s.id" class="mt-4" :aria-label="s.heading ?? 'Senza categoria'">
+      <h2 v-if="s.heading" class="label border-t border-line pb-2 pt-6 text-mute">{{ s.heading }}</h2>
+      <div class="grid gap-x-0.5" :class="gridClass">
+        <div v-for="t in s.tiles" :key="t.garment.id" class="min-w-0">
+          <!-- Same height on every tile, named or not, so the images line up across a row. -->
+          <h3 v-if="t.category" class="label h-8 truncate pt-3">{{ t.category }}<span class="ml-1.5 text-mute">{{ t.count }}</span></h3>
+          <div v-else class="h-8" aria-hidden="true" />
+          <GarmentCard :garment="t.garment" :caption-class="density.m === 4 && 'max-md:hidden'" />
+        </div>
       </div>
-    </div>
+    </section>
 
     <div v-if="status !== 'pending' && !data.length" class="flex flex-col items-center gap-5 py-24 text-center">
       <template v-if="Object.values(filters).some(Boolean)">

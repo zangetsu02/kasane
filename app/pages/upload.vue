@@ -7,7 +7,8 @@ definePageMeta({ path: '/carica' })
 
 useHead({ title: 'Carica · Armadio' })
 const { add, items } = useUploader()
-const { refresh } = useCounts()
+const { counts, refresh } = useCounts()
+const waiting = computed(() => counts.value.review + counts.value.error)
 // "Condividi → Armadio" on Android opens /carica?text=…: start the import straight away.
 const shared = sharedUrl(useRoute().query)
 const linkImport = useTemplateRef('linkImport')
@@ -35,6 +36,11 @@ const active = computed(() => items.value.some(i => i.state === 'queued' || i.st
       <h1 class="title">Carica</h1>
       <p class="max-w-[60ch] text-mute">Incolla il link di un capo comprato online, oppure scegli una o più foto: lo sfondo viene tolto in automatico. Poi le confermi in “Da rivedere”.</p>
     </header>
+
+    <NuxtLink v-if="waiting && !items.length" to="/da-rivedere" class="flex min-h-11 items-center justify-between gap-4 bg-ground px-4 py-3">
+      <span>{{ waiting === 1 ? '1 capo da confermare' : `${waiting} capi da confermare` }}</span>
+      <span class="label underline underline-offset-[5px]">Da rivedere</span>
+    </NuxtLink>
 
     <LinkImport ref="linkImport" :initial-url="shared" />
 

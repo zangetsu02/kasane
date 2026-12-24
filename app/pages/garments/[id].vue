@@ -34,16 +34,20 @@ async function remove() {
       <NuxtLink to="/" class="link hidden md:inline-flex"><ArrowLeft class="size-3.5" aria-hidden="true" />Armadio</NuxtLink>
       <header class="space-y-1.5">
         <h1 class="text-base font-normal uppercase tracking-[.12em]">{{ garment.name || garment.typeLabel }}</h1>
-        <p class="label text-mute">{{ [garment.brand, garment.typeLabel ?? 'Senza categoria'].filter(Boolean).join(' · ') }}</p>
+        <!-- Unnamed garments are titled by their category: don't say it twice. -->
+        <p v-if="garment.name || garment.brand" class="label text-mute">{{ [garment.brand, garment.typeLabel ?? 'Senza categoria'].filter(Boolean).join(' · ') }}</p>
         <a v-if="garment.sourceUrl" :href="garment.sourceUrl" target="_blank" rel="noopener" class="link">Vedi nel negozio<ArrowUpRight class="size-3.5" aria-hidden="true" /></a>
       </header>
       <NuxtLink :to="{ path: '/outfit/nuovo', query: { items: garment.id } }" class="btn w-full">Crea un outfit con questo</NuxtLink>
       <GarmentForm :key="garment.cutoutPath ?? ''" :garment="garment" submit-label="Salva modifiche" :busy="busy" :errors="errors" @save="save">
         <template #actions>
-          <button type="button" class="btn btn-danger" @click="remove">Elimina</button>
           <span v-if="saved" class="label self-center" role="status">Salvato</span>
         </template>
       </GarmentForm>
+      <!-- Destroying sits apart from saving, so a hurried tap on "Salva" can never land on it. -->
+      <div class="border-t border-line pt-6">
+        <button type="button" class="link text-alert" @click="remove">Elimina il capo</button>
+      </div>
     </div>
   </section>
   <div v-else-if="error" class="flex flex-col items-center gap-5 py-24">

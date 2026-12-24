@@ -116,7 +116,7 @@ components:
 
 The wardrobe is shown the way a fashion retailer's catalogue shows clothes: large garment tiles on a pale ground, small tracked capitals, and controls that are words rather than boxes. The interface is white paper and black ink. Everything chromatic on screen belongs to a garment, so its real colour reads true in daylight at the wardrobe or under room light at the desk. Light only; there is no dark theme.
 
-Density is low in chrome and high in images. Page titles are wide-tracked light capitals; every other piece of text is either 14px body or the 11px tracked label. Choices, filters, tabs and navigation are underlined words. Black fills are kept for the one primary action on a screen. Corners are square everywhere and nothing casts a shadow. Depth comes only from the warm grey ground behind garments, set against white paper.
+Density is low in chrome and high in images. Page titles are wide-tracked light capitals; every other piece of text is either 14px body or the 11px tracked label. Choices, filters, tabs and navigation are underlined words. Black fills are kept for the one primary action on a screen. Corners are square everywhere and the interface casts no shadow. Depth comes from the warm grey ground behind garments, set against white paper; the one exception is the outfit figure, where garments worn by an invisible body sit on a cool studio grey with a soft drop shadow.
 
 The signature move is the density switch on the wardrobe grid (1, 2 or 4 per row on phone; 2, 4 or 6 on desktop). It crossfades through a view transition rather than jumping. The visual reference is the category standard played straight at zara.com's craft level, by the owner's choice. The language is borrowed; Zara's name, logo, wordmark and typeface are not.
 
@@ -137,7 +137,7 @@ An achromatic ink-and-paper palette with one warm grey for garment grounds. The 
 
 ### Neutral
 - **White Paper** (paper): The page and every surface that isn't a garment.
-- **Garment Ground** (ground): The warm pale grey behind every garment image, the outfit stack panel, upload drop zones, and the hover state of outlined buttons. It sets the garment apart from the white page.
+- **Garment Ground** (ground): The warm pale grey behind every garment image, upload drop zones, and the hover state of outlined buttons. It sets the garment apart from the white page.
 - **Hairline** (line): The top border of the mobile bottom nav, row dividers, the drop-zone hover, and the scrollbar thumb.
 - **Muted Grey** (mute): Secondary labels, counts, unselected choices, placeholders, legends. It holds 4.5:1 or better on both paper and ground.
 
@@ -169,15 +169,15 @@ An achromatic ink-and-paper palette with one warm grey for garment grounds. The 
 
 ## Layout
 
-Content sits in a centred container capped at 90rem, with 16px side gutters on phone and 40px from md. Mobile-first and usable at 375px. On phone the navigation is a fixed bottom bar (56px tall, safe-area aware), and the page reserves bottom padding for it. From md the navigation moves to the top right of the page.
+Content sits in a centred container capped at 90rem, with 16px side gutters on phone and 40px from md. Mobile-first and usable at 375px. On phone the navigation is a fixed bottom bar (56px tall, safe-area aware), and the page reserves bottom padding for it. From md the navigation moves to the top right of the page. Its order is the owner's day: Armadio · Cosa mi metto · Outfit · Acquisti · Carica; "Da rivedere" lives under Carica, which carries the count of garments waiting.
 
-Garment grids are tight: 2px gutters between 3:4 tiles, so a section reads as one catalogue sheet. The wardrobe groups tiles by slot, each under a label heading with a muted count. On phone at 4 per row, captions are hidden and only images remain. Detail pages split into an image column and a form column (1.2fr / 1fr, 64px gap) from md. The image is a 4:5 tile that stays pinned while the form scrolls. Proposals on "Cosa mi metto" are a horizontal snap carousel at 82% card width on phone and a 3-to-4 column grid on desktop.
+Garment grids are tight: 2px gutters between 3:4 tiles, so a section reads as one catalogue sheet. The wardrobe is one continuous grid per section (clothing, shoes, accessories); each category is named, with a muted count, over its first tile, so categories share rows instead of leaving half-empty ones. On phone at 4 per row, captions are hidden and only images remain. Detail pages split into an image column and a form column (1.2fr / 1fr, 64px gap) from md. The image is a 4:5 tile that stays pinned while the form scrolls. Proposals on "Cosa mi metto" are a horizontal snap carousel at 82% card width on phone and a 3-to-4 column grid on desktop.
 
 Rows of word-controls are spaced 24px apart (40px on desktop for the filter bar). Every interactive element is at least 44px tall.
 
 ## Elevation & Depth
 
-Flat. There are no shadows anywhere. Depth is tonal only: garments sit on the warm ground (ground), and the ground sits on white paper. The full-screen slot picker dialog dims the page behind it with a 40% ink backdrop. That is the only overlay treatment.
+Flat. The interface has no shadows: garments sit on the warm ground (ground), and the ground sits on white paper. The outfit figure is the single exception: on the studio backdrop (`bg-studio`, #e9eaec to #d9dbde) each garment carries a soft drop shadow (0 8px 10px, 14% black) and the figure stands on a radial floor shadow, so an outfit reads as worn. Full-screen dialogs (slot picker, outfit view) dim the page behind them with an ink backdrop.
 
 ### Named Rules
 **The Flat Sheet Rule.** Surfaces never lift. Hover is a tonal change (opacity 85% on a garment tile, ground or hairline fill on a control), never a shadow or a translate.

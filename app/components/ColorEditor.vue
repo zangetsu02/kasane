@@ -25,7 +25,9 @@ function setHex(i: number, hex: string) {
     <legend class="label pb-2 text-mute">Colori</legend>
     <ul class="divide-y divide-line border-y border-line">
       <li v-for="(c, i) in model" :key="i" class="flex min-h-12 items-center gap-3">
-        <label class="relative size-7 shrink-0 cursor-pointer border border-black/15" :style="{ background: c.hex }">
+        <!-- 44px to tap, the swatch itself stays the garment's 28px sample. -->
+        <label class="relative -ml-2 grid size-11 shrink-0 cursor-pointer place-items-center">
+          <span class="size-7 border border-black/15" :style="{ background: c.hex }" aria-hidden="true" />
           <span class="sr-only">Colore {{ i + 1 }}</span>
           <input type="color" :value="c.hex" class="absolute inset-0 cursor-pointer opacity-0" @input="setHex(i, ($event.target as HTMLInputElement).value)">
         </label>

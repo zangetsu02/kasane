@@ -19,7 +19,7 @@ const style = (b: FigureBox) => ({ top: `${b.top}%`, left: `${b.left}%`, width: 
 
 <template>
   <!-- A fixed panel: every outfit is the same size. -->
-  <div class="relative aspect-[3/4] overflow-hidden bg-[linear-gradient(180deg,#e9eaec_0%,#d9dbde_100%)]">
+  <div class="relative aspect-[3/4] overflow-hidden bg-studio">
     <!-- The figure stands on the floor: a soft shadow under the shoes. -->
     <div v-if="shod" class="absolute bottom-[2%] left-1/2 h-[5%] w-[46%] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(0_0_0/0.22),transparent)]" aria-hidden="true" />
     <div class="absolute" :class="compact ? 'inset-2' : 'inset-5'">
