@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Slot } from '../../shared/domain'
-import { scoreOutfit } from '../../shared/outfit/score'
+import { outfitRule, scoreOutfit } from '../../shared/outfit/score'
 import type { OutfitGarment } from '../../shared/outfit/generate'
 
 let n = 0
@@ -41,5 +41,24 @@ describe('scoreOutfit', () => {
     const rest = [g('sotto', GREY), g('piedi', BLACK)]
     // A green trim on a navy top shouldn't make a red-accent outfit a three-hue clash.
     expect(scoreOutfit([accentTrim, ...rest, g('accessori', RED)])).toBeGreaterThan(scoreOutfit([redTop, g('sotto', GREEN), g('piedi', PURPLE)]))
+  })
+})
+
+describe('outfitRule', () => {
+  const rule = (...items: [Slot, string][]) => outfitRule(items.map(([s, h]) => g(s, h)))
+  it('names an all-neutral outfit', () => {
+    expect(rule(['sopra_base', NAVY], ['sotto', GREY], ['piedi', BLACK])).toBe('Solo neutri')
+  })
+  it('names the single accent', () => {
+    expect(rule(['sopra_base', NAVY], ['sotto', GREY], ['piedi', BLACK], ['accessori', RED])).toBe('Neutri e un accento rosso')
+  })
+  it('names tone-on-tone when one hue spans two garments at different lightness', () => {
+    expect(rule(['sopra_base', LIGHT_BLUE], ['sotto', BLUE], ['piedi', WHITE])).toBe('Tono su tono azzurro')
+  })
+  it('names a complementary pair', () => {
+    expect(rule(['sopra_base', BLUE], ['sotto', ORANGE], ['piedi', WHITE])).toBe('Complementari: blu e arancione')
+  })
+  it('names more than two accents', () => {
+    expect(rule(['sopra_base', RED], ['sotto', GREEN], ['piedi', PURPLE])).toBe('Più accenti')
   })
 })
