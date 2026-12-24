@@ -2,7 +2,7 @@
 import { Loader2 } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import type { GarmentPatch } from '~~/shared/schemas'
-import type { Style, Season } from '~~/shared/domain'
+import type { Season } from '~~/shared/domain'
 
 useHead({ title: 'Da rivedere · Armadio' })
 const { data: queue, refresh: refreshQueue } = await useFetch<GarmentDTO[]>('/api/garments', { query: { status: 'review' }, default: () => [] })

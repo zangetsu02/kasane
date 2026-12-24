@@ -86,4 +86,10 @@ describe('generate', () => {
     expect(r.proposals[0]!.garments.map(g => g.id).sort()).toEqual(['p', 's', 't'])
     expect(r.proposals[0]!.key).toBe('p,s,t')
   })
+  it('swaps one garment: the others stay pinned and the avoided one is not offered', async () => {
+    await basic()
+    await seed('t2', 'sopra_base', '#1f2a44')
+    const r = generate({ style: 'casual', season: 'mezza', pinned: ['p', 's'], avoid: ['t'] })
+    expect(r.proposals.map(p => p.key)).toEqual(['p,s,t2'])
+  })
 })

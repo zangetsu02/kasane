@@ -33,5 +33,6 @@ export const generateSchema = z.object({
   season: z.enum(SEASONS),
   pinned: z.array(z.string()).optional(),
   exclude: z.array(z.string()).optional(),
+  avoid: z.array(z.string()).optional(),
   seed: z.number().int().optional()
 })

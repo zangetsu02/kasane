@@ -3,7 +3,7 @@ import type { Season, Slot } from '../domain'
 import type { OutfitGarment } from './generate'
 
 // The generator scores thousands of combinations built from the same few hex values.
-const cache = new Map<string, { neutral: boolean, l: number, h: number }>()
+const cache = new Map<string, { neutral: boolean, l: number, c: number, h: number }>()
 function info(hex: string) {
   let v = cache.get(hex)
   if (!v) cache.set(hex, v = { neutral: isNeutral(hex), ...toOklch(hex) })

@@ -6,53 +6,93 @@ import { clashes } from '~~/shared/outfit/validate'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
 import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 
-useHead({ title: 'Per un’occasione · Armadio' })
-type Result = { missing: Slot[], proposals: { key: string, score: number, garments: GarmentDTO[] }[] }
+useHead({ title: 'Cosa mi metto · Armadio' })
+type Proposal = { key: string, score: number, garments: GarmentDTO[] }
+type Result = { missing: Slot[], proposals: Proposal[] }
 
-const formality = ref<Style[]>([])
-const season = ref<Season[]>([])
+const STYLE_KEY = 'armadio:style'
+// Italy: June–September hot, December–February cold, the rest in between.
+function seasonOfMonth(m = new Date().getMonth() + 1): Season {
+  if (m >= 6 && m <= 9) return 'caldo'
+  if (m === 12 || m <= 2) return 'freddo'
+  return 'mezza'
+}
+
+const style = ref<Style[]>(['streetwear'])
+const season = ref<Season[]>([seasonOfMonth()])
 const pinned = ref<GarmentDTO[]>([])
 const result = ref<Result | null>(null)
 const shown = ref<string[]>([])
 const busy = ref(false)
 const savedKeys = ref<string[]>([])
 const pinning = ref<Slot | null>(null)
+// The garment tapped in a proposal: its actions show under that proposal.
+const selected = ref<{ key: string, id: string } | null>(null)
+const swapNote = ref<string | null>(null)
+
+onMounted(() => {
+  const saved = localStorage.getItem(STYLE_KEY) as Style | null
+  if (saved && STYLES.includes(saved)) style.value = [saved]
+})
+watch(style, ([s]) => { if (s) localStorage.setItem(STYLE_KEY, s) })
 
 const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
-const ready = computed(() => formality.value.length === 1 && season.value.length === 1)
 const { settings } = useSettings()
 const PIN_SLOTS = computed<Slot[]>(() => ['sopra_base', 'sopra_strato', 'capospalla', 'sotto', ...(settings.value.gender === 'uomo' ? [] : ['intero' as const]), 'piedi', 'testa', 'accessori'])
 
+const request = (extra: { pinned?: string[], exclude?: string[], avoid?: string[] } = {}) =>
+  $fetch<Result>('/api/outfits/generate', { method: 'POST', body: { style: style.value[0], season: season.value[0], pinned: pinned.value.map(g => g.id), ...extra } })
+
 async function run(more = false) {
-  if (!ready.value) return
   if (!more) shown.value = []
+  selected.value = null
+  swapNote.value = null
   busy.value = true
   try {
-    result.value = await $fetch<Result>('/api/outfits/generate', {
-      method: 'POST',
-      body: { formality: formality.value[0], season: season.value[0], pinned: pinned.value.map(g => g.id), exclude: shown.value }
-    })
+    result.value = await request({ exclude: shown.value })
     shown.value.push(...result.value.proposals.map(p => p.key))
   } finally {
     busy.value = false
   }
 }
-watch([formality, season, pinned], () => run(), { deep: true })
+watch([style, season, pinned], () => run(), { deep: true, immediate: true })
 
-async function save(p: Result['proposals'][number]) {
+async function save(p: Proposal) {
   await $fetch('/api/outfits', {
     method: 'POST',
-    body: { origin: 'generated', formality: formality.value[0], season: season.value[0], items: p.garments.map(g => ({ slot: g.slot, garmentId: g.id })) }
+    body: { origin: 'generated', style: style.value[0], season: season.value[0], items: p.garments.map(g => ({ slot: g.slot, garmentId: g.id })) }
   })
   savedKeys.value.push(p.key)
 }
-const changeLink = (p: Result['proposals'][number]) =>
-  ({ path: '/outfit/nuovo', query: { items: p.garments.map(g => g.id).join(','), from: 'generated', formality: formality.value[0], season: season.value[0] } })
+const changeLink = (p: Proposal) =>
+  ({ path: '/outfit/nuovo', query: { items: p.garments.map(g => g.id).join(','), from: 'generated', style: style.value[0], season: season.value[0] } })
 
 function pin(g: GarmentDTO) {
   pinned.value = g.slot === 'accessori' ? [...pinned.value.filter(x => x.id !== g.id), g] : [...pinned.value.filter(x => x.slot !== g.slot && !clashes(x.slot!, g.slot!)), g]
 }
+
+// "Cambia solo questo": the rest of the outfit stays, the generator picks another garment for that place.
+async function swap(p: Proposal, g: GarmentDTO) {
+  swapNote.value = null
+  busy.value = true
+  try {
+    const others = p.garments.filter(x => x.id !== g.id).map(x => x.id)
+    // No exclude: the swapped outfit may match another card, which beats "no other choice".
+    const r = await request({ pinned: [...new Set([...pinned.value.map(x => x.id), ...others])], avoid: [g.id] })
+    const next = r.proposals[0]
+    if (!next || !result.value) {
+      swapNote.value = `Nessun’altra scelta per ${SLOT_LABELS[g.slot!].toLowerCase()} con questo stile e questa stagione`
+      return
+    }
+    result.value.proposals = result.value.proposals.map(x => x.key === p.key ? next : x)
+    shown.value.push(next.key)
+    selected.value = null
+  } finally {
+    busy.value = false
+  }
+}
+const isSelected = (p: Proposal, g: GarmentDTO) => selected.value?.key === p.key && selected.value.id === g.id
 const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]).join(', '))
 </script>
 
@@ -62,7 +102,7 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
     <h1 class="title">Cosa mi metto</h1>
 
     <div class="grid gap-4 md:grid-cols-[auto_auto_1fr] md:gap-12">
-      <ChipGroup v-model="formality" :options="styleOptions" label="Stile" />
+      <ChipGroup v-model="style" :options="styleOptions" label="Stile" />
       <ChipGroup v-model="season" :options="seasonOptions" label="Stagione" />
       <div>
         <p class="label pb-2 text-mute">Parti da un capo</p>
@@ -82,15 +122,15 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
       </div>
     </div>
 
-    <p v-if="!ready" class="label py-16 text-center text-mute">Scegli formalità e stagione</p>
-    <div v-else-if="result?.missing.length" class="space-y-4 border-l border-ink pl-4">
-      <p>Nessun capo per {{ missingText }} adatto a {{ STYLE_LABELS[formality[0]!] }} · {{ SEASON_LABELS[season[0]!] }}.</p>
-      <p class="text-mute">Prova un’altra stagione o formalità, oppure carica i capi che mancano.</p>
+    <div v-if="result?.missing.length" class="space-y-4 border-l border-ink pl-4">
+      <p>Nessun capo per {{ missingText }} adatto a {{ STYLE_LABELS[style[0]!] }} · {{ SEASON_LABELS[season[0]!] }}.</p>
+      <p class="text-mute">Prova un altro stile o un’altra stagione, oppure carica i capi che mancano.</p>
       <NuxtLink to="/carica" class="btn">Carica capi</NuxtLink>
     </div>
     <template v-else-if="result">
       <p v-if="!result.proposals.length" class="label py-16 text-center text-mute">Hai visto tutte le combinazioni</p>
-      <p v-else class="label text-mute">{{ result.proposals.length }} proposte<span class="md:hidden"> · scorri</span></p>
+      <p v-else class="label text-mute">{{ result.proposals.length }} proposte · tocca un capo per tenerlo o cambiarlo</p>
+      <p v-if="swapNote" class="text-mute" role="status">{{ swapNote }}</p>
       <div class="-mx-4 flex snap-x snap-mandatory gap-0.5 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-3 md:px-0 xl:grid-cols-4">
         <article v-for="(p, i) in result.proposals" :key="p.key" class="w-[82%] shrink-0 snap-center md:w-auto">
           <div class="relative">
@@ -98,10 +138,22 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
             <span class="label absolute right-3 top-3 text-mute">{{ i + 1 }} / {{ result.proposals.length }}</span>
           </div>
           <p class="label px-2 pt-2">{{ outfitRule(p.garments as unknown as OutfitGarment[]) }}</p>
-          <p class="label truncate px-2 text-mute">{{ p.garments.map(g => g.typeLabel).join(' · ') }}</p>
+          <div class="flex gap-0.5 overflow-x-auto px-2 pt-2" role="group" :aria-label="`Capi della proposta ${i + 1}`">
+            <button
+              v-for="g in p.garments" :key="g.id" type="button" class="shrink-0" :aria-pressed="isSelected(p, g)" :aria-label="g.typeLabel ?? 'Capo'"
+              @click="selected = isSelected(p, g) ? null : { key: p.key, id: g.id }"
+            >
+              <GarmentImage :garment="g" thumb class="h-12 w-10" :class="isSelected(p, g) ? 'outline outline-1 outline-ink' : ''" />
+            </button>
+          </div>
+          <div v-if="selected?.key === p.key" class="flex gap-4 px-2">
+            <button class="link" :disabled="busy" @click="pin(p.garments.find(g => g.id === selected!.id)!)">Tienilo</button>
+            <button class="link" :disabled="busy" @click="swap(p, p.garments.find(g => g.id === selected!.id)!)">Cambia solo questo</button>
+          </div>
+          <p v-else class="label truncate px-2 text-mute">{{ p.garments.map(g => g.typeLabel).join(' · ') }}</p>
           <div class="flex justify-between px-2">
             <button class="link" :disabled="savedKeys.includes(p.key)" @click="save(p)">{{ savedKeys.includes(p.key) ? 'Salvato' : 'Salva' }}</button>
-            <NuxtLink :to="changeLink(p)" class="link">Cambia capo</NuxtLink>
+            <NuxtLink :to="changeLink(p)" class="link">Modifica</NuxtLink>
           </div>
         </article>
       </div>

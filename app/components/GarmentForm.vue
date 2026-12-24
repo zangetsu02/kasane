@@ -2,7 +2,7 @@
 import { Plus } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import type { GarmentPatch } from '~~/shared/schemas'
-import { STYLES, STYLE_LABELS, defaultStyles, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
+import { STYLES, STYLE_LABELS, defaultStyles, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Season, type Slot } from '~~/shared/domain'
 
 const props = defineProps<{ garment: GarmentDTO, defaults?: { seasons: Season[] }, submitLabel: string, busy?: boolean, errors?: Record<string, string> }>()
 const emit = defineEmits<{ save: [patch: GarmentPatch] }>()
