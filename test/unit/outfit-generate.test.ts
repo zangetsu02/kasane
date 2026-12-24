@@ -107,6 +107,17 @@ describe('generateOutfits', () => {
     expect(uses(whiteTee.id)).toBeGreaterThanOrEqual(3)
   })
 
+  it('prefers leather shoes or boots to sneakers under casual and streetwear looks', () => {
+    // 10 of the owner's 11 liked looks end in black leather shoes, loafers or boots.
+    const st = { styles: ['streetwear', 'casual'] as Style[] }
+    const sneakers = g('feet', '#151515', { ...st, typeId: 'sneakers' }) // first, so it would win a tie
+    const boots = g('feet', '#151515', { ...st, typeId: 'boots' })
+    const w = [g('top', '#f5f5f5', st), g('bottom', '#8fa8c8', { ...st, typeId: 'jeans' }), sneakers, boots]
+    for (const style of ['streetwear', 'casual'] as const) {
+      expect(generateOutfits(w, { style, season: 'mild' }, {}).proposals[0]!.garmentIds).toContain(boots.id)
+    }
+  })
+
   it('is deterministic for a given seed', () => {
     const w = basics()
     const a = generateOutfits(w, { style: 'casual', season: 'mild' }, { seed: 7 })

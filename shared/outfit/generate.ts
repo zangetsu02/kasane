@@ -13,6 +13,9 @@ export type Proposal = { garmentIds: string[], score: number }
 
 const MAX_COMBINATIONS = 20_000
 const EXACT_STYLE_BONUS = 2.25 // an outfit all in the chosen style, scaled by the share of garments in it
+// The owner's liked looks end in leather shoes or boots, not sneakers, even with jeans and hoodies: a tie-breaker, not a rule.
+const LEATHER_SHOES = new Set(['boots', 'loafers', 'dress-shoes'])
+const LEATHER_SHOE_BONUS = 0.25
 
 type Rule = 'required' | 'optional' | 'never' | 'pinned-only'
 function slotRules({ style, season }: Occasion): Record<Slot, Rule> {
@@ -148,6 +151,7 @@ function scoreCombinations(sel: Selection, choices: Choice[], opts: GenerateOpti
   }
   // Every two garments must have styles that meet (Sport never with Elegante); pinned ones are the owner's call.
   const meet = (gs: OutfitGarment[]) => gs.every((a, i) => gs.slice(i + 1).every(b => sel.pinned.has(a.id) || sel.pinned.has(b.id) || stylesMeet(a.styles, b.styles)))
+  const casualLook = sel.occasion.style === 'streetwear' || sel.occasion.style === 'casual'
   const consider = (index: number) => {
     const gs = combination(index)
     const key = proposalKey(gs.map(g => g.id))
@@ -155,7 +159,8 @@ function scoreCombinations(sel: Selection, choices: Choice[], opts: GenerateOpti
     if (gs.some(sel.needsLayer) && !gs.some(g => g.slot === 'layer')) return
     seen.add(key)
     const share = gs.filter(g => g.styles.includes(sel.occasion.style)).length / gs.length
-    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: sel.occasion.season, pinned: sel.pinned }) + EXACT_STYLE_BONUS * share })
+    const leather = casualLook && gs.some(g => g.slot === 'feet' && LEATHER_SHOES.has(g.typeId)) ? LEATHER_SHOE_BONUS : 0
+    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: sel.occasion.season, pinned: sel.pinned }) + EXACT_STYLE_BONUS * share + leather })
   }
   if (total <= MAX_COMBINATIONS) {
     for (let i = 0; i < total; i++) consider(i)
