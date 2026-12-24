@@ -1,6 +1,5 @@
 import type { Ref } from 'vue'
-
-type Counts = { processing: number, review: number, error: number }
+import type { GarmentCounts as Counts } from '~~/shared/types'
 
 /** Shared review counts; polls every 3 s while something is still processing. */
 export function useCounts() {

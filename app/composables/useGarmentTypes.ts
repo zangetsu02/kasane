@@ -1,6 +1,5 @@
-import { SECTIONS, SLOTS, type Gender, type Section, type Slot } from '~~/shared/domain'
-
-export type GarmentType = { id: string, slot: Slot, label: string, builtin: boolean, section: Section, gender: Gender, position: number }
+import { SECTIONS, SLOTS, type Section, type Slot } from '~~/shared/domain'
+import type { GarmentType } from '~~/shared/types'
 
 /** Categories in shop order (the API sorts them). */
 export function useGarmentTypes() {

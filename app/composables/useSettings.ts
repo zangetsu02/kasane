@@ -1,6 +1,5 @@
-import { showsGender, type Gender, type GenderSetting } from '~~/shared/domain'
-
-type Settings = { gender: GenderSetting }
+import { showsGender, type Gender } from '~~/shared/domain'
+import type { Settings } from '~~/shared/types'
 
 /** Owner settings, shared by every page; saved on the server so phone and PC agree. */
 export function useSettings() {

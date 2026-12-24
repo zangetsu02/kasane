@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 import { BODY_ORDER, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 import { addGarment, validateOutfit } from '~~/shared/outfit/validate'
 
@@ -44,6 +44,6 @@ const save = () => emit('save', { name: name.value.trim() || null, items: picked
       <button class="btn btn-primary w-full" :disabled="!check.ok || busy" @click="save">Salva outfit</button>
       <p v-if="reason" class="label text-mute">{{ reason }}</p>
     </aside>
-    <SlotPicker v-if="picking" :slot="picking" :selected="picked.map(g => g.id)" @pick="pick" @close="picking = null" />
+    <SlotPicker v-if="picking" :garment-slot="picking" :selected="picked.map(g => g.id)" @pick="pick" @close="picking = null" />
   </div>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Settings } from '@lucide/vue'
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 import { SECTION_LABELS } from '~~/shared/domain'
 import type { Filters } from '~/components/GarmentFilters.vue'
 
@@ -25,15 +25,14 @@ const MOBILE = [1, 2, 4] as const
 const DESKTOP = [2, 4, 6] as const
 const MOBILE_COLS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 4: 'grid-cols-4' } as const
 const DESKTOP_COLS = { 2: 'md:grid-cols-2', 4: 'md:grid-cols-4', 6: 'md:grid-cols-6' } as const
-const density = ref<{ m: typeof MOBILE[number], d: typeof DESKTOP[number] }>({ m: 2, d: 6 })
-onMounted(() => {
-  try { Object.assign(density.value, JSON.parse(localStorage.getItem('armadio:density') ?? '{}')) } catch { /* ignore */ }
+type Density = { m: typeof MOBILE[number], d: typeof DESKTOP[number] }
+const DEFAULT_DENSITY: Density = { m: 2, d: 6 }
+const density = useStoredRef<Density>('armadio:density', DEFAULT_DENSITY, (v) => {
+  const d = { ...DEFAULT_DENSITY, ...(v as Partial<Density>) }
+  return MOBILE.includes(d.m) && DESKTOP.includes(d.d) ? d : undefined
 })
 function setDensity(k: 'm' | 'd', n: number) {
-  const apply = () => {
-    density.value = { ...density.value, [k]: n }
-    localStorage.setItem('armadio:density', JSON.stringify(density.value))
-  }
+  const apply = () => (density.value = { ...density.value, [k]: n })
   if (document.startViewTransition) document.startViewTransition(apply)
   else apply()
 }

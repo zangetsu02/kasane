@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 
 // bare: no ground of its own, for garments drawn together on one panel (an outfit).
 const props = defineProps<{ garment: GarmentDTO, thumb?: boolean, showOriginal?: boolean, bare?: boolean }>()

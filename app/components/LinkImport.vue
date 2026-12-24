@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Loader2 } from '@lucide/vue'
-import type { Preview } from '~~/server/utils/imports'
+import type { Preview } from '~~/shared/types'
 
 const props = defineProps<{ initialUrl?: string | null }>()
 const { refresh } = useCounts()

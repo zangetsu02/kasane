@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { GENDER_SETTINGS } from '../../shared/domain'
+import type { Settings } from '../../shared/types'
 import { settings } from '../database/schema'
 import { useDb } from './db'
 import { HttpError } from './http'
 
 // Owner preferences, on the server so phone and PC agree.
-const schema = z.object({ gender: z.enum(GENDER_SETTINGS) })
-export type Settings = z.infer<typeof schema>
+const schema = z.object({ gender: z.enum(GENDER_SETTINGS) }) satisfies z.ZodType<Settings>
 const DEFAULTS: Settings = { gender: 'entrambi' }
 
 export function getSettings(): Settings {

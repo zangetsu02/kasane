@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { ArrowLeft, Plus, RefreshCw, X } from '@lucide/vue'
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO, GenerateResult as Result, ProposalDTO as Proposal } from '~~/shared/types'
 import { outfitRule } from '~~/shared/outfit/score'
 import { addGarment } from '~~/shared/outfit/validate'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
 import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 
 useHead({ title: 'Cosa mi metto · Armadio' })
-type Proposal = { key: string, score: number, garments: GarmentDTO[] }
-type Result = { missing: Slot[], proposals: Proposal[] }
 
 const STYLE_KEY = 'armadio:style'
 // Italy: June–September hot, December–February cold, the rest in between.
@@ -18,9 +16,9 @@ function seasonOfMonth(m = new Date().getMonth() + 1): Season {
   return 'mezza'
 }
 
-// SPA only (ssr: false), so localStorage is there on setup: the first request already uses the saved style.
-const savedStyle = localStorage.getItem(STYLE_KEY) as Style | null
-const style = ref<Style[]>([savedStyle && STYLES.includes(savedStyle) ? savedStyle : 'streetwear'])
+// Read on setup, so the first request already uses the saved style.
+const savedStyle = useStoredRef<Style>(STYLE_KEY, 'streetwear', v => STYLES.find(s => s === v))
+const style = ref<Style[]>([savedStyle.value])
 const season = ref<Season[]>([seasonOfMonth()])
 const pinned = ref<GarmentDTO[]>([])
 const result = ref<Result | null>(null)
@@ -32,7 +30,7 @@ const pinning = ref<Slot | null>(null)
 const selected = ref<{ key: string, id: string } | null>(null)
 const swapNote = ref<string | null>(null)
 
-watch(style, ([s]) => { if (s) localStorage.setItem(STYLE_KEY, s) })
+watch(style, ([s]) => { if (s) savedStyle.value = s })
 
 const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
@@ -162,6 +160,6 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
         <RefreshCw class="size-3.5" :class="busy && 'animate-spin'" aria-hidden="true" />Altre proposte
       </button>
     </template>
-    <SlotPicker v-if="pinning" :slot="pinning" :selected="pinned.map(g => g.id)" @pick="pin" @close="pinning = null" />
+    <SlotPicker v-if="pinning" :garment-slot="pinning" :selected="pinned.map(g => g.id)" @pick="pin" @close="pinning = null" />
   </section>
 </template>

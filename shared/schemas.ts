@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { STYLES, SEASONS, SLOTS } from './domain'
+import { COLOR_FAMILIES } from './color'
+import { STATUSES, STYLES, SEASONS, SLOTS } from './domain'
 
 const color = z.object({ hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Colore non valido'), weight: z.number().min(0).max(1) })
 
@@ -16,6 +17,16 @@ export const garmentPatchSchema = z.object({
   confirm: z.literal(true).optional()
 })
 export type GarmentPatch = z.infer<typeof garmentPatchSchema>
+
+export const garmentQuerySchema = z.object({
+  status: z.enum(STATUSES).optional(),
+  slot: z.enum(SLOTS).optional(),
+  typeId: z.string().min(1).optional(),
+  family: z.enum(COLOR_FAMILIES).optional(),
+  style: z.enum(STYLES).optional(),
+  season: z.enum(SEASONS).optional()
+})
+export type GarmentQuery = z.infer<typeof garmentQuerySchema>
 
 export const garmentTypeSchema = z.object({ slot: z.enum(SLOTS), label: z.string().trim().min(1).max(40) })
 

@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { apiError } from '../utils/api-error'
+import { apiError } from '../utils/api'
 
 export type UploadItem = { name: string, state: 'queued' | 'uploading' | 'done' | 'failed', error?: string }
 

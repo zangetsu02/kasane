@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 import type { GarmentPatch } from '~~/shared/schemas'
 import { STYLES, STYLE_LABELS, defaultStyles, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Season, type Slot } from '~~/shared/domain'
 

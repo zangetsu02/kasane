@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OutfitDTO } from '~~/server/utils/outfits'
+import type { OutfitDTO } from '~~/shared/types'
 import { BODY_ORDER, STYLE_LABELS, SEASON_LABELS } from '~~/shared/domain'
 
 useHead({ title: 'Outfit · Armadio' })

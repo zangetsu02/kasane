@@ -1,3 +1,4 @@
-import { listGarments, type GarmentQuery } from '../../utils/garments'
+import { listGarments } from '../../utils/garments'
+import { garmentQuerySchema } from '../../../shared/schemas'
 
-export default defineEventHandler(event => listGarments(getQuery(event) as GarmentQuery))
+export default defineEventHandler(async event => listGarments(await getValidatedQuery(event, garmentQuerySchema.parse)))

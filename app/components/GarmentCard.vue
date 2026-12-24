@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 
 defineProps<{ garment: GarmentDTO, captionClass?: unknown }>()
 </script>

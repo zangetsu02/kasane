@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { desc, eq, inArray } from 'drizzle-orm'
-import { HEAT_OUTERWEAR_TYPE_IDS, type Slot } from '../../shared/domain'
+import { HEAT_OUTERWEAR_TYPE_IDS } from '../../shared/domain'
 import { generateOutfits, proposalKey } from '../../shared/outfit/generate'
 import { validateOutfit } from '../../shared/outfit/validate'
 import { generateSchema, outfitSchema, type OutfitInput } from '../../shared/schemas'
+import type { GenerateResult, OutfitDTO, OutfitItem } from '../../shared/types'
 import { garments, outfitItems, outfits } from '../database/schema'
 import { useDb } from './db'
-import { toDTO, typeLabels, type GarmentDTO } from './garments'
+import { toDTO, typeLabels } from './garments'
 import { HttpError } from './http'
 
 type OutfitRow = typeof outfits.$inferSelect
-export type OutfitDTO = OutfitRow & { garments: GarmentDTO[], incomplete: boolean }
 
 const SLOT_ERRORS = { missing: 'Manca un capo per', duplicates: 'Un solo capo ammesso per' }
 
@@ -30,7 +30,7 @@ function parseOutfit(body: unknown) {
   return input
 }
 
-function writeItems(outfitId: string, items: { slot: Slot, garmentId: string }[]) {
+function writeItems(outfitId: string, items: OutfitItem[]) {
   const db = useDb()
   db.delete(outfitItems).where(eq(outfitItems.outfitId, outfitId)).run()
   db.insert(outfitItems).values(items.map(i => ({ ...i, outfitId }))).run()
@@ -90,7 +90,7 @@ export function deleteOutfit(id: string): void {
   useDb().delete(outfits).where(eq(outfits.id, id)).run()
 }
 
-export function generate(body: unknown) {
+export function generate(body: unknown): GenerateResult {
   const parsed = generateSchema.safeParse(body)
   if (!parsed.success) throw new HttpError(422, 'Scegli stile e stagione')
   const { style, season, ...opts } = parsed.data

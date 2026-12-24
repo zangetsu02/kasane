@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
-import { colorFamily, type ColorFamily } from '../../shared/color'
-import { defaultStyles, SECTIONS, sectionForSlot, type Style, type GarmentStatus, type Season, type Slot } from '../../shared/domain'
-import { garmentPatchSchema, garmentTypeSchema } from '../../shared/schemas'
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
+import { colorFamily } from '../../shared/color'
+import { defaultStyles, SECTIONS, sectionForSlot, type GarmentStatus } from '../../shared/domain'
+import { garmentPatchSchema, garmentTypeSchema, type GarmentQuery } from '../../shared/schemas'
+import type { GarmentCounts, GarmentDTO, GarmentType } from '../../shared/types'
 import { garments, garmentTypes } from '../database/schema'
 import { useDb } from './db'
 import { HttpError } from './http'
+import { extensionOf, MAX_IMAGE_BYTES } from './image-formats'
 import { enqueue, type QueueDeps } from './queue'
-import { removeGarmentImages } from './storage'
+import { removeGarmentImages, writeImage } from './storage'
 
 type Row = typeof garments.$inferSelect
-export type GarmentDTO = Row & { cutoutUrl: string | null, thumbUrl: string | null, originalUrl: string, typeLabel: string | null }
 
 const url = (p: string | null) => p ? `/images/${p}` : null
 
@@ -22,8 +23,6 @@ export function toDTO(g: Row, labels = typeLabels()): GarmentDTO {
   return { ...g, cutoutUrl: url(g.cutoutPath), thumbUrl: url(g.thumbPath), originalUrl: url(g.originalPath)!, typeLabel: g.typeId ? labels.get(g.typeId) ?? null : null }
 }
 
-export type GarmentQuery = { status?: GarmentStatus, slot?: Slot, typeId?: string, family?: ColorFamily, style?: Style, season?: Season }
-
 export function listGarments(q: GarmentQuery): GarmentDTO[] {
   const status = q.status ?? 'ready'
   const where = [
@@ -33,8 +32,8 @@ export function listGarments(q: GarmentQuery): GarmentDTO[] {
     q.typeId && eq(garments.typeId, q.typeId),
     q.style && sql`exists (select 1 from json_each(${garments.styles}) where value = ${q.style})`,
     q.season && sql`exists (select 1 from json_each(${garments.seasons}) where value = ${q.season})`
-  ].filter(Boolean)
-  const rows = useDb().select().from(garments).where(and(...where as any[]))
+  ].filter((c): c is SQL => !!c)
+  const rows = useDb().select().from(garments).where(and(...where))
     .orderBy(status === 'review' ? asc(garments.createdAt) : desc(garments.createdAt)).all()
   const labels = typeLabels()
   return rows
@@ -50,7 +49,7 @@ function findOrThrow(id: string): Row {
 
 export const getGarment = (id: string) => toDTO(findOrThrow(id))
 
-export function countGarments(): { processing: number, review: number, error: number } {
+export function countGarments(): GarmentCounts {
   const rows = useDb().select({ status: garments.status, n: sql<number>`count(*)` }).from(garments).groupBy(garments.status).all()
   const n = (s: GarmentStatus) => rows.find(r => r.status === s)?.n ?? 0
   return { processing: n('processing'), review: n('review'), error: n('error') }
@@ -65,7 +64,8 @@ export function patchGarment(id: string, body: unknown): GarmentDTO {
   if (!parsed.success) {
     const fields = fieldErrors(parsed.error.issues)
     // Report the missing type too, so an empty form shows every problem at once.
-    if ((body as any)?.confirm && !(body as any)?.typeId && !g.typeId) fields.typeId ??= 'Scegli il tipo'
+    const sent = (body ?? {}) as { confirm?: unknown, typeId?: unknown }
+    if (sent.confirm && !sent.typeId && !g.typeId) fields.typeId ??= 'Scegli il tipo'
     throw new HttpError(422, 'Dati non validi', { fields })
   }
   const { confirm, ...patch } = parsed.data
@@ -94,6 +94,18 @@ export function patchGarment(id: string, body: unknown): GarmentDTO {
   return getGarment(id)
 }
 
+/** Stores an uploaded photo as a new garment and queues its cutout. */
+export async function createGarment(file: { data: Buffer, type?: string } | undefined, deps?: QueueDeps): Promise<{ id: string }> {
+  if (!file) throw new HttpError(400, 'Nessun file')
+  if (!file.type?.startsWith('image/')) throw new HttpError(415, 'Formato non supportato')
+  if (file.data.length > MAX_IMAGE_BYTES) throw new HttpError(413, 'File troppo grande (max 25 MB)')
+  const id = randomUUID()
+  const originalPath = await writeImage(id, `original.${extensionOf(file.type) ?? 'img'}`, file.data)
+  useDb().insert(garments).values({ id, status: 'processing', originalPath, createdAt: Date.now() }).run()
+  void enqueue(id, deps)
+  return { id }
+}
+
 export async function deleteGarment(id: string): Promise<void> {
   findOrThrow(id)
   useDb().delete(garments).where(eq(garments.id, id)).run()
@@ -110,9 +122,9 @@ export function retryGarment(id: string, deps?: QueueDeps): Promise<void> {
 
 // Shop order: section, then catalogue position (custom categories sit at 1000, by name).
 const SECTION_ORDER = sql`CASE ${garmentTypes.section} ${sql.join(SECTIONS.map((s, i) => sql`WHEN ${s} THEN ${i}`), sql` `)} ELSE ${SECTIONS.length} END`
-export const listTypes = () => useDb().select().from(garmentTypes).orderBy(SECTION_ORDER, asc(garmentTypes.position), asc(garmentTypes.label)).all()
+export const listTypes = (): GarmentType[] => useDb().select().from(garmentTypes).orderBy(SECTION_ORDER, asc(garmentTypes.position), asc(garmentTypes.label)).all()
 
-export function createType(body: unknown) {
+export function createType(body: unknown): GarmentType {
   const parsed = garmentTypeSchema.safeParse(body)
   if (!parsed.success) throw new HttpError(422, 'Dati non validi', { fields: fieldErrors(parsed.error.issues) })
   const { slot, label } = parsed.data

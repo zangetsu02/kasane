@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue'
-import type { OutfitDTO } from '~~/server/utils/outfits'
+import type { OutfitDTO } from '~~/shared/types'
 
 const id = useRoute().params.id as string
 const { data: outfit, error: loadError, refresh } = await useFetch<OutfitDTO>(`/api/outfits/${id}`)

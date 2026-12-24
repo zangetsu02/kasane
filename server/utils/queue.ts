@@ -8,6 +8,11 @@ export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer> }
 
 const REMBG_TIMEOUT_MS = 60_000
 
+/** Neither sharp nor rembg can decode the file. */
+class UnsupportedFormat extends Error {}
+/** rembg failed (down, timeout, error). */
+class CutoutFailed extends Error {}
+
 export async function removeBgHttp(buf: Buffer): Promise<Buffer> {
   const base = useRuntimeConfig().rembgUrl
   const body = new FormData()
@@ -18,9 +23,24 @@ export async function removeBgHttp(buf: Buffer): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer())
 }
 
-class UnsupportedFormat extends Error {}
-
 const defaultDeps: QueueDeps = { removeBg: removeBgHttp }
+
+/** The garment on a transparent background: the original when it already has one, otherwise rembg's cutout. */
+async function cutOut(original: Buffer, deps: QueueDeps): Promise<Buffer> {
+  let upright: Buffer
+  try {
+    if (await hasUsableAlpha(original)) return original
+    // rembg gets the upright ≤1600px version: a 12 MP original would blow its memory limit.
+    upright = await toWebp(original)
+  } catch {
+    throw new UnsupportedFormat() // sharp cannot decode it
+  }
+  try {
+    return await deps.removeBg(upright)
+  } catch (e) {
+    throw e instanceof UnsupportedFormat ? e : new CutoutFailed(String(e))
+  }
+}
 
 /** Runs one garment through cutout + analysis. Never throws: failures end in status 'error'. */
 export async function processGarment(id: string, deps: QueueDeps = defaultDeps): Promise<void> {
@@ -28,16 +48,7 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
   const g = db.select().from(garments).where(eq(garments.id, id)).get()
   if (!g || g.status !== 'processing') return
   try {
-    const original = await readImage(g.originalPath)
-    let source: Buffer
-    try {
-      // rembg gets the upright ≤1600px version: a 12 MP original would blow its memory limit.
-      source = (await hasUsableAlpha(original)) ? original : await removeBgOrFail(deps, await toWebp(original))
-    } catch (e) {
-      if (e instanceof CutoutFailed) throw e
-      throw new UnsupportedFormat()
-    }
-    const cutout = await toWebp(source)
+    const cutout = await toWebp(await cutOut(await readImage(g.originalPath), deps))
     // Versioned names: images are served as immutable, so a re-cut must get a new URL.
     const v = Date.now().toString(36)
     const cutoutPath = await writeImage(id, `cutout-${v}.webp`, cutout)
@@ -49,16 +60,6 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
     const error = e instanceof UnsupportedFormat ? 'Formato non supportato' : e instanceof CutoutFailed ? 'Scontorno non riuscito' : 'Elaborazione non riuscita'
     console.error(`[queue] ${id}:`, e)
     db.update(garments).set({ status: 'error', error }).where(eq(garments.id, id)).run()
-  }
-}
-
-class CutoutFailed extends Error {}
-async function removeBgOrFail(deps: QueueDeps, buf: Buffer): Promise<Buffer> {
-  try {
-    return await deps.removeBg(buf)
-  } catch (e) {
-    if (e instanceof UnsupportedFormat) throw e
-    throw new CutoutFailed(String(e))
   }
 }
 

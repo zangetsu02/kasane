@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 import { BODY_ORDER } from '~~/shared/domain'
 
 const props = defineProps<{ garments: GarmentDTO[], compact?: boolean }>()

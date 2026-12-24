@@ -4,9 +4,11 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { garments } from '../../server/database/schema'
 import { useDb } from '../../server/utils/db'
-import { countGarments, createType, deleteGarment, listGarments, listTypes, patchGarment, retryGarment } from '../../server/utils/garments'
+import { countGarments, createGarment, createType, deleteGarment, listGarments, listTypes, patchGarment, retryGarment } from '../../server/utils/garments'
 import { CATALOGUE } from '../../shared/domain'
-import { HttpError } from '../../server/utils/http'
+import { garmentQuerySchema } from '../../shared/schemas'
+import type { HttpError } from '../../server/utils/http'
+import { enqueue } from '../../server/utils/queue'
 import { writeImage } from '../../server/utils/storage'
 import { useTempData } from './helpers'
 
@@ -105,6 +107,28 @@ describe('listGarments', () => {
     await seed('b', { createdAt: 2 })
     await seed('a', { createdAt: 1 })
     expect(listGarments({ status: 'review' }).map(g => g.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('createGarment', () => {
+  it('stores the photo with the extension of its type and queues the cutout', async () => {
+    const { id } = await createGarment({ data: Buffer.from('x'), type: 'image/avif' }, noQueue)
+    expect(row(id)).toMatchObject({ status: 'processing', originalPath: `${id}/original.avif` })
+    expect(existsSync(join(env.dir, 'images', id, 'original.avif'))).toBe(true)
+    await enqueue('', noQueue) // jobs run in order: this one ends after the cutout, before the DB closes
+  })
+  it('refuses a missing file, a file that is not an image and one over 25 MB', async () => {
+    await expect(createGarment(undefined)).rejects.toMatchObject({ statusCode: 400 })
+    await expect(createGarment({ data: Buffer.from('x'), type: 'text/plain' })).rejects.toMatchObject({ statusCode: 415 })
+    await expect(createGarment({ data: Buffer.alloc(25 * 1024 * 1024 + 1), type: 'image/jpeg' })).rejects.toMatchObject({ statusCode: 413 })
+    expect(useDb().select().from(garments).all()).toHaveLength(0)
+  })
+})
+
+describe('garmentQuerySchema', () => {
+  it('accepts the filters the app sends and refuses unknown values', () => {
+    expect(garmentQuerySchema.parse({ status: 'review', family: 'blu_scuro' })).toEqual({ status: 'review', family: 'blu_scuro' })
+    expect(garmentQuerySchema.safeParse({ slot: 'nowhere' }).success).toBe(false)
   })
 })
 

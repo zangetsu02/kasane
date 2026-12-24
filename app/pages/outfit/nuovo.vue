@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue'
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 
 useHead({ title: 'Componi · Armadio' })
 // "Cambia capo" from a proposal lands here with the garments already chosen.

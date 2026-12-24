@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Camera, ImagePlus } from '@lucide/vue'
 import { sharedUrl } from '~~/shared/share'
-import LinkImport from '~/components/LinkImport.vue'
 
 useHead({ title: 'Carica · Armadio' })
 const { add, items } = useUploader()
 const { refresh } = useCounts()
 // "Condividi → Armadio" on Android opens /carica?text=…: start the import straight away.
 const shared = sharedUrl(useRoute().query)
-const linkImport = ref<InstanceType<typeof LinkImport>>()
+const linkImport = useTemplateRef('linkImport')
 onMounted(() => { if (shared) linkImport.value?.read() })
 
 async function onFiles(e: Event) {

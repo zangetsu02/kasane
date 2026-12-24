@@ -1,7 +1,8 @@
 import { oklch } from 'culori'
 
-export type ColorFamily = 'nero' | 'bianco' | 'grigio' | 'beige' | 'marrone' | 'blu_scuro' | 'rosso' | 'arancione'
-  | 'giallo' | 'verde' | 'azzurro' | 'blu' | 'viola' | 'rosa'
+export const COLOR_FAMILIES = ['nero', 'bianco', 'grigio', 'beige', 'marrone', 'blu_scuro', 'rosso', 'arancione',
+  'giallo', 'verde', 'azzurro', 'blu', 'viola', 'rosa'] as const
+export type ColorFamily = typeof COLOR_FAMILIES[number]
 
 export const FAMILY_LABELS: Record<ColorFamily, string> = {
   nero: 'Nero', bianco: 'Bianco', grigio: 'Grigio', beige: 'Beige', marrone: 'Marrone', blu_scuro: 'Blu scuro',

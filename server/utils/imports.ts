@@ -3,6 +3,7 @@ import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs
 import { join } from 'node:path'
 import { z } from 'zod'
 import { defaultStyles } from '../../shared/domain'
+import type { Preview } from '../../shared/types'
 import { garments, garmentTypes } from '../database/schema'
 import { readProductPage, type ReadResult } from './browser'
 import { dataDir, useDb } from './db'
@@ -16,7 +17,6 @@ import { imagePath, imagesDir, safeJoin } from './storage'
 // A preview holds the shop's photos on disk until the owner picks one: "Aggiungi" never
 // sends a URL back, so the server only ever imports files it downloaded itself.
 
-export type Preview = { previewId: string, name: string, brand: string | null, images: string[], suggested: number }
 type Meta = { url: string, name: string, brand: string | null, files: string[], createdAt: number }
 
 const PREVIEW_TTL_MS = 30 * 60_000

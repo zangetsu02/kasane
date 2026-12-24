@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { Browser } from 'playwright-core'
 import { readProductPage, type BrowserDeps } from '../../server/utils/browser'
 import type { PageData } from '../../server/utils/shop'
 
@@ -32,7 +33,7 @@ function fakeBrowser(o: { data?: PageData, responses?: Fetched[], goto?: () => P
     close: vi.fn(async () => { log.push('close') })
   }
   const browser = { newContext: vi.fn(async () => { log.push('open'); return ctx }), close: vi.fn(async () => { log.push('disconnect') }) }
-  const deps: BrowserDeps = { connect: async () => browser as any, isPublicHost: async () => true }
+  const deps: BrowserDeps = { connect: async () => browser as unknown as Browser, isPublicHost: async () => true }
   return { ctx, browser, deps, log, fetched }
 }
 const url = new URL(page.url)

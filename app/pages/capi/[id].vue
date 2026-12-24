@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowUpRight } from '@lucide/vue'
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 import type { GarmentPatch } from '~~/shared/schemas'
 
 const route = useRoute()
@@ -10,13 +10,13 @@ useHead({ title: () => `${garment.value?.name || garment.value?.typeLabel || 'Ca
 
 const { busy, fields: errors, saved, run } = useSaveAction()
 const save = (patch: GarmentPatch) => run(async () => {
-  await $fetch(`/api/garments/${id}`, { method: 'PATCH', body: patch })
+  await $fetch(garmentUrl(id), { method: 'PATCH', body: patch })
   await refresh()
 })
 
 async function remove() {
   if (!window.confirm('Eliminare questo capo? Verrà tolto anche dagli outfit salvati.')) return
-  await $fetch(`/api/garments/${id}`, { method: 'DELETE' })
+  await $fetch(garmentUrl(id), { method: 'DELETE' })
   await navigateTo('/')
 }
 </script>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Loader2 } from '@lucide/vue'
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 import type { GarmentPatch } from '~~/shared/schemas'
-import type { Season } from '~~/shared/domain'
+import { SEASONS, type Season } from '~~/shared/domain'
 
 useHead({ title: 'Da rivedere · Armadio' })
 const { data: queue, refresh: refreshQueue } = await useFetch<GarmentDTO[]>('/api/garments', { query: { status: 'review' }, default: () => [] })
@@ -17,8 +17,12 @@ const processing = computed(() => queue.value.filter(g => g.status === 'processi
 const showOriginal = ref(false)
 const { busy, error, fields: errors, run } = useSaveAction('Operazione non riuscita')
 
-// Consecutive uploads tend to be similar garments: reuse the last confirmed choices.
-const defaults = useLocalStorageDefaults()
+// Consecutive uploads tend to be similar garments: reuse the last confirmed seasons.
+// Styles come from the category instead (defaultStyles), so only seasons are remembered.
+const defaults = useStoredRef<{ seasons: Season[] } | undefined>('armadio:last-confirmed-v2', undefined, (v) => {
+  const seasons = (v as { seasons?: unknown } | null)?.seasons
+  return Array.isArray(seasons) ? { seasons: seasons.filter((s): s is Season => SEASONS.some(x => x === s)) } : undefined
+})
 
 const act = (fn: () => Promise<unknown>) => run(async () => {
   await fn()
@@ -27,11 +31,11 @@ const act = (fn: () => Promise<unknown>) => run(async () => {
 })
 
 const confirm = (patch: GarmentPatch) => act(async () => {
-  await $fetch(`/api/garments/${current.value!.id}`, { method: 'PATCH', body: { ...patch, useOriginal: showOriginal.value, confirm: true } })
-  defaults.save({ seasons: patch.seasons as Season[] })
+  await $fetch(garmentUrl(current.value!.id), { method: 'PATCH', body: { ...patch, useOriginal: showOriginal.value, confirm: true } })
+  defaults.value = { seasons: patch.seasons ?? [] }
 })
 const retry = () => act(() => $fetch(`/api/garments/${current.value!.id}/retry`, { method: 'POST' }))
-const discard = () => act(() => $fetch(`/api/garments/${current.value!.id}`, { method: 'DELETE' }))
+const discard = () => act(() => $fetch(garmentUrl(current.value!.id), { method: 'DELETE' }))
 </script>
 
 <template>
@@ -61,7 +65,7 @@ const discard = () => act(() => $fetch(`/api/garments/${current.value!.id}`, { m
         </div>
       </div>
       <div v-else>
-        <GarmentForm :garment="current" :defaults="defaults.value" submit-label="Conferma" :busy="busy" :errors="errors" @save="confirm">
+        <GarmentForm :garment="current" :defaults="defaults" submit-label="Conferma" :busy="busy" :errors="errors" @save="confirm">
           <template #actions>
             <button type="button" class="btn" :disabled="busy" @click="retry">Rifai scontorno</button>
             <button type="button" class="btn btn-danger" :disabled="busy" @click="discard">Scarta</button>

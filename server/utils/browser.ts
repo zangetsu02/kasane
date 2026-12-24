@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+// DOM types for readPageData and fetchPhoto, which run inside the shop page.
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core'
 import { HttpError } from './http'
 import { isReadable, MAX_IMAGE_BYTES } from './image-formats'

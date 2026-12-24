@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
-import type { GarmentDTO } from '~~/server/utils/garments'
+import type { GarmentDTO } from '~~/shared/types'
 import { SLOT_LABELS, type Slot } from '~~/shared/domain'
 
-const props = defineProps<{ slot: Slot, selected: string[] }>()
+const props = defineProps<{ garmentSlot: Slot, selected: string[] }>()
 const emit = defineEmits<{ pick: [g: GarmentDTO], close: [] }>()
-const { data } = await useFetch<GarmentDTO[]>('/api/garments', { query: { slot: props.slot }, default: () => [] })
+const { data } = await useFetch<GarmentDTO[]>('/api/garments', { query: { slot: props.garmentSlot }, default: () => [] })
 const dialog = ref<HTMLDialogElement>()
 onMounted(() => dialog.value?.showModal())
 </script>
@@ -18,7 +18,7 @@ onMounted(() => dialog.value?.showModal())
     @close="emit('close')"
   >
     <header class="sticky top-0 z-10 flex items-center justify-between bg-paper px-4 py-2 md:px-6">
-      <h2 class="label">{{ SLOT_LABELS[slot] }}</h2>
+      <h2 class="label">{{ SLOT_LABELS[garmentSlot] }}</h2>
       <button class="grid size-11 place-items-center" aria-label="Chiudi" @click="dialog?.close()"><X class="size-4" aria-hidden="true" /></button>
     </header>
     <div v-if="!data.length" class="flex flex-col items-center gap-5 py-24">
