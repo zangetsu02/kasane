@@ -7,7 +7,7 @@ export const ERROR_CODES = [
   'garmentNotFound', 'outfitNotFound', 'occasionRequired', 'notReadyToConfirm', 'cannotRecut', 'categoryExists',
   'noFile', 'unsupportedFormat', 'fileTooLarge', 'cutoutFailed', 'processingFailed',
   'previewExpired', 'photoNotFound', 'importUnavailable', 'pageReadFailed', 'notAProduct',
-  'typeRequired', 'unknownType', 'invalidColour', 'colourRequired', 'tooManyColours', 'weightsSum', 'styleRequired', 'seasonRequired'
+  'typeRequired', 'unknownType', 'invalidColour', 'colourRequired', 'tooManyColours', 'weightsSum', 'styleRequired', 'seasonRequired', 'aiOff'
 ] as const
 export type ErrorCode = typeof ERROR_CODES[number]
 export const isErrorCode = (v: unknown): v is ErrorCode => ERROR_CODES.includes(v as ErrorCode)

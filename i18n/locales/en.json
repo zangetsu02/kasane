@@ -147,7 +147,9 @@
     "addFailed": "That did not work",
     "nameAndNotes": "Name and notes",
     "name": "Name",
-    "notes": "Notes"
+    "notes": "Notes",
+    "pattern": "Pattern",
+    "fit": "Fit"
   },
   "import": {
     "title": "From a link",
@@ -289,7 +291,18 @@
     "categories": "Categories to show",
     "categoriesHint": "Hides men’s or women’s categories when you choose a garment’s category. The garments you already have always show.",
     "saveFailed": "Could not save. Try again.",
-    "language": "Language"
+    "language": "Language",
+    "ai": "Automatic garment description",
+    "aiChoice": {
+      "off": "Off",
+      "on": "On"
+    },
+    "aiHint": "When you upload a garment, an AI model looks at the photo and suggests its category, pattern and fit. It runs on this server: your photos never leave home. The first time it downloads the model (about 800 MB, a couple of minutes). You always check it in “To review”.",
+    "describe": "Describe the garments you already have",
+    "describing": "Looking at your garments…",
+    "described": "1 garment completed | {n} garments completed",
+    "nothingToDescribe": "Nothing to complete",
+    "describeFailed": "Could not describe the garments. Try again."
   },
   "upload": {
     "intro": "Paste the link of a garment bought online, or choose one or more photos: the background is removed automatically. Then you confirm them in “To review”.",
@@ -334,6 +347,19 @@
     "tooManyColours": "At most 3 colours",
     "weightsSum": "The colour weights must add up to 1",
     "styleRequired": "Choose at least one style",
-    "seasonRequired": "Choose at least one season"
+    "seasonRequired": "Choose at least one season",
+    "aiOff": "Turn the AI on in the settings first"
+  },
+  "patterns": {
+    "solid": "Plain",
+    "graphic": "Graphic",
+    "camo": "Camo",
+    "check": "Check",
+    "stripes": "Stripes"
+  },
+  "fits": {
+    "wide": "Wide",
+    "straight": "Straight",
+    "slim": "Slim"
   }
 }

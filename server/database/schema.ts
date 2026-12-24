@@ -1,5 +1,5 @@
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import type { Style, Gender, GarmentColor, GarmentStatus, Season, Section, Slot } from '../../shared/domain'
+import type { Style, Fit, Gender, GarmentColor, GarmentStatus, Pattern, Season, Section, Slot } from '../../shared/domain'
 
 export const garmentTypes = sqliteTable('garment_types', {
   id: text('id').primaryKey(),
@@ -21,6 +21,8 @@ export const garments = sqliteTable('garments', {
   // Column kept as 'formality' (it held the old 3-level formality); values are now styles.
   styles: text('formality', { mode: 'json' }).$type<Style[]>().notNull().default([]),
   seasons: text('seasons', { mode: 'json' }).$type<Season[]>().notNull().default([]),
+  pattern: text('pattern').$type<Pattern>(),
+  fit: text('fit').$type<Fit>(),
   notes: text('notes'),
   brand: text('brand'),
   sourceUrl: text('source_url'),

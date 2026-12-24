@@ -2,10 +2,15 @@ import { asc, eq } from 'drizzle-orm'
 import type { ErrorCode } from '../../shared/errors'
 import { garments } from '../database/schema'
 import { useDb } from './db'
+import { describeImage, fillGaps, type Classifier, type Fillable } from './describe'
+import { HttpError } from './http'
+import { classifyFashion } from './fashion-model'
 import { extractColors, hasUsableAlpha, thumbnail, toWebp, trimTransparent } from './image'
+import { getSettings } from './settings'
 import { readImage, removeImage, writeImage } from './storage'
 
-export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer> }
+/** describe: what the AI adds to a fresh cutout (only empty fields). */
+export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer>, describe?: (g: Fillable, cutout: Buffer) => Promise<Partial<Fillable>> }
 
 const REMBG_TIMEOUT_MS = 60_000
 
@@ -24,7 +29,12 @@ export async function removeBgHttp(buf: Buffer): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer())
 }
 
-const defaultDeps: QueueDeps = { removeBg: removeBgHttp }
+/** The owner's AI switch decides; off, the model is never loaded. */
+export async function describeIfOn(g: Fillable, cutout: Buffer): Promise<Partial<Fillable>> {
+  return getSettings().ai ? fillGaps(g, await describeImage(cutout, classifyFashion, g.slot)) : {}
+}
+
+const defaultDeps: QueueDeps = { removeBg: removeBgHttp, describe: describeIfOn }
 
 /** The garment on a transparent background: the original when it already has one, otherwise rembg's cutout. */
 async function cutOut(original: Buffer, deps: QueueDeps): Promise<Buffer> {
@@ -52,7 +62,9 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
     const cutout = await trimTransparent(await toWebp(await cutOut(await readImage(g.originalPath), deps)))
     const paths = await saveCutout(g, cutout)
     const colors = await extractColors(cutout)
-    db.update(garments).set({ status: 'review', ...paths, colors, error: null }).where(eq(garments.id, id)).run()
+    // The AI only helps: if it fails, the owner fills the garment in as without it.
+    const described = await (deps.describe ?? describeIfOn)(g, cutout).catch((e) => { console.error(`[describe] ${id}:`, e); return {} })
+    db.update(garments).set({ status: 'review', ...paths, colors, ...described, error: null }).where(eq(garments.id, id)).run()
   } catch (e) {
     const error: ErrorCode = e instanceof UnsupportedFormat ? 'unsupportedFormat' : e instanceof CutoutFailed ? 'cutoutFailed' : 'processingFailed'
     console.error(`[queue] ${id}:`, e)
@@ -84,6 +96,26 @@ export async function retrimCutouts(): Promise<void> {
       console.error(`[retrim] ${g.id}:`, e) // a missing or broken file keeps its old image
     }
   }
+}
+
+/** Garments already in the wardrobe get the pattern and fit they are missing. Returns how many changed. */
+export async function describeWardrobe(classify: Classifier = classifyFashion): Promise<{ described: number }> {
+  if (!getSettings().ai) throw new HttpError(409, 'aiOff')
+  const db = useDb()
+  const todo = db.select().from(garments).all()
+    .filter(g => g.cutoutPath && g.status !== 'processing' && g.status !== 'error' && (!g.pattern || (g.slot === 'bottom' && !g.fit)))
+  let described = 0
+  for (const g of todo) {
+    try {
+      const patch = fillGaps(g, await describeImage(await readImage(g.cutoutPath!), classify, g.slot))
+      if (!Object.keys(patch).length) continue
+      db.update(garments).set(patch).where(eq(garments.id, g.id)).run()
+      described++
+    } catch (e) {
+      console.error(`[describe] ${g.id}:`, e) // a missing image or a model hiccup skips one garment, not the rest
+    }
+  }
+  return { described }
 }
 
 // One worker, FIFO: jobs chain on a single promise so only one image is in memory at a time.

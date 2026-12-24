@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { COLOR_FAMILIES } from './color'
-import { STATUSES, STYLES, SEASONS, SLOTS } from './domain'
+import { FITS, PATTERNS, STATUSES, STYLES, SEASONS, SLOTS } from './domain'
 
 const color = z.object({ hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'invalidColour'), weight: z.number().min(0).max(1) })
 
@@ -12,6 +12,8 @@ export const garmentPatchSchema = z.object({
     .optional(),
   styles: z.array(z.enum(STYLES)).min(1, 'styleRequired').optional(),
   seasons: z.array(z.enum(SEASONS)).min(1, 'seasonRequired').optional(),
+  pattern: z.enum(PATTERNS).nullable().optional(),
+  fit: z.enum(FITS).nullable().optional(),
   notes: z.string().max(500).nullable().optional(),
   useOriginal: z.boolean().optional(),
   confirm: z.literal(true).optional()

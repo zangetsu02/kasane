@@ -147,7 +147,9 @@
     "addFailed": "Non riuscito",
     "nameAndNotes": "Nome e note",
     "name": "Nome",
-    "notes": "Note"
+    "notes": "Note",
+    "pattern": "Fantasia",
+    "fit": "Vestibilità"
   },
   "import": {
     "title": "Da un link",
@@ -289,7 +291,18 @@
     "categories": "Categorie da mostrare",
     "categoriesHint": "Nasconde le categorie da uomo o da donna quando scegli la categoria di un capo. I capi che hai già si vedono sempre.",
     "saveFailed": "Non sono riuscito a salvare. Riprova.",
-    "language": "Lingua"
+    "language": "Lingua",
+    "ai": "Descrizione automatica dei capi",
+    "aiChoice": {
+      "off": "Spenta",
+      "on": "Accesa"
+    },
+    "aiHint": "Quando carichi un capo, un modello di AI guarda la foto e suggerisce categoria, fantasia e vestibilità. Gira su questo server: le foto non escono da casa. Al primo uso scarica il modello (circa 800 MB, un paio di minuti). Controlli sempre tu in “Da rivedere”.",
+    "describe": "Descrivi i capi che hai già",
+    "describing": "Sto guardando i capi…",
+    "described": "1 capo completato | {n} capi completati",
+    "nothingToDescribe": "Nessun capo da completare",
+    "describeFailed": "Non sono riuscito a descrivere i capi. Riprova."
   },
   "upload": {
     "intro": "Incolla il link di un capo comprato online, oppure scegli una o più foto: lo sfondo viene tolto in automatico. Poi le confermi in “Da rivedere”.",
@@ -334,6 +347,19 @@
     "tooManyColours": "Massimo 3 colori",
     "weightsSum": "I pesi dei colori devono sommare a 1",
     "styleRequired": "Scegli almeno uno stile",
-    "seasonRequired": "Scegli almeno una stagione"
+    "seasonRequired": "Scegli almeno una stagione",
+    "aiOff": "Accendi prima l’AI nelle impostazioni"
+  },
+  "patterns": {
+    "solid": "Tinta unita",
+    "graphic": "Grafica",
+    "camo": "Camo",
+    "check": "Quadri",
+    "stripes": "Righe"
+  },
+  "fits": {
+    "wide": "Ampio",
+    "straight": "Dritto",
+    "slim": "Stretto"
   }
 }

@@ -5,7 +5,8 @@ import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { garments } from '../../server/database/schema'
 import { useDb } from '../../server/utils/db'
-import { processGarment, retrimCutouts, startQueue } from '../../server/utils/queue'
+import { describeWardrobe, processGarment, retrimCutouts, startQueue } from '../../server/utils/queue'
+import { saveSettings } from '../../server/utils/settings'
 import { writeImage } from '../../server/utils/storage'
 import { solid, transparentBorderPng, useTempData } from './helpers'
 
@@ -41,6 +42,20 @@ describe('processGarment', () => {
     await processGarment('g1', { removeBg: fakeRemoveBg })
     expect(fakeRemoveBg).not.toHaveBeenCalled()
     expect(row('g1').status).toBe('review')
+  })
+
+  it('adds what the AI reads in the cutout, when it is on', async () => {
+    await insertGarment('g1', await solid(200, 300, [180, 30, 40, 255]).jpeg().toBuffer())
+    let seen: Buffer | null = null
+    await processGarment('g1', { removeBg: fakeRemoveBg, describe: async (_g, cutout) => { seen = cutout; return { typeId: 'jeans', slot: 'bottom', fit: 'wide' } } })
+    expect(row('g1')).toMatchObject({ status: 'review', typeId: 'jeans', slot: 'bottom', fit: 'wide' })
+    expect(seen).not.toBeNull()
+  })
+
+  it('still moves to review when the AI fails', async () => {
+    await insertGarment('g1', await solid(200, 300, [180, 30, 40, 255]).jpeg().toBuffer())
+    await processGarment('g1', { removeBg: fakeRemoveBg, describe: () => Promise.reject(new Error('model download failed')) })
+    expect(row('g1')).toMatchObject({ status: 'review', typeId: null, error: null })
   })
 
   it('marks the garment as error when rembg fails', async () => {
@@ -116,5 +131,28 @@ describe('retrimCutouts', () => {
     expect(existsSync(join(env.dir, 'images', thumbPath))).toBe(false)
     await retrimCutouts()
     expect(row('g1').cutoutPath).toBe(g.cutoutPath) // already trimmed: left alone
+  })
+})
+
+describe('describeWardrobe', () => {
+  async function insertReady(id: string, over: Partial<typeof garments.$inferInsert> = {}) {
+    const cutoutPath = await writeImage(id, 'cutout.webp', await solid(20, 20, [10, 10, 10, 255]).webp().toBuffer())
+    useDb().insert(garments).values({ id, status: 'ready', originalPath: cutoutPath, cutoutPath, createdAt: Date.now(), ...over }).run()
+  }
+  const sure = async () => ({ category: { jeans: 1 }, pattern: { camo: 1 }, fit: { slim: 1 } })
+
+  it('refuses while the AI is off', async () => {
+    await expect(describeWardrobe(sure)).rejects.toMatchObject({ statusCode: 409 })
+  })
+
+  it('fills pattern and fit on garments missing them, and leaves the rest alone', async () => {
+    saveSettings({ ai: true })
+    await insertReady('trousers', { typeId: 'trousers', slot: 'bottom' })
+    await insertReady('done', { typeId: 'jeans', slot: 'bottom', pattern: 'solid', fit: 'wide' })
+    await insertReady('jacket', { typeId: 'jackets', slot: 'outerwear', pattern: 'solid' })
+    expect(await describeWardrobe(sure)).toEqual({ described: 1 })
+    expect(row('trousers')).toMatchObject({ typeId: 'trousers', pattern: 'camo', fit: 'slim' })
+    expect(row('done')).toMatchObject({ pattern: 'solid', fit: 'wide' })
+    expect(row('jacket')).toMatchObject({ pattern: 'solid', fit: null })
   })
 })

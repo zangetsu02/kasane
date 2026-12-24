@@ -31,6 +31,13 @@ export function seasonOfMonth(m = new Date().getMonth() + 1): Season {
   return 'mild'
 }
 
+// What the eye reads first on a garment: a pattern makes it the outfit's statement piece.
+export const PATTERNS = ['solid', 'graphic', 'camo', 'check', 'stripes'] as const
+export type Pattern = typeof PATTERNS[number]
+// How a bottom falls on the leg.
+export const FITS = ['wide', 'straight', 'slim'] as const
+export type Fit = typeof FITS[number]
+
 export const SECTIONS = ['clothing', 'shoes', 'accessories'] as const
 export type Section = typeof SECTIONS[number]
 export const sectionForSlot = (slot: Slot): Section => slot === 'feet' ? 'shoes' : slot === 'head' || slot === 'accessories' ? 'accessories' : 'clothing'
