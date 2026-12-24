@@ -3,7 +3,7 @@ import { bestImageUrl, extractProduct, guessTypeId, stripBrand, suggestedIndex, 
 
 const zara: PageData = {
   url: 'https://www.zara.com/it/it/camicia-a-quadri-effetto-sovrapposizione-p07200308.html',
-  title: 'CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE - Verde | ZARA Italia / Italy', ogTitle: null, ogImage: null,
+  title: 'CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE - Verde | ZARA Italia / Italy', ogTitle: null, ogImage: null, gallery: [],
   ldJson: [{ '@type': 'Product', name: 'CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', brand: 'ZARA', image: [
     'https://static.zara.net/a/07200308500-a1/07200308500-a1.jpg?w=560',
     'https://static.zara.net/a/07200308500-p/07200308500-p.jpg?w=560',
@@ -11,6 +11,12 @@ const zara: PageData = {
 }
 
 describe('extractProduct', () => {
+  it('adds the gallery photos that sit next to the product photo, leaving out other products', () => {
+    const dir = 'https://images.asos-media.com/products/jj-rebel-camicia-elegante-blu-chiaro/'
+    const asos = { ...zara, url: 'https://www.asos.com/it/prd/208985714', ldJson: [{ '@type': 'Product', name: 'Camicia', image: dir + '208985714-1-cashmereeblue' }],
+      gallery: [dir + '208985714-1-cashmereeblue?$n_640w$', dir + '208985714-2?$n_640w$', dir + '208985714-4', 'https://images.asos-media.com/products/jj-rebel-smart-shirt-in-white/207150537-1-white'] }
+    expect(extractProduct(asos)!.images).toEqual([dir + '208985714-1-cashmereeblue', dir + '208985714-2?$n_640w$', dir + '208985714-4'])
+  })
   it('reads a Zara product and dedupes photos', () => {
     expect(extractProduct(zara)).toEqual({ name: 'CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', brand: 'ZARA', images: [
       'https://static.zara.net/a/07200308500-a1/07200308500-a1.jpg?w=560', 'https://static.zara.net/a/07200308500-p/07200308500-p.jpg?w=560'] })

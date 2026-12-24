@@ -1,6 +1,7 @@
 // Product data from a shop page: schema.org JSON-LD first, Open Graph as a fallback.
 
-export type PageData = { url: string, title: string, ogTitle: string | null, ogImage: string | null, ldJson: unknown[] }
+// gallery: the <img> sources on the page, in order (ASOS lists only one photo in its JSON-LD).
+export type PageData = { url: string, title: string, ogTitle: string | null, ogImage: string | null, ldJson: unknown[], gallery: string[] }
 export type Product = { name: string, brand: string | null, images: string[] }
 
 const MAX_IMAGES = 8
@@ -39,6 +40,25 @@ function absolute(urls: string[], base: string): string[] {
   return out.slice(0, MAX_IMAGES)
 }
 
+const folder = (u: URL) => u.origin + u.pathname.slice(0, u.pathname.lastIndexOf('/') + 1)
+const photoKey = (u: URL) => u.origin + u.pathname
+
+/** Adds gallery photos stored in the same folder as a product photo: the same product's other shots, not other products. */
+function withGallery(images: string[], gallery: string[]): string[] {
+  const urls = images.map(i => new URL(i))
+  const folders = new Set(urls.map(folder))
+  const seen = new Set(urls.map(photoKey))
+  const out = [...images]
+  for (const g of gallery) {
+    let u: URL
+    try { u = new URL(g) } catch { continue }
+    if (!folders.has(folder(u)) || seen.has(photoKey(u))) continue
+    seen.add(photoKey(u))
+    out.push(u.href)
+  }
+  return out.slice(0, MAX_IMAGES)
+}
+
 export function extractProduct(page: PageData): Product | null {
   const product = [...nodes(page.ldJson)].find(isProduct)
   const brandField = product?.brand
@@ -47,7 +67,7 @@ export function extractProduct(page: PageData): Product | null {
   const images = absolute(product ? imageUrls(product.image) : [], page.url)
   if (!images.length && page.ogImage) images.push(...absolute([page.ogImage], page.url))
   if (!name || !images.length) return null
-  return { name, brand: brand?.trim() || null, images }
+  return { name, brand: brand?.trim() || null, images: withGallery(images, page.gallery ?? []) }
 }
 
 export function stripBrand(name: string, brand: string | null): string {
