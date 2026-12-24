@@ -34,7 +34,7 @@
 - Rules and outfitRule texts: split complementary ("Complementari divergenti: …"), triad ("Triade: …") with equal intensity else −1; vivid accent (c ≥ .15) on weight ≥ .8 with another accent −1; dark rest (dominant L < .35) + one vivid accent → +1 "Scuro con accento X"; pinned accessory more saturated than the rest +0.5; vivid red + vivid green −3 (never in top proposals); season preference ±0.5 (caldo: light/warm; freddo: dark/muted).
 - Tests one per rule, with hex fixtures.
 
-### Task 4: Weather
+### Task 4: Weather — DROPPED by the owner (2026-12-23); season stays a manual choice, preselected from the month
 - `server/utils/weather.ts`: `geocode(name)`, `dayWeather({ lat, lon }, date)` → `{ tMax, tMin, code, source: 'forecast' | 'month' }`, `seasonFor(temp)`, `monthSeason(date)`; fetch injectable; cache 1 h per place+date; timezone Europe/Rome.
 - Settings: `city: { name, lat, lon } | null`; PUT with `city: "Ancona"` geocodes (first Italian match, else first), 422 if none.
 - `GET /api/weather?date=YYYY-MM-DD` → `{ date, city, tMax, tMin, label, season, source }`.

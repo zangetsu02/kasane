@@ -1,4 +1,6 @@
-# Generatore di outfit: stile, meteo e colori — design
+# Generatore di outfit: stile e colori — design
+
+> **Modifica del 2026-12-23:** il proprietario ha tolto il meteo ("no no mettere il meteo"). Niente città, niente Open-Meteo, niente scelta del giorno: la stagione resta una scelta (Caldo, Mezza, Freddo), preselezionata dal mese corrente. Le parti sul meteo qui sotto non valgono più.
 
 Approvato il 2026-12-23 ("va bene così").
 
