@@ -18,6 +18,8 @@ export const garments = sqliteTable('garments', {
   formality: text('formality', { mode: 'json' }).$type<Formality[]>().notNull().default([]),
   seasons: text('seasons', { mode: 'json' }).$type<Season[]>().notNull().default([]),
   notes: text('notes'),
+  brand: text('brand'),
+  sourceUrl: text('source_url'),
   originalPath: text('original_path').notNull(),
   cutoutPath: text('cutout_path'),
   thumbPath: text('thumb_path'),

@@ -30,6 +30,11 @@ describe('db', () => {
     expect(rows.find(r => r.id === 'capospalla-blazer')?.slot).toBe('capospalla')
   })
 
+  it('stores brand and source url on a garment', () => {
+    db.insert(garments).values({ ...garment('g'), brand: 'ZARA', sourceUrl: 'https://www.zara.com/it/it/x-p1.html' }).run()
+    expect(db.select().from(garments).get()).toMatchObject({ brand: 'ZARA', sourceUrl: 'https://www.zara.com/it/it/x-p1.html' })
+  })
+
   it('round-trips json colours', () => {
     db.insert(garments).values(garment('g1')).run()
     expect(db.select().from(garments).where(eq(garments.id, 'g1')).get()?.colors).toEqual([{ hex: '#112233', weight: 1 }])
