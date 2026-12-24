@@ -1,56 +1,30 @@
 <script setup lang="ts">
 import type { GarmentDTO } from '~~/shared/types'
-import type { Slot } from '~~/shared/domain'
+import { placeOutfit, type FigureBox } from '~~/shared/outfit/figure'
 
-// The outfit as if worn by an invisible body: every garment in its place and at body scale, the top over
-// the waistband, the shoes over the hem. Needs cutouts trimmed to the garment (server/utils/image.ts);
+// The outfit as if worn by an invisible body (layout in shared/outfit/figure.ts), on a cool studio grey.
+// Needs cutouts trimmed to the garment (server/utils/image.ts);
 // an original photo (no cutout) is multiplied onto the ground so its light background fades into the panel.
 // selectable: each garment is a button (proposals); selectedId dims the others so the choice reads at a glance.
 const props = defineProps<{ garments: GarmentDTO[], compact?: boolean, selectable?: boolean, selectedId?: string | null }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
-type Box = { top: number, left: number, width: number, height: number, z: number, anchor: 'top' | 'bottom' }
-// Percent of the panel (3:4). The top's hem sits on 49%, the trousers start at 45%: 4% of overlap at the waist.
-const PLACES: Partial<Record<Slot, Box>> = {
-  head: { top: 0, left: 37, width: 26, height: 9, z: 50, anchor: 'bottom' },
-  top: { top: 7, left: 18, width: 64, height: 42, z: 30, anchor: 'bottom' },
-  dress: { top: 8, left: 22, width: 56, height: 76, z: 30, anchor: 'top' },
-  bottom: { top: 45, left: 30, width: 40, height: 44, z: 10, anchor: 'top' },
-  feet: { top: 85, left: 30, width: 40, height: 14, z: 40, anchor: 'bottom' }
-}
-// Layers on the body, outermost first: the coat in front on the left, the inner ones peeking out on the right
-// as on a body, so every garment shows (and stays tappable) like a styled flat lay.
-const TORSO: Slot[] = ['outerwear', 'layer', 'top']
-const STEP = 16 // percent of the panel between two layers: enough for each to show its own shape
-
-const placed = computed(() => {
-  const torso = TORSO.flatMap(s => props.garments.filter(g => g.slot === s))
-  const hasDress = props.garments.some(g => g.slot === 'dress')
-  const out: { g: GarmentDTO, box: Box }[] = []
-  torso.forEach((g, i) => {
-    const base = hasDress && g.slot === 'outerwear' ? { ...PLACES.top!, z: 35 } : PLACES.top!
-    const shift = (i - (torso.length - 1) / 2) * STEP
-    const narrower = (torso.length - 1) * 10
-    out.push({ g, box: { ...base, left: base.left + narrower / 2 + shift, width: base.width - narrower, top: base.top + i * 2, z: base.z + torso.length - i } })
-  })
-  for (const g of props.garments) {
-    const box = g.slot && !TORSO.includes(g.slot) ? PLACES[g.slot] : undefined
-    if (box) out.push({ g, box })
-  }
-  return out
-})
+const placed = computed(() => placeOutfit(props.garments))
+const shod = computed(() => props.garments.some(g => g.slot === 'feet'))
 const extras = computed(() => props.garments.filter(g => g.slot === 'accessories'))
 const dimmed = (g: GarmentDTO) => !!props.selectedId && props.selectedId !== g.id
 const label = (g: GarmentDTO) => [g.typeLabel, g.name].filter(Boolean).join(': ') || 'Capo'
-const style = (b: Box) => ({ top: `${b.top}%`, left: `${b.left}%`, width: `${b.width}%`, height: `${b.height}%`, zIndex: b.z })
+const style = (b: FigureBox) => ({ top: `${b.top}%`, left: `${b.left}%`, width: `${b.width}%`, height: `${b.height}%`, zIndex: b.z })
 </script>
 
 <template>
   <!-- A fixed panel: every outfit is the same size. -->
-  <div class="relative aspect-[3/4] overflow-hidden bg-ground">
+  <div class="relative aspect-[3/4] overflow-hidden bg-[linear-gradient(180deg,#e9eaec_0%,#d9dbde_100%)]">
+    <!-- The figure stands on the floor: a soft shadow under the shoes. -->
+    <div v-if="shod" class="absolute bottom-[2%] left-1/2 h-[5%] w-[46%] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(0_0_0/0.22),transparent)]" aria-hidden="true" />
     <div class="absolute" :class="compact ? 'inset-2' : 'inset-5'">
       <component
-        :is="selectable ? 'button' : 'div'" v-for="{ g, box } in placed" :key="g.id"
+        :is="selectable ? 'button' : 'div'" v-for="{ garment: g, box } in placed" :key="g.id"
         :type="selectable ? 'button' : undefined" :aria-pressed="selectable ? selectedId === g.id : undefined" :aria-label="selectable ? label(g) : undefined"
         class="absolute flex justify-center transition-opacity duration-200" :class="[box.anchor === 'top' ? 'items-start' : 'items-end', dimmed(g) && 'opacity-30', selectable && 'cursor-pointer', g.useOriginal && 'mix-blend-multiply']"
         :style="style(box)"

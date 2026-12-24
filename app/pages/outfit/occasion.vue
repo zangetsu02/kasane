@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Loader2, Plus, RefreshCw, X } from '@lucide/vue'
+import { ArrowLeft, Loader2, Maximize2, Plus, RefreshCw, X } from '@lucide/vue'
 import type { ProposalDTO } from '~~/shared/types'
 import { outfitRule } from '~~/shared/outfit/score'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
@@ -20,6 +20,9 @@ const occasion = () => ({ style: style.value[0]!, season: season.value[0]! })
 
 const { pinned, result, busy, selected, swapNote, swapping, error, savedKeys, more, keep, unpin, swap, save, selectedIn, toggleSelected } = useOutfitProposals(occasion)
 const pinning = ref<Slot | null>(null)
+const viewing = ref<ProposalDTO | null>(null)
+// "Solo neutri" would repeat on almost every card: only a rule worth reading is shown.
+const ruleOf = (p: ProposalDTO) => { const r = outfitRule(p.garments as unknown as OutfitGarment[]); return r === 'Solo neutri' ? '' : r }
 
 const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
@@ -96,20 +99,23 @@ const missingVerb = computed(() => (result.value?.missing.length ?? 0) > 1 || mi
         <article v-for="(p, i) in result.proposals" :key="p.key" class="w-[82%] shrink-0 snap-center md:w-auto" :aria-label="`Proposta ${i + 1} di ${result.proposals.length}`">
           <div class="relative">
             <OutfitStack :garments="p.garments" selectable :selected-id="selectedIn(p)?.id" @select="id => toggleSelected(p, id)" />
-            <span class="label pointer-events-none absolute right-3 top-3 text-mute">{{ i + 1 }} / {{ result.proposals.length }}</span>
-            <div v-if="swapping === p.key" class="absolute inset-0 grid place-items-center bg-paper/60" role="status" aria-label="Cambio il capo">
+            <span class="label pointer-events-none absolute right-3 top-3 z-[70] text-mute">{{ i + 1 }} / {{ result.proposals.length }}</span>
+            <button type="button" class="absolute bottom-1 right-1 z-[70] grid size-11 place-items-center text-mute hover:text-ink" :aria-label="`Vedi in grande la proposta ${i + 1}`" @click="viewing = p">
+              <Maximize2 class="size-4" aria-hidden="true" />
+            </button>
+            <div v-if="swapping === p.key" class="absolute inset-0 z-[80] grid place-items-center bg-paper/60" role="status" aria-label="Cambio il capo">
               <Loader2 class="size-5 animate-spin stroke-[1.25]" aria-hidden="true" />
             </div>
           </div>
-          <div class="flex min-h-11 items-center px-2">
-            <p class="label truncate">{{ selectedIn(p)?.name || selectedIn(p)?.typeLabel || outfitRule(p.garments as unknown as OutfitGarment[]) }}</p>
+          <div v-if="selectedIn(p) || ruleOf(p)" class="flex min-h-11 items-center px-2">
+            <p class="label truncate">{{ selectedIn(p)?.name || selectedIn(p)?.typeLabel || ruleOf(p) }}</p>
           </div>
           <div v-if="selected && selectedIn(p)" class="flex gap-6 px-2">
             <button type="button" class="link" :disabled="busy" @click="keep(selected.garment, p)">Tienilo</button>
             <button type="button" class="link" :disabled="busy" @click="swap(p, selected.garment)">Cambia solo questo</button>
             <button type="button" class="link ml-auto text-mute" @click="selected = null">Annulla</button>
           </div>
-          <div v-else class="flex items-center gap-6 px-2">
+          <div v-else class="flex items-center gap-6 px-2 pt-2">
             <button type="button" class="btn flex-1" :disabled="savedKeys.includes(p.key)" @click="save(p)">{{ savedKeys.includes(p.key) ? 'Salvato' : 'Salva' }}</button>
             <NuxtLink :to="changeLink(p)" class="link">Modifica</NuxtLink>
           </div>
@@ -120,6 +126,9 @@ const missingVerb = computed(() => (result.value?.missing.length ?? 0) > 1 || mi
         <RefreshCw class="size-3.5" :class="busy && 'animate-spin'" aria-hidden="true" />Altre proposte
       </button>
     </template>
+    <OutfitViewer v-if="viewing" :garments="viewing.garments" :title="ruleOf(viewing) || 'Proposta'" @close="viewing = null">
+      <button type="button" class="btn btn-primary" :disabled="savedKeys.includes(viewing.key)" @click="save(viewing)">{{ savedKeys.includes(viewing.key) ? 'Salvato' : 'Salva' }}</button>
+    </OutfitViewer>
     <SlotPicker v-if="pinning" :garment-slot="pinning" :selected="pinned.map(g => g.id)" @pick="keep" @close="pinning = null" />
   </section>
 </template>
