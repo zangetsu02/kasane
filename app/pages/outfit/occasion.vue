@@ -107,7 +107,8 @@ const missingVerb = computed(() => (result.value?.missing.length ?? 0) > 1 || mi
               <Loader2 class="size-5 animate-spin stroke-[1.25]" aria-hidden="true" />
             </div>
           </div>
-          <div v-if="selectedIn(p) || ruleOf(p)" class="flex min-h-11 items-center px-2">
+          <!-- Always there, empty or not: the buttons below line up across the cards. -->
+          <div class="flex min-h-11 items-center px-2">
             <p class="label truncate">{{ selectedIn(p)?.name || selectedIn(p)?.typeLabel || ruleOf(p) }}</p>
           </div>
           <div v-if="selected && selectedIn(p)" class="flex gap-6 px-2">
@@ -115,7 +116,7 @@ const missingVerb = computed(() => (result.value?.missing.length ?? 0) > 1 || mi
             <button type="button" class="link" :disabled="busy" @click="swap(p, selected.garment)">Cambia solo questo</button>
             <button type="button" class="link ml-auto text-mute" @click="selected = null">Annulla</button>
           </div>
-          <div v-else class="flex items-center gap-6 px-2 pt-2">
+          <div v-else class="flex items-center gap-6 px-2">
             <button type="button" class="btn flex-1" :disabled="savedKeys.includes(p.key)" @click="save(p)">{{ savedKeys.includes(p.key) ? 'Salvato' : 'Salva' }}</button>
             <NuxtLink :to="changeLink(p)" class="link">Modifica</NuxtLink>
           </div>
