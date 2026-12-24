@@ -13,8 +13,6 @@ const name = ref('')
 const error = ref('')
 const added = ref(false)
 
-const message = (e: unknown, fallback: string) => (e as { data?: { message?: string } })?.data?.message ?? fallback
-
 async function read() {
   if (!url.value.trim()) return
   state.value = 'reading'
@@ -26,7 +24,7 @@ async function read() {
     name.value = preview.value.name
     state.value = 'chosen'
   } catch (e) {
-    error.value = message(e, 'Non sono riuscito a leggere la pagina. Puoi caricare le foto a mano.')
+    error.value = apiError(e, 'Non sono riuscito a leggere la pagina. Puoi caricare le foto a mano.').message
     state.value = 'idle'
   }
 }
@@ -41,7 +39,7 @@ async function add() {
     added.value = true
     await refresh()
   } catch (e) {
-    error.value = message(e, 'Non sono riuscito ad aggiungere il capo')
+    error.value = apiError(e, 'Non sono riuscito ad aggiungere il capo').message
     state.value = 'chosen'
   }
 }

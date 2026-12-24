@@ -8,21 +8,11 @@ const route = useRoute()
 const ids = String(route.query.items ?? '').split(',').filter(Boolean)
 const { data: all } = await useFetch<GarmentDTO[]>('/api/garments', { default: () => [] })
 const initial = computed(() => all.value.filter(g => ids.includes(g.id)))
-const busy = ref(false)
-const error = ref('')
-
-async function save(body: { name: string | null, items: unknown[] }) {
-  busy.value = true
-  error.value = ''
-  try {
-    const o = await $fetch<{ id: string }>('/api/outfits', { method: 'POST', body: { ...body, origin: route.query.from === 'generated' ? 'generated' : 'manual', style: route.query.style || null, season: route.query.season || null } })
-    await navigateTo(`/outfit/${o.id}`)
-  } catch (e: any) {
-    error.value = e?.data?.message ?? 'Salvataggio non riuscito'
-  } finally {
-    busy.value = false
-  }
-}
+const { busy, error, run } = useSaveAction()
+const save = (body: { name: string | null, items: unknown[] }) => run(async () => {
+  const o = await $fetch<{ id: string }>('/api/outfits', { method: 'POST', body: { ...body, origin: route.query.from === 'generated' ? 'generated' : 'manual', style: route.query.style || null, season: route.query.season || null } })
+  await navigateTo(`/outfit/${o.id}`)
+})
 </script>
 
 <template>

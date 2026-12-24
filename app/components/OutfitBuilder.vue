@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { GarmentDTO } from '~~/server/utils/garments'
 import { BODY_ORDER, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
-import { clashes, validateOutfit } from '~~/shared/outfit/validate'
+import { addGarment, validateOutfit } from '~~/shared/outfit/validate'
 
 const props = defineProps<{ initial?: GarmentDTO[], name?: string | null, style?: Style | null, season?: Season | null, busy?: boolean }>()
 const emit = defineEmits<{ save: [body: { name: string | null, items: { slot: Slot, garmentId: string }[] }] }>()
@@ -18,11 +18,7 @@ const rows = computed(() => BODY_ORDER
 const check = computed(() => validateOutfit(picked.value.map(g => ({ slot: g.slot!, garmentId: g.id }))))
 const reason = computed(() => check.value.missing.length ? `Manca: ${check.value.missing.map(s => SLOT_LABELS[s]).join(', ')}` : '')
 
-function pick(g: GarmentDTO) {
-  picked.value = g.slot === 'accessori'
-    ? picked.value.some(x => x.id === g.id) ? picked.value : [...picked.value, g]
-    : [...picked.value.filter(x => x.slot !== g.slot && !clashes(x.slot!, g.slot!)), g]
-}
+const pick = (g: GarmentDTO) => (picked.value = addGarment(picked.value, g))
 const removeGarment = (id: string) => (picked.value = picked.value.filter(g => g.id !== id))
 const save = () => emit('save', { name: name.value.trim() || null, items: picked.value.map(g => ({ slot: g.slot!, garmentId: g.id })) })
 </script>

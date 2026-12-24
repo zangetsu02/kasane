@@ -111,8 +111,8 @@ export function suggestedIndex(images: string[]): number {
   return i === -1 ? 0 : i
 }
 
-// Shop wording → builtin type id; used only when that type exists.
-// Words in shop product names → catalogue id (shared/domain.ts). Labels are matched too; the longest match wins.
+// Words in shop product names → catalogue id (shared/domain.ts), used only when that category exists.
+// Category labels are matched too; the longest match wins.
 const SYNONYMS: Record<string, string> = {
   't shirt': 't-shirt-top', 'tshirt': 't-shirt-top', 'maglietta': 't-shirt-top', 'tee': 't-shirt-top', 'top': 't-shirt-top', 'canotta': 't-shirt-top', 'blusa': 't-shirt-top', 'body': 't-shirt-top',
   'camicia': 'camicie', 'camicetta': 'camicie', 'shirt': 'camicie',
@@ -142,14 +142,15 @@ const SYNONYMS: Record<string, string> = {
   'sciarpa': 'sciarpe-guanti', 'guanti': 'sciarpe-guanti', 'foulard': 'sciarpe-guanti', 'scaldacollo': 'sciarpe-guanti'
 }
 
-const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+// Lower case, no accents, words separated by single spaces: how names and synonyms are compared.
+const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 
 export function guessTypeId(name: string, types: { id: string, label: string }[]): string | null {
-  const text = ` ${normalize(name)} `
+  const text = ` ${plainText(name)} `
   const ids = new Set(types.map(t => t.id))
   const candidates: [string, string][] = [
-    ...types.map(t => [normalize(t.label), t.id] as [string, string]),
-    ...Object.entries(SYNONYMS).filter(([, id]) => ids.has(id)).map(([w, id]) => [normalize(w), id] as [string, string])
+    ...types.map(t => [plainText(t.label), t.id] as [string, string]),
+    ...Object.entries(SYNONYMS).filter(([, id]) => ids.has(id)).map(([w, id]) => [plainText(w), id] as [string, string])
   ]
   let best: [string, string] | null = null
   for (const c of candidates) {

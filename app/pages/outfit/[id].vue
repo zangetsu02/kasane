@@ -5,25 +5,12 @@ import type { OutfitDTO } from '~~/server/utils/outfits'
 const id = useRoute().params.id as string
 const { data: outfit, error: loadError, refresh } = await useFetch<OutfitDTO>(`/api/outfits/${id}`)
 useHead({ title: () => `${outfit.value?.name || 'Outfit'} · Armadio` })
-const busy = ref(false)
-const error = ref('')
-const saved = ref(false)
-
-async function save(body: { name: string | null, items: unknown[] }) {
-  busy.value = true
-  error.value = ''
-  try {
-    const o = outfit.value!
-    await $fetch(`/api/outfits/${id}`, { method: 'PATCH', body: { ...body, origin: o.origin, style: o.style, season: o.season } })
-    await refresh()
-    saved.value = true
-    setTimeout(() => (saved.value = false), 2000)
-  } catch (e: any) {
-    error.value = e?.data?.message ?? 'Salvataggio non riuscito'
-  } finally {
-    busy.value = false
-  }
-}
+const { busy, error, saved, run } = useSaveAction()
+const save = (body: { name: string | null, items: unknown[] }) => run(async () => {
+  const o = outfit.value!
+  await $fetch(`/api/outfits/${id}`, { method: 'PATCH', body: { ...body, origin: o.origin, style: o.style, season: o.season } })
+  await refresh()
+})
 async function remove() {
   if (!window.confirm('Eliminare questo outfit?')) return
   await $fetch(`/api/outfits/${id}`, { method: 'DELETE' })

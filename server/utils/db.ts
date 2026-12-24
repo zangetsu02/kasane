@@ -29,7 +29,7 @@ export function migrateDB(db: Database, folder?: string): void {
   migrate(db, { migrationsFolder })
 }
 
-export const dataDir = () => resolve(process.env.NUXT_DATA_DIR || useRuntimeConfig().dataDir)
+export const dataDir = () => resolve(useRuntimeConfig().dataDir)
 
 // On globalThis so a dev reload reuses the connection.
 const KEY = Symbol.for('armadio.db')

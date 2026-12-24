@@ -2,7 +2,7 @@
 import { ArrowLeft, Plus, RefreshCw, X } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import { outfitRule } from '~~/shared/outfit/score'
-import { clashes } from '~~/shared/outfit/validate'
+import { addGarment } from '~~/shared/outfit/validate'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
 import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 
@@ -70,9 +70,7 @@ async function save(p: Proposal) {
 const changeLink = (p: Proposal) =>
   ({ path: '/outfit/nuovo', query: { items: p.garments.map(g => g.id).join(','), from: 'generated', style: style.value[0], season: season.value[0] } })
 
-function pin(g: GarmentDTO) {
-  pinned.value = g.slot === 'accessori' ? [...pinned.value.filter(x => x.id !== g.id), g] : [...pinned.value.filter(x => x.slot !== g.slot && !clashes(x.slot!, g.slot!)), g]
-}
+const pin = (g: GarmentDTO) => (pinned.value = addGarment(pinned.value, g))
 
 // "Cambia solo questo": the rest of the outfit stays, the generator picks another garment for that place.
 async function swap(p: Proposal, g: GarmentDTO) {

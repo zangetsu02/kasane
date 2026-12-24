@@ -8,24 +8,11 @@ const id = route.params.id as string
 const { data: garment, error, refresh } = await useFetch<GarmentDTO>(`/api/garments/${id}`)
 useHead({ title: () => `${garment.value?.name || garment.value?.typeLabel || 'Capo'} · Armadio` })
 
-const busy = ref(false)
-const errors = ref<Record<string, string>>({})
-const saved = ref(false)
-
-async function save(patch: GarmentPatch) {
-  busy.value = true
-  errors.value = {}
-  try {
-    await $fetch(`/api/garments/${id}`, { method: 'PATCH', body: patch })
-    await refresh()
-    saved.value = true
-    setTimeout(() => (saved.value = false), 2000)
-  } catch (e: any) {
-    errors.value = e?.data?.data?.fields ?? {}
-  } finally {
-    busy.value = false
-  }
-}
+const { busy, fields: errors, saved, run } = useSaveAction()
+const save = (patch: GarmentPatch) => run(async () => {
+  await $fetch(`/api/garments/${id}`, { method: 'PATCH', body: patch })
+  await refresh()
+})
 
 async function remove() {
   if (!window.confirm('Eliminare questo capo? Verrà tolto anche dagli outfit salvati.')) return

@@ -18,7 +18,7 @@ const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
 
 // A fresh connection per read: browserless ends a session after its TIMEOUT, so a long-lived one dies mid-import.
 function connect(): Promise<Browser> {
-  return chromium.connectOverCDP(process.env.NUXT_BROWSER_WS || useRuntimeConfig().browserWs, { timeout: 10_000 })
+  return chromium.connectOverCDP(useRuntimeConfig().browserWs, { timeout: 10_000 })
 }
 
 const defaultDeps: BrowserDeps = { connect, isPublicHost: host => isPublicHost(host) }

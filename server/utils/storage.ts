@@ -4,13 +4,14 @@ import { dataDir } from './db'
 
 export const imagesDir = () => join(dataDir(), 'images')
 
-/** Resolves a path relative to the images dir, refusing anything that escapes it. */
-export function imagePath(rel: string): string {
-  const root = imagesDir()
+/** Resolves `rel` inside `root`, refusing anything that escapes it. */
+export function safeJoin(root: string, rel: string): string {
   const full = normalize(join(root, rel))
-  if (!full.startsWith(root + sep)) throw new Error('Invalid image path')
+  if (!full.startsWith(root + sep)) throw new Error(`Path outside ${root}: ${rel}`)
   return full
 }
+
+export const imagePath = (rel: string) => safeJoin(imagesDir(), rel)
 
 export async function writeImage(id: string, name: string, buf: Buffer): Promise<string> {
   await mkdir(join(imagesDir(), id), { recursive: true })

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { desc, eq, inArray } from 'drizzle-orm'
-import type { Slot } from '../../shared/domain'
+import { HEAT_OUTERWEAR_TYPE_IDS, type Slot } from '../../shared/domain'
 import { generateOutfits, proposalKey } from '../../shared/outfit/generate'
 import { validateOutfit } from '../../shared/outfit/validate'
-import { generateSchema, outfitSchema } from '../../shared/schemas'
+import { generateSchema, outfitSchema, type OutfitInput } from '../../shared/schemas'
 import { garments, outfitItems, outfits } from '../database/schema'
 import { useDb } from './db'
 import { toDTO, typeLabels, type GarmentDTO } from './garments'
@@ -36,11 +36,14 @@ function writeItems(outfitId: string, items: { slot: Slot, garmentId: string }[]
   db.insert(outfitItems).values(items.map(i => ({ ...i, outfitId }))).run()
 }
 
+// The outfit's own columns; its garments go to outfit_items.
+const outfitValues = (input: OutfitInput) => ({ name: input.name ?? null, style: input.style ?? null, season: input.season ?? null, origin: input.origin })
+
 export function createOutfit(body: unknown): OutfitDTO {
   const input = parseOutfit(body)
   const id = randomUUID()
   useDb().transaction(() => {
-    useDb().insert(outfits).values({ id, name: input.name ?? null, style: input.style ?? null, season: input.season ?? null, origin: input.origin, createdAt: Date.now() }).run()
+    useDb().insert(outfits).values({ id, ...outfitValues(input), createdAt: Date.now() }).run()
     writeItems(id, input.items)
   })
   return getOutfit(id)
@@ -50,7 +53,7 @@ export function updateOutfit(id: string, body: unknown): OutfitDTO {
   findOrThrow(id)
   const input = parseOutfit(body)
   useDb().transaction(() => {
-    useDb().update(outfits).set({ name: input.name ?? null, style: input.style ?? null, season: input.season ?? null, origin: input.origin }).where(eq(outfits.id, id)).run()
+    useDb().update(outfits).set(outfitValues(input)).where(eq(outfits.id, id)).run()
     writeItems(id, input.items)
   })
   return getOutfit(id)
@@ -87,16 +90,13 @@ export function deleteOutfit(id: string): void {
   useDb().delete(outfits).where(eq(outfits.id, id)).run()
 }
 
-// Categories that count as a blazer: allowed over an elegant outfit even in the heat.
-const BLAZER_TYPE_IDS = ['blazer', 'giacche']
-
 export function generate(body: unknown) {
   const parsed = generateSchema.safeParse(body)
   if (!parsed.success) throw new HttpError(422, 'Scegli stile e stagione')
   const { style, season, ...opts } = parsed.data
   const ready = useDb().select().from(garments).where(eq(garments.status, 'ready')).all()
   const wardrobe = ready.filter(g => g.slot && g.typeId).map(g => ({ ...g, slot: g.slot!, typeId: g.typeId! }))
-  const r = generateOutfits(wardrobe, { style, season }, { ...opts, blazerTypeIds: BLAZER_TYPE_IDS })
+  const r = generateOutfits(wardrobe, { style, season }, { ...opts, blazerTypeIds: HEAT_OUTERWEAR_TYPE_IDS })
   const byId = new Map(ready.map(g => [g.id, g]))
   const labels = typeLabels()
   return {

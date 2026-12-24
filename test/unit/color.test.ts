@@ -7,6 +7,7 @@ describe('isNeutral', () => {
     ['#000000', true],
     ['#d2b48c', true], // beige
     ['#5c4033', true], // brown
+    ['#f3e5c0', true], // cream: light, low-chroma yellow, inside the beige range
     ['#d62828', false],
     ['#228b22', false]
   ])('%s → %s', (hex, expected) => expect(isNeutral(hex)).toBe(expected))

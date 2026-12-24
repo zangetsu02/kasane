@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { colorFamily, type ColorFamily } from '../../shared/color'
-import { defaultStyles, sectionForSlot, type Style, type GarmentStatus, type Season, type Slot } from '../../shared/domain'
+import { defaultStyles, SECTIONS, sectionForSlot, type Style, type GarmentStatus, type Season, type Slot } from '../../shared/domain'
 import { garmentPatchSchema, garmentTypeSchema } from '../../shared/schemas'
 import { garments, garmentTypes } from '../database/schema'
 import { useDb } from './db'
@@ -109,7 +109,7 @@ export function retryGarment(id: string, deps?: QueueDeps): Promise<void> {
 }
 
 // Shop order: section, then catalogue position (custom categories sit at 1000, by name).
-const SECTION_ORDER = sql`CASE ${garmentTypes.section} WHEN 'abbigliamento' THEN 0 WHEN 'scarpe' THEN 1 ELSE 2 END`
+const SECTION_ORDER = sql`CASE ${garmentTypes.section} ${sql.join(SECTIONS.map((s, i) => sql`WHEN ${s} THEN ${i}`), sql` `)} ELSE ${SECTIONS.length} END`
 export const listTypes = () => useDb().select().from(garmentTypes).orderBy(SECTION_ORDER, asc(garmentTypes.position), asc(garmentTypes.label)).all()
 
 export function createType(body: unknown) {

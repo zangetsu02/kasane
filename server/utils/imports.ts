@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { join, normalize, sep } from 'node:path'
+import { join } from 'node:path'
 import { z } from 'zod'
 import { defaultStyles } from '../../shared/domain'
 import { garments, garmentTypes } from '../database/schema'
@@ -11,7 +11,7 @@ import { extensionOf } from './image-formats'
 import { enqueue } from './queue'
 import { assertPublicUrl, type Lookup } from './safe-url'
 import { guessTypeId, stripBrand, suggestedIndex } from './shop'
-import { imagePath, imagesDir } from './storage'
+import { imagePath, imagesDir, safeJoin } from './storage'
 
 // A preview holds the shop's photos on disk until the owner picks one: "Aggiungi" never
 // sends a URL back, so the server only ever imports files it downloaded itself.
@@ -23,13 +23,7 @@ const PREVIEW_TTL_MS = 30 * 60_000
 
 export const importsDir = () => join(dataDir(), 'imports')
 
-/** Resolves a path inside the imports dir, refusing anything that escapes it. */
-export function importPath(rel: string): string {
-  const root = importsDir()
-  const full = normalize(join(root, rel))
-  if (!full.startsWith(root + sep)) throw new Error('Invalid import path')
-  return full
-}
+export const importPath = (rel: string) => safeJoin(importsDir(), rel)
 
 async function readMeta(previewId: string): Promise<Meta | null> {
   try {

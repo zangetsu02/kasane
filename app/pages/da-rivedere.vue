@@ -15,25 +15,16 @@ onMounted(refreshCounts)
 const current = computed(() => queue.value.find(g => g.status !== 'processing') ?? null)
 const processing = computed(() => queue.value.filter(g => g.status === 'processing').length)
 const showOriginal = ref(false)
-const busy = ref(false)
-const errors = ref<Record<string, string>>({})
+const { busy, error, fields: errors, run } = useSaveAction('Operazione non riuscita')
 
 // Consecutive uploads tend to be similar garments: reuse the last confirmed choices.
 const defaults = useLocalStorageDefaults()
 
-async function act(fn: () => Promise<unknown>) {
-  busy.value = true
-  errors.value = {}
-  try {
-    await fn()
-    showOriginal.value = false
-    await Promise.all([refreshQueue(), refreshCounts()])
-  } catch (e: any) {
-    errors.value = e?.data?.data?.fields ?? { _: e?.data?.message ?? 'Operazione non riuscita' }
-  } finally {
-    busy.value = false
-  }
-}
+const act = (fn: () => Promise<unknown>) => run(async () => {
+  await fn()
+  showOriginal.value = false
+  await Promise.all([refreshQueue(), refreshCounts()])
+})
 
 const confirm = (patch: GarmentPatch) => act(async () => {
   await $fetch(`/api/garments/${current.value!.id}`, { method: 'PATCH', body: { ...patch, useOriginal: showOriginal.value, confirm: true } })
@@ -76,7 +67,7 @@ const discard = () => act(() => $fetch(`/api/garments/${current.value!.id}`, { m
             <button type="button" class="btn btn-danger" :disabled="busy" @click="discard">Scarta</button>
           </template>
         </GarmentForm>
-        <p v-if="errors._" class="pt-3 text-alert">{{ errors._ }}</p>
+        <p v-if="error && !Object.keys(errors).length" class="pt-3 text-alert">{{ error }}</p>
       </div>
     </div>
 

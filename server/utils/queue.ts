@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { garments } from '../database/schema'
 import { useDb } from './db'
-import { extractColors, hasUsableAlpha, normalize, thumbnail } from './image'
+import { extractColors, hasUsableAlpha, thumbnail, toWebp } from './image'
 import { readImage, removeImage, writeImage } from './storage'
 
 export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer> }
@@ -9,7 +9,7 @@ export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer> }
 const REMBG_TIMEOUT_MS = 60_000
 
 export async function removeBgHttp(buf: Buffer): Promise<Buffer> {
-  const base = process.env.NUXT_REMBG_URL || useRuntimeConfig().rembgUrl
+  const base = useRuntimeConfig().rembgUrl
   const body = new FormData()
   body.append('file', new Blob([new Uint8Array(buf)]), 'upload')
   const res = await fetch(`${base}/remove`, { method: 'POST', body, signal: AbortSignal.timeout(REMBG_TIMEOUT_MS) })
@@ -32,12 +32,12 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
     let source: Buffer
     try {
       // rembg gets the upright ≤1600px version: a 12 MP original would blow its memory limit.
-      source = (await hasUsableAlpha(original)) ? original : await removeBgOrFail(deps, await normalize(original))
+      source = (await hasUsableAlpha(original)) ? original : await removeBgOrFail(deps, await toWebp(original))
     } catch (e) {
       if (e instanceof CutoutFailed) throw e
       throw new UnsupportedFormat()
     }
-    const cutout = await normalize(source)
+    const cutout = await toWebp(source)
     // Versioned names: images are served as immutable, so a re-cut must get a new URL.
     const v = Date.now().toString(36)
     const cutoutPath = await writeImage(id, `cutout-${v}.webp`, cutout)

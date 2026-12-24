@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clashes, validateOutfit } from '../../shared/outfit/validate'
+import { addGarment, clashes, validateOutfit } from '../../shared/outfit/validate'
 
 const base = [{ slot: 'sopra_base', garmentId: 't' }, { slot: 'sotto', garmentId: 'p' }, { slot: 'piedi', garmentId: 's' }] as const
 
@@ -31,5 +31,25 @@ describe('validateOutfit', () => {
     expect(clashes('sopra_base', 'intero')).toBe(true)
     expect(clashes('intero', 'piedi')).toBe(false)
     expect(clashes('sopra_base', 'sotto')).toBe(false)
+  })
+})
+
+describe('addGarment', () => {
+  const top = { id: 't', slot: 'sopra_base' as const }
+  const bottom = { id: 'p', slot: 'sotto' as const }
+  const dress = { id: 'd', slot: 'intero' as const }
+  const bag = { id: 'b', slot: 'accessori' as const }
+  const belt = { id: 'c', slot: 'accessori' as const }
+
+  it('replaces the garment in the same slot', () => {
+    expect(addGarment([top, bottom], { id: 't2', slot: 'sopra_base' }).map(g => g.id)).toEqual(['p', 't2'])
+  })
+  it('lets a dress replace top and bottom, and a top replace the dress', () => {
+    expect(addGarment([top, bottom, bag], dress).map(g => g.id)).toEqual(['b', 'd'])
+    expect(addGarment([dress, bag], top).map(g => g.id)).toEqual(['b', 't'])
+  })
+  it('adds accessories up, never twice', () => {
+    expect(addGarment(addGarment([top], bag), belt).map(g => g.id)).toEqual(['t', 'b', 'c'])
+    expect(addGarment([top, bag], bag).map(g => g.id)).toEqual(['t', 'b'])
   })
 })

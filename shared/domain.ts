@@ -88,6 +88,9 @@ export const OLD_TYPE_MAP: Record<string, string> = {
   'accessori-sciarpa': 'sciarpe-guanti', 'accessori-occhiali': 'occhiali'
 }
 
+/** Outerwear categories still offered in the heat, over an elegant or minimal outfit: a blazer or a light jacket. */
+export const HEAT_OUTERWEAR_TYPE_IDS = ['blazer', 'giacche']
+
 // Starting styles per catalogue category; the owner corrects the exceptions.
 const CATEGORY_STYLES: Record<string, Style[]> = {
   't-shirt-top': ['streetwear', 'casual'], 'felpe': ['streetwear', 'casual'], 'sneakers': ['streetwear', 'casual'], 'cappelli': ['streetwear', 'casual'],

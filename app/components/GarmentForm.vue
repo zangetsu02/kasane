@@ -37,8 +37,8 @@ async function addType() {
     const t = await create(newType.slot, newType.label)
     form.typeId = t.id
     Object.assign(newType, { open: false, label: '', error: '' })
-  } catch (e: any) {
-    newType.error = e?.data?.message ?? 'Non riuscito'
+  } catch (e) {
+    newType.error = apiError(e, 'Non riuscito').message
   }
 }
 

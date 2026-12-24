@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import { differenceCiede2000 } from 'culori'
-import { extractColors, hasUsableAlpha, normalize, thumbnail } from '../../server/utils/image'
+import { extractColors, hasUsableAlpha, thumbnail, toWebp } from '../../server/utils/image'
 
 const solid = (w: number, h: number, rgba: [number, number, number, number]) =>
   sharp({ create: { width: w, height: h, channels: 4, background: { r: rgba[0], g: rgba[1], b: rgba[2], alpha: rgba[3] / 255 } } })
@@ -22,15 +22,15 @@ describe('hasUsableAlpha', () => {
   })
 })
 
-describe('normalize', () => {
+describe('toWebp', () => {
   it('applies exif rotation and caps the long side at 1600', async () => {
     const jpeg = await solid(3000, 2000, [90, 90, 90, 255]).jpeg().withMetadata({ orientation: 6 }).toBuffer()
-    const meta = await sharp(await normalize(jpeg)).metadata()
+    const meta = await sharp(await toWebp(jpeg)).metadata()
     expect(meta.format).toBe('webp')
     expect([meta.width, meta.height]).toEqual([1067, 1600])
   })
   it('keeps transparency', async () => {
-    const meta = await sharp(await normalize(await transparentBorderPng())).metadata()
+    const meta = await sharp(await toWebp(await transparentBorderPng())).metadata()
     expect(meta.hasAlpha).toBe(true)
   })
 })

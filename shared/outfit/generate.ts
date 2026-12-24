@@ -1,4 +1,5 @@
 import { SLOTS, nearStyle, stylesMeet, type Style, type GarmentColor, type Season, type Slot } from '../domain'
+import { mulberry32 } from '../random'
 import { scoreOutfit } from './score'
 
 export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], styles: Style[], seasons: Season[], typeId: string }
@@ -26,15 +27,6 @@ function slotRules({ style, season }: Occasion): Record<Slot, Rule> {
 }
 
 export const proposalKey = (ids: string[]) => [...ids].sort().join(',')
-
-function mulberry32(seed: number) {
-  return () => {
-    seed = (seed + 0x6D2B79F5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOptions): { proposals: Proposal[], missing: Slot[] } {
   const avoid = new Set(opts.avoid ?? [])
