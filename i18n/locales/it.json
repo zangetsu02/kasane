@@ -335,7 +335,9 @@
       "never": "Mai {a} con {b}",
       "always": "{a} con {b}: sempre bene"
     },
-    "removePair": "Togli “{pair}”"
+    "removePair": "Togli “{pair}”",
+    "noPairs": "Nessuna coppia ancora: aggiungine una qui sotto.",
+    "pairColours": "{a} con {b}"
   },
   "upload": {
     "intro": "Scegli una o più foto: lo sfondo viene tolto in automatico e poi le confermi qui sotto. Per un capo comprato online basta incollare il link.",

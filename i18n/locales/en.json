@@ -335,7 +335,9 @@
       "never": "Never {a} with {b}",
       "always": "{a} with {b}: always works"
     },
-    "removePair": "Remove “{pair}”"
+    "removePair": "Remove “{pair}”",
+    "noPairs": "No pairs yet: add one below.",
+    "pairColours": "{a} with {b}"
   },
   "upload": {
     "intro": "Choose one or more photos: the background is removed automatically, then you confirm them below. For something bought online, just paste the link.",
