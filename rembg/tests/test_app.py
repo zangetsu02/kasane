@@ -1,11 +1,12 @@
 import io
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import app
 
-FIXTURE = 'tests/fixtures/shirt_on_bed.jpg'
+FIXTURE = str(Path(__file__).parent / 'fixtures' / 'shirt_on_bed.jpg')
 
 
 def test_remove_returns_rgba_cutout_same_size():
