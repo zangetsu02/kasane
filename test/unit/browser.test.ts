@@ -23,9 +23,9 @@ function fakeBrowser(o: { data?: PageData, responses?: Fetched[], goto?: () => P
       waitForSelector: async () => null,
       waitForTimeout: async () => {},
       // No argument: read the page. A url argument: fetch one photo from inside the page.
-      evaluate: async (_fn: unknown, arg?: string) => {
+      evaluate: async (_fn: unknown, arg?: { u: string, maxBytes: number }) => {
         if (arg === undefined) return o.data ?? page
-        fetched.push(arg)
+        fetched.push(arg.u)
         return responses.shift() ?? img()
       }
     }),

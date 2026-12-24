@@ -75,6 +75,10 @@ describe('outfits', () => {
 })
 
 describe('generate', () => {
+  it('asks for style and season when they are missing', () => {
+    expect(httpError(() => generate({ style: 'casual' }))).toMatchObject({ statusCode: 422, message: 'Scegli stile e stagione' })
+  })
+
   it('reports missing required slots on an empty wardrobe', () => {
     expect(generate({ style: 'casual', season: 'mezza' })).toMatchObject({ proposals: [], missing: ['sopra_base', 'sotto', 'piedi'] })
   })

@@ -92,7 +92,7 @@ const BLAZER_TYPE_IDS = ['blazer', 'giacche']
 
 export function generate(body: unknown) {
   const parsed = generateSchema.safeParse(body)
-  if (!parsed.success) throw new HttpError(422, 'Scegli formalità e stagione')
+  if (!parsed.success) throw new HttpError(422, 'Scegli stile e stagione')
   const { style, season, ...opts } = parsed.data
   const ready = useDb().select().from(garments).where(eq(garments.status, 'ready')).all()
   const wardrobe = ready.filter(g => g.slot && g.typeId).map(g => ({ ...g, slot: g.slot!, typeId: g.typeId! }))

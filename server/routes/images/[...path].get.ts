@@ -1,6 +1,5 @@
+import { typeOfFile } from '../../utils/image-formats'
 import { imagePath } from '../../utils/storage'
-
-const TYPES: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' }
 
 export default defineEventHandler(async (event) => {
   let full: string
@@ -14,7 +13,7 @@ export default defineEventHandler(async (event) => {
   return serveStatic(event, {
     getContents: () => import('node:fs/promises').then(fs => fs.readFile(full)),
     getMeta: () => import('node:fs/promises').then(fs => fs.stat(full)).then(s => ({
-      size: s.size, mtime: s.mtime, type: TYPES[full.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream'
+      size: s.size, mtime: s.mtime, type: typeOfFile(full)
     })).catch(() => undefined)
   })
 })

@@ -1,5 +1,6 @@
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core'
 import { HttpError } from './http'
+import { isReadable, MAX_IMAGE_BYTES } from './image-formats'
 import { isPublicHost } from './safe-url'
 import { bestImageUrl, extractProduct, type PageData, type Product } from './shop'
 
@@ -13,9 +14,6 @@ export type BrowserDeps = { connect: () => Promise<Browser>, isPublicHost: (host
 const READ_FAILED = 'Non sono riuscito a leggere la pagina. Puoi caricare le foto a mano.'
 const UNAVAILABLE = 'Import da link non disponibile in questo momento'
 const TOTAL_TIMEOUT_MS = 45_000
-const MAX_PHOTO_BYTES = 25 * 1024 * 1024
-// What sharp decodes. Chrome is otherwise sent JPEG XL by some CDNs (ASOS).
-const READABLE = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
 // A fresh connection per read: browserless ends a session after its TIMEOUT, so a long-lived one dies mid-import.
@@ -99,12 +97,13 @@ function readPageData(): PageData {
 
 // Runs inside the page: a fetch from the shop's own tab carries its cookies and passes CDN bot checks
 // that a server-side request does not (ASOS times out), and the Accept header avoids JPEG XL.
-async function fetchPhoto(u: string): Promise<{ type: string, base64: string } | null> {
+// It cannot import, so the size limit comes in as an argument.
+async function fetchPhoto({ u, maxBytes }: { u: string, maxBytes: number }): Promise<{ type: string, base64: string } | null> {
   try {
     const res = await fetch(u, { headers: { accept: 'image/webp,image/jpeg,image/png' } })
     if (!res.ok) return null
     const blob = await res.blob()
-    if (blob.size > 25 * 1024 * 1024) return null
+    if (blob.size > maxBytes) return null
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const r = new FileReader()
       r.onload = () => resolve(String(r.result))
@@ -120,11 +119,12 @@ async function fetchPhoto(u: string): Promise<{ type: string, base64: string } |
 async function download(page: Page, u: string, deps: BrowserDeps): Promise<Photo | null> {
   try {
     if (!(await deps.isPublicHost(new URL(u).hostname))) return null
-    const got = await page.evaluate(fetchPhoto, u)
+    const got = await page.evaluate(fetchPhoto, { u, maxBytes: MAX_IMAGE_BYTES })
     const type = got?.type.split(';')[0]!.trim() ?? ''
-    if (!got || !READABLE.includes(type)) return null
+    // Only what sharp decodes: some CDNs (ASOS) otherwise send Chrome JPEG XL.
+    if (!got || !isReadable(type)) return null
     const data = Buffer.from(got.base64, 'base64')
-    return data.length > MAX_PHOTO_BYTES ? null : { data, type }
+    return data.length > MAX_IMAGE_BYTES ? null : { data, type }
   } catch {
     return null
   }

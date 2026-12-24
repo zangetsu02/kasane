@@ -7,6 +7,7 @@ import { garments, garmentTypes } from '../database/schema'
 import { readProductPage, type ReadResult } from './browser'
 import { dataDir, useDb } from './db'
 import { HttpError } from './http'
+import { extensionOf } from './image-formats'
 import { enqueue } from './queue'
 import { assertPublicUrl, type Lookup } from './safe-url'
 import { guessTypeId, stripBrand, suggestedIndex } from './shop'
@@ -19,7 +20,6 @@ export type Preview = { previewId: string, name: string, brand: string | null, i
 type Meta = { url: string, name: string, brand: string | null, files: string[], createdAt: number }
 
 const PREVIEW_TTL_MS = 30 * 60_000
-const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' }
 
 export const importsDir = () => join(dataDir(), 'imports')
 
@@ -61,7 +61,7 @@ export async function createPreview(rawUrl: string, read: (u: URL) => Promise<Re
   const kept: string[] = [] // shop URLs of the photos that downloaded, aligned with files
   for (const [i, photo] of photos.entries()) {
     if (!photo) continue
-    const file = `${files.length}.${EXT[photo.type] ?? 'jpg'}`
+    const file = `${files.length}.${extensionOf(photo.type) ?? 'jpg'}`
     await writeFile(importPath(`${previewId}/${file}`), photo.data)
     files.push(file)
     kept.push(product.images[i]!)
