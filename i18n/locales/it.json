@@ -250,6 +250,7 @@
     "accessories": "un accessorio"
   },
   "purchases": {
+    "title": "Acquisti",
     "intro": "Cosa comprare per completare gli outfit, provato con i capi che hai e con le stesse regole dei colori di “Cosa mi metto”.",
     "loading": "Cerco cosa ti manca",
     "failed": "Non sono riuscito a calcolare i consigli.",

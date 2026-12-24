@@ -23,7 +23,7 @@
     "wardrobe": "Wardrobe",
     "occasion": "What to wear",
     "outfits": "Outfits",
-    "purchases": "Shopping",
+    "purchases": "Shop",
     "upload": "Upload",
     "toReview": "{n} to review"
   },
@@ -250,6 +250,7 @@
     "accessories": "an accessory"
   },
   "purchases": {
+    "title": "Shopping",
     "intro": "What to buy to complete your outfits, tried with the garments you own and with the same colour rules as “What to wear”.",
     "loading": "Looking for what you are missing",
     "failed": "Could not work out the suggestions.",

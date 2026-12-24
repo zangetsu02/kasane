@@ -37,7 +37,7 @@ A private, self-hosted wardrobe: photos are cut out automatically on the owner's
 - Each garment: type (fixes the slot), 1–3 colours with weights, one or more formality (Casual, Smart, Elegante) and season (Caldo, Mezza stagione, Freddo), optional name and notes.
 - Garment states: in elaborazione → da rivedere → nell'armadio; errors can be retried or discarded.
 - Outfits: saved manual or generated; an outfit whose garment was deleted shows as "incompleto".
-- UI copy is Italian only. Mobile-first, usable at 375 px, also comfortable on desktop.
+- UI copy in Italian (default) and English, chosen in Settings; URLs stay Italian. Mobile-first, usable at 375 px, also comfortable on desktop.
 - Nuxt 4 SPA + Tailwind 4; images are transparent cut-outs (WebP) shown on a neutral ground.
 - Product name: Kasane (重ね, "layers"): the Heian art of matching the colours of robes worn one over another, which is what the app does with layers and colour combinations. "Armadio" stays as the name of the wardrobe section.
 

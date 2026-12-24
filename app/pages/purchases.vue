@@ -5,7 +5,7 @@ import type { PurchaseDTO, PurchasesResult } from '~~/shared/types'
 definePageMeta({ path: '/acquisti' })
 const { t, locale } = useI18n()
 const { category, palette } = useLabels()
-useHead({ title: () => t('nav.purchases') })
+useHead({ title: () => t('purchases.title') })
 
 // Lazy: the page draws at once and shows its shape while the server tries the purchases.
 const { data, status, refresh } = useFetch<PurchasesResult>('/api/purchases', { lazy: true })
@@ -23,7 +23,7 @@ const what = (p: PurchaseDTO) => t('purchases.what', { type: category(p.typeId, 
 <template>
   <section class="space-y-10">
     <header class="space-y-4">
-      <h1 class="title">{{ $t('nav.purchases') }}</h1>
+      <h1 class="title">{{ $t('purchases.title') }}</h1>
       <p class="max-w-[60ch] text-mute">{{ $t('purchases.intro') }}</p>
     </header>
 
