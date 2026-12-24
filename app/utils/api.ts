@@ -1,4 +1,5 @@
-import { isErrorCode } from '~~/shared/errors'
+// Relative import: the unit tests load this file outside Nuxt.
+import { isErrorCode } from '../../shared/errors'
 
 /** The body h3 sends for a failed request: our error code as the message, and its extra data. */
 type ErrorBody = { message?: string, data?: { fields?: Record<string, string>, params?: Record<string, unknown> } }
