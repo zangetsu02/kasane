@@ -1,9 +1,9 @@
-import { SLOTS, nearStyle, stylesMeet, type Style, type GarmentColor, type Season, type Slot } from '../domain'
+import { SLOTS, nearStyle, stylesMeet, type Fit, type Pattern, type Style, type GarmentColor, type Season, type Slot } from '../domain'
 import { mulberry32 } from '../random'
 import { matchPalette } from './palettes'
 import { scoreOutfit } from './score'
 
-export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], styles: Style[], seasons: Season[], typeId: string }
+export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], styles: Style[], seasons: Season[], typeId: string, pattern?: Pattern | null, fit?: Fit | null }
 export type Occasion = { style: Style, season: Season }
 // "Cambia solo questo": keep = the rest of the outfit (fixed, but still style-checked, unlike the owner's pins),
 // avoid = the garment being replaced (wins over a pin), swapSlot = the only place a new garment may go.

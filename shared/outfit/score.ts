@@ -2,7 +2,7 @@ import { colorFamily, FAMILY_LABELS, isNeutral, toOklch } from '../color'
 import type { Season } from '../domain'
 import type { OutfitGarment } from './generate'
 import { matchPalette } from './palettes'
-import { SLOT_WEIGHT } from './visibility'
+import { SLOT_WEIGHT, visibleWeight } from './visibility'
 
 // The generator scores thousands of combinations built from the same few hex values.
 const cache = new Map<string, { neutral: boolean, l: number, c: number, h: number }>()
@@ -27,6 +27,11 @@ const isGreen = (h: number) => h >= 125 && h <= 165
 
 // Bigger palettes are harder to hit, so they say more; the owner's own count most.
 const PALETTE_BONUS: Record<number | 'own', number> = { 2: 0.75, 3: 1.25, 4: 1.75, own: 2 }
+
+// The owner's liked outfits carry one patterned piece (camo, check, a graphic) and keep the rest plain.
+const STATEMENT_VISIBLE = 0.5 // a tee under a sweatshirt (0.36) is a hem, not a statement
+const TWO_STATEMENTS = 1.5
+const WIDE_BOTTOM = 0.25 // wide or baggy trousers in ten of the owner's eleven liked outfits
 
 export type ScoreContext = { season?: Season, pinned?: Set<string> }
 type Cluster = { h: number, hex: string, weight: number, garments: Set<string>, lightness: number[], chroma: number[], big: Set<string> }
@@ -156,5 +161,9 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   const area = garments.reduce((s, g) => s + SLOT_WEIGHT[g.slot], 0)
   const lightness = garments.reduce((s, g, i) => s + dominant[i]! * SLOT_WEIGHT[g.slot], 0) / (area || 1)
   if ((ctx.season === 'hot' && lightness >= 0.65) || (ctx.season === 'cold' && lightness <= 0.45)) score += 0.5
+
+  const statements = garments.filter(g => g.pattern && g.pattern !== 'solid' && visibleWeight(g, garments) >= STATEMENT_VISIBLE)
+  if (statements.length >= 2) score -= TWO_STATEMENTS
+  if (garments.some(g => g.slot === 'bottom' && g.fit === 'wide')) score += WIDE_BOTTOM
   return score
 }

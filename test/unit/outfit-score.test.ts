@@ -112,3 +112,19 @@ describe('colour rules from the guide', () => {
     expect(rule([g('top', RED), g('bottom', '#556b2f'), g('feet', '#f3ead3')])).toBe('Neutri e un accento rosso')
   })
 })
+
+describe('statement pieces and fit', () => {
+  const look = (over: Partial<Record<'top' | 'layer' | 'bottom', Partial<OutfitGarment>>>) => scoreOutfit([
+    { ...g('layer', BLACK), ...over.layer }, { ...g('top', WHITE), ...over.top }, { ...g('bottom', GREY), ...over.bottom }, g('feet', BLACK)
+  ])
+  it('marks down two patterned pieces that both show', () => {
+    expect(look({ layer: { pattern: 'camo' }, bottom: { pattern: 'check' } })).toBeLessThan(look({ layer: { pattern: 'camo' } }))
+  })
+  it('lets a graphic tee hide under a sweatshirt without counting as a second statement', () => {
+    expect(look({ layer: { pattern: 'camo' }, top: { pattern: 'graphic' } })).toBe(look({ layer: { pattern: 'camo' } }))
+  })
+  it('prefers wide trousers, the way the owner wears them', () => {
+    expect(look({ bottom: { fit: 'wide' } })).toBeGreaterThan(look({ bottom: { fit: 'slim' } }))
+    expect(look({ bottom: { fit: 'slim' } })).toBe(look({}))
+  })
+})
