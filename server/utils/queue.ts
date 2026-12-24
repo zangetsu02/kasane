@@ -31,7 +31,8 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
     const original = await readImage(g.originalPath)
     let source: Buffer
     try {
-      source = (await hasUsableAlpha(original)) ? original : await removeBgOrFail(deps, original)
+      // rembg gets the upright ≤1600px version: a 12 MP original would blow its memory limit.
+      source = (await hasUsableAlpha(original)) ? original : await removeBgOrFail(deps, await normalize(original))
     } catch (e) {
       if (e instanceof CutoutFailed) throw e
       throw new UnsupportedFormat()

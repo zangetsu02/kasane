@@ -101,6 +101,12 @@ describe('deleteGarment / retryGarment / counts', () => {
     await job
   })
 
+  it('refuses to re-cut a garment that is already in the wardrobe', async () => {
+    await seed('g1', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
+    expect(httpError(() => retryGarment('g1', noQueue)).statusCode).toBe(409)
+    expect(row('g1').status).toBe('ready')
+  })
+
   it('counts processing, review and error', async () => {
     await seed('a', { status: 'processing' })
     await seed('b')

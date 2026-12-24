@@ -1,5 +1,6 @@
 import io
 import os
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, UploadFile
@@ -9,6 +10,8 @@ from rembg import new_session, remove
 
 MODEL = os.environ.get('REMBG_MODEL', 'isnet-general-use')
 state = {}
+# FastAPI runs sync endpoints in a thread pool: without the lock a timed-out request and the next one would infer at once.
+inference = threading.Lock()
 
 
 @asynccontextmanager
@@ -33,7 +36,8 @@ def remove_background(file: UploadFile):
         img.load()
     except (UnidentifiedImageError, OSError):
         raise HTTPException(status_code=415, detail='Formato non supportato')
-    out = remove(img.convert('RGB'), session=state['session'])
+    with inference:
+        out = remove(img.convert('RGB'), session=state['session'])
     buf = io.BytesIO()
     out.save(buf, format='PNG')
     return Response(buf.getvalue(), media_type='image/png')

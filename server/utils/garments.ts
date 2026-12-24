@@ -99,7 +99,8 @@ export async function deleteGarment(id: string): Promise<void> {
 
 /** Returns the queued job; callers don't need to wait for it. */
 export function retryGarment(id: string, deps?: QueueDeps): Promise<void> {
-  findOrThrow(id)
+  // A ready garment would drop out of the wardrobe and its outfits while being re-cut.
+  if (!['error', 'review'].includes(findOrThrow(id).status)) throw new HttpError(409, 'Questo capo non si può riscontornare')
   useDb().update(garments).set({ status: 'processing', error: null }).where(eq(garments.id, id)).run()
   return enqueue(id, deps)
 }

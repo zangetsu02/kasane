@@ -64,6 +64,18 @@ describe('processGarment', () => {
   })
 })
 
+describe('rembg input', () => {
+  it('sends a downscaled, upright image instead of the full-size photo', async () => {
+    const jpeg = await solid(4000, 3000, [90, 90, 90, 255]).jpeg().withMetadata({ orientation: 6 }).toBuffer()
+    await insertGarment('g1', jpeg)
+    let sent: sharp.Metadata | undefined
+    await processGarment('g1', { removeBg: async (buf) => { sent = await sharp(buf).metadata(); return fakeRemoveBg(buf) } })
+    expect(Math.max(sent!.width!, sent!.height!)).toBe(1600)
+    expect(sent!.height!).toBeGreaterThan(sent!.width!)
+    expect(sent!.orientation ?? 1).toBe(1)
+  })
+})
+
 describe('reprocessing', () => {
   it('writes a new cutout path and removes the old file, so cached images never go stale', async () => {
     await insertGarment('g1', await solid(50, 50, [1, 2, 3, 255]).jpeg().toBuffer())
