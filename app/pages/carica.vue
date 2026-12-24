@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { Camera, ImagePlus } from '@lucide/vue'
+import { sharedUrl } from '~~/shared/share'
+import LinkImport from '~/components/LinkImport.vue'
 
 useHead({ title: 'Carica · Armadio' })
 const { add, items } = useUploader()
 const { refresh } = useCounts()
+// "Condividi → Armadio" on Android opens /carica?text=…: start the import straight away.
+const shared = sharedUrl(useRoute().query)
+const linkImport = ref<InstanceType<typeof LinkImport>>()
+onMounted(() => { if (shared) linkImport.value?.read() })
 
 async function onFiles(e: Event) {
   const input = e.target as HTMLInputElement
@@ -25,8 +31,12 @@ const active = computed(() => items.value.some(i => i.state === 'queued' || i.st
   <section class="mx-auto max-w-3xl space-y-8">
     <header class="space-y-4">
       <h1 class="title">Carica</h1>
-      <p class="max-w-[60ch] text-mute">Scegli una o più foto: lo sfondo viene tolto in automatico. Poi le confermi in “Da rivedere”.</p>
+      <p class="max-w-[60ch] text-mute">Incolla il link di un capo comprato online, oppure scegli una o più foto: lo sfondo viene tolto in automatico. Poi le confermi in “Da rivedere”.</p>
     </header>
+
+    <LinkImport ref="linkImport" :initial-url="shared" />
+
+    <h2 class="label border-t border-line pt-8">Dalle foto</h2>
 
     <div class="grid gap-0.5 sm:grid-cols-1">
       <label class="flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 bg-ground p-8 text-center transition-colors hover:bg-line focus-within:outline focus-within:outline-1">
