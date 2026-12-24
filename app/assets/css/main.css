@@ -1,2 +1,30 @@
 @layer ui-sdk;
 @import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+:root { color-scheme: light dark; }
+body { @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 antialiased; }
+
+/* Shows transparency behind cutouts. Light in dark mode too, or black garments vanish. */
+@utility checker {
+  background-color: var(--color-stone-100);
+  background-image: conic-gradient(var(--color-stone-200) 25%, transparent 0 50%, var(--color-stone-200) 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition
+    bg-stone-200 hover:bg-stone-300 dark:bg-stone-800 dark:hover:bg-stone-700 disabled:opacity-50 disabled:pointer-events-none;
+}
+@utility btn-primary {
+  @apply bg-stone-900 text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-300;
+}
+@utility btn-danger {
+  @apply bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900;
+}
+@utility field {
+  @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900;
+}

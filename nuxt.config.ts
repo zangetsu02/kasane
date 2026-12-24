@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   modules: ['@nuxt/eslint', '@ui-sdk/vue'],
+  // Personal PWA behind Tailscale: no SEO, and client-only avoids hydration issues with localStorage.
+  ssr: false,
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
   runtimeConfig: {

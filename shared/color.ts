@@ -36,5 +36,7 @@ export function colorFamily(hex: string): ColorFamily {
   if (isBeige(o)) return 'beige'
   if (isBrown(o)) return 'marrone'
   if (o.c < 0.04) return 'grigio'
-  return HUES.find(([to]) => o.h < to)?.[1] ?? 'rosso'
+  const family = HUES.find(([to]) => o.h < to)?.[1] ?? 'rosso'
+  // In Italian a light blue is "azzurro" even when its hue sits in the blue range.
+  return family === 'blu' && o.l >= 0.72 ? 'azzurro' : family
 }

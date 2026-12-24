@@ -23,6 +23,8 @@ describe('colorFamily', () => {
     ['#228b22', 'verde'],
     ['#d62828', 'rosso'],
     ['#add8e6', 'azzurro'],
-    ['#ff8c00', 'arancione']
+    ['#ff8c00', 'arancione'],
+    ['#96bee1', 'azzurro'], // light blue shirt: blue hue but light
+    ['#4169e1', 'blu']
   ])('%s → %s', (hex, expected) => expect(colorFamily(hex)).toBe(expected))
 })

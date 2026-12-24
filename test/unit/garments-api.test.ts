@@ -32,6 +32,12 @@ describe('patchGarment', () => {
     expect(e.data.fields.seasons).toBe('Scegli almeno una stagione')
   })
 
+  it('reports every missing field at once when confirming an empty form', async () => {
+    await seed('g1')
+    const e = httpError(() => patchGarment('g1', { formality: [], seasons: [], confirm: true }))
+    expect(Object.keys(e.data.fields).sort()).toEqual(['formality', 'seasons', 'typeId'])
+  })
+
   it('confirms with the slot taken from the type', async () => {
     await seed('g1')
     patchGarment('g1', { typeId: 'sotto-jeans', formality: ['casual', 'smart'], seasons: ['mezza'], confirm: true })

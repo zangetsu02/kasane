@@ -1,3 +1,4 @@
+import { differenceCiede2000 } from 'culori'
 import sharp from 'sharp'
 import type { GarmentColor } from '../../shared/domain'
 
@@ -51,14 +52,30 @@ function kmeans(points: Rgb[], k: number, rand: () => number): { center: Rgb, si
   return centers.map((center, j) => ({ center, size: assign.filter(a => a === j).length }))
 }
 
+const deltaE = differenceCiede2000()
+const MERGE_DELTA_E = 10
+
+// k-means splits one fabric into shades (folds, shadows): fold clusters a person would call the same colour.
+function mergeSimilar(clusters: { center: Rgb, weight: number }[]) {
+  const out: { center: Rgb, weight: number }[] = []
+  for (const c of [...clusters].sort((a, b) => b.weight - a.weight)) {
+    const twin = out.find(o => deltaE(hex(o.center), hex(c.center)) < MERGE_DELTA_E)
+    if (!twin) { out.push({ ...c }); continue }
+    const w = twin.weight + c.weight
+    twin.center = [0, 1, 2].map(i => (twin.center[i]! * twin.weight + c.center[i]! * c.weight) / w) as Rgb
+    twin.weight = w
+  }
+  return out
+}
+
 export async function extractColors(buf: Buffer): Promise<GarmentColor[]> {
   const { data, info } = await sharp(buf).rotate().resize(100, 100, { fit: 'inside' }).ensureAlpha().raw()
     .toBuffer({ resolveWithObject: true })
   const points: Rgb[] = []
   for (let i = 0; i < data.length; i += info.channels) if (data[i + 3]! >= 128) points.push([data[i]!, data[i + 1]!, data[i + 2]!])
   if (!points.length) return []
-  const clusters = kmeans(points, 4, mulberry32(42))
-    .map(c => ({ ...c, weight: c.size / points.length }))
+  const clusters = mergeSimilar(kmeans(points, 4, mulberry32(42))
+    .map(c => ({ ...c, weight: c.size / points.length })))
     .filter(c => c.weight >= 0.08)
     .sort((a, b) => b.weight - a.weight)
     .slice(0, 3)

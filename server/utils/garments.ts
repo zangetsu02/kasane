@@ -61,7 +61,12 @@ const fieldErrors = (issues: { path: PropertyKey[], message: string }[]) =>
 export function patchGarment(id: string, body: unknown): GarmentDTO {
   const g = findOrThrow(id)
   const parsed = garmentPatchSchema.safeParse(body)
-  if (!parsed.success) throw new HttpError(422, 'Dati non validi', { fields: fieldErrors(parsed.error.issues) })
+  if (!parsed.success) {
+    const fields = fieldErrors(parsed.error.issues)
+    // Report the missing type too, so an empty form shows every problem at once.
+    if ((body as any)?.confirm && !(body as any)?.typeId && !g.typeId) fields.typeId ??= 'Scegli il tipo'
+    throw new HttpError(422, 'Dati non validi', { fields })
+  }
   const { confirm, ...patch } = parsed.data
   const next = { ...g, ...patch }
 

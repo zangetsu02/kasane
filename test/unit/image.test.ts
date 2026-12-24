@@ -58,6 +58,15 @@ describe('extractColors', () => {
     expect(colors[1]!.weight).toBeCloseTo(0.3, 1)
     expect(colors[0]!.hex).toMatch(/^#[0-9a-f]{6}$/)
   })
+  it('merges near-identical shades of one colour into a single entry', async () => {
+    // A red garment with slightly lighter/darker patches, like folds or JPEG noise.
+    const img = await solid(100, 100, [170, 30, 40, 255]).composite([
+      { input: await solid(50, 100, [160, 26, 36, 255]).png().toBuffer(), left: 0, top: 0 },
+      { input: await solid(20, 100, [178, 34, 44, 255]).png().toBuffer(), left: 80, top: 0 }
+    ]).png().toBuffer()
+    expect(await extractColors(img)).toHaveLength(1)
+  })
+
   it('returns at most 3 colours', async () => {
     const parts = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [0, 0, 0]] as const
     const img = await solid(100, 100, [0, 0, 0, 255]).composite(await Promise.all(parts.map(async (c, i) =>
