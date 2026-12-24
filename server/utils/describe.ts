@@ -1,4 +1,4 @@
-import { CATALOGUE, FITS, PATTERNS, type Fit, type Pattern, type Slot } from '../../shared/domain'
+import { CATALOGUE, FITS, PATTERNS, SUGGESTABLE, type Fit, type Pattern, type Slot, type Suggestable } from '../../shared/domain'
 
 /** Scores each option of each group against an image; each group's scores sum to 1. */
 export type Classifier = (image: Buffer, groups: Record<string, Record<string, string>>) => Promise<Record<string, Record<string, number>>>
@@ -53,4 +53,10 @@ export function fillGaps(g: Fillable, d: Description): Partial<Fillable> {
   if (!g.pattern && d.pattern) patch.pattern = d.pattern
   if (!g.fit && d.fit && (patch.slot ?? g.slot) === 'bottom') patch.fit = d.fit
   return patch
+}
+
+/** `fillGaps`' patch with the AI's fields marked, on top of the marks the garment already had. */
+export function markSuggested(patch: Partial<Fillable>, earlier: Suggestable[] = []): Partial<Fillable> & { suggested?: Suggestable[] } {
+  const added = SUGGESTABLE.filter(k => patch[k] != null && !earlier.includes(k))
+  return added.length ? { ...patch, suggested: [...earlier, ...added] } : patch
 }

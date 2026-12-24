@@ -81,7 +81,8 @@ export function patchGarment(id: string, body: unknown): GarmentDTO {
     if (!patch.styles && !g.styles.length) patch.styles = defaultStyles(type.id)
   }
   const next = { ...g, ...patch }
-  const extra: Partial<Row> = {}
+  // What the owner saves is theirs now: those fields lose the AI's mark.
+  const extra: Partial<Row> = { suggested: g.suggested.filter(k => !(k in patch)) }
   if (confirm) {
     if (g.status !== 'review' && g.status !== 'ready') throw new HttpError(409, 'notReadyToConfirm')
     const missing: Record<string, ErrorCode> = {}

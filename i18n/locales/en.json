@@ -149,7 +149,9 @@
     "name": "Name",
     "notes": "Notes",
     "pattern": "Pattern",
-    "fit": "Fit"
+    "fit": "Fit",
+    "aiHint": "Fields marked AI were suggested by the model: check them before saving.",
+    "aiMark": "suggested by the AI"
   },
   "import": {
     "title": "From a link",
@@ -297,12 +299,18 @@
       "off": "Off",
       "on": "On"
     },
-    "aiHint": "When you upload a garment, an AI model looks at the photo and suggests its category, pattern and fit. It runs on this server: your photos never leave home. The first time it downloads the model (about 800 MB, a couple of minutes). You always check it in “To review”.",
+    "aiHint": "When you upload a garment, the AI looks at the photo and suggests its category, pattern and fit. Its suggestions stay marked AI until you save the garment.",
     "describe": "Describe the garments you already have",
     "describing": "Looking at your garments…",
-    "described": "1 garment completed | {n} garments completed",
-    "nothingToDescribe": "Nothing to complete",
-    "describeFailed": "Could not describe the garments. Try again."
+    "described": "1 garment completed. Its suggestion is marked AI on its page. | {n} garments completed. The suggestions are marked AI on each garment’s page.",
+    "nothingToDescribe": "Every garment already has a pattern and fit.",
+    "describeFailed": "Could not describe the garments. Try again.",
+    "aiPrivacy": "It runs on this server: your photos never leave home.",
+    "modelMissing": "The model downloads when you first turn it on, about 800 MB",
+    "modelDownloading": "Downloading the model · {mb} MB of about 800",
+    "modelReady": "Model ready",
+    "describingProgress": "Looking at your garments · {done} of {total}",
+    "unsure": "It was not sure enough about 1 garment and left it empty for you. | It was not sure enough about {n} garments and left them empty for you."
   },
   "upload": {
     "intro": "Paste the link of a garment bought online, or choose one or more photos: the background is removed automatically. Then you confirm them in “To review”.",

@@ -1,17 +1,18 @@
 <script setup lang="ts" generic="T extends string">
 // Choices are underlined words, never filled boxes: black fills are reserved for actions.
-const props = defineProps<{ options: { value: T, label: string }[], label: string, multiple?: boolean }>()
+// `optional`: a single choice that can be taken back by picking it again.
+const props = defineProps<{ options: { value: T, label: string }[], label: string, multiple?: boolean, optional?: boolean }>()
 const model = defineModel<T[]>({ required: true })
 
 function toggle(v: T) {
-  if (!props.multiple) return (model.value = [v])
+  if (!props.multiple) return (model.value = props.optional && model.value.includes(v) ? [] : [v])
   model.value = model.value.includes(v) ? model.value.filter(x => x !== v) : [...model.value, v]
 }
 </script>
 
 <template>
   <fieldset>
-    <legend class="label pb-2 text-mute">{{ label }}</legend>
+    <legend class="label pb-2 text-mute">{{ label }}<slot name="legend" /></legend>
     <div class="flex flex-wrap gap-x-3 md:gap-x-6">
       <button
         v-for="o in options"

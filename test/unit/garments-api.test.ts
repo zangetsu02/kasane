@@ -64,6 +64,14 @@ describe('patchGarment', () => {
   })
 })
 
+describe('AI marks', () => {
+  it('drops the mark of a field the owner saves and keeps the others', async () => {
+    await seed('g1', { status: 'review', typeId: 'jeans', slot: 'bottom', pattern: 'graphic', fit: 'wide', suggested: ['typeId', 'pattern', 'fit'] })
+    patchGarment('g1', { pattern: 'solid', fit: 'wide' })
+    expect(row('g1').suggested).toEqual(['typeId'])
+  })
+})
+
 describe('listGarments', () => {
   it('returns only ready garments by default', async () => {
     await seed('r', { status: 'ready', typeId: 'jeans', slot: 'bottom' })

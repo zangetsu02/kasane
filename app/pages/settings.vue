@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, Loader2 } from '@lucide/vue'
 import { GENDER_SETTINGS, type GenderSetting } from '~~/shared/domain'
 import type { Settings } from '~~/shared/types'
 
@@ -37,19 +37,44 @@ const ai = computed<AiChoice[]>({
   set: (v: AiChoice[]) => { if (v[0]) store({ ai: v[0] === 'on' }) }
 })
 
-// Describing the wardrobe loads the model first: about a minute the first time, then a moment per garment.
+// While the model downloads or the wardrobe is being described, the page asks the server how far it has got.
+type AiStatus = { model: { state: 'missing' | 'downloading' | 'ready', downloadedMb: number }, describing: { done: number, total: number } | null }
+const status = ref<AiStatus | null>(null)
 const describing = ref(false)
 const described = ref('')
+let timer: ReturnType<typeof setTimeout> | undefined
+async function refreshStatus() {
+  clearTimeout(timer)
+  if (!settings.value.ai) return
+  status.value = await $fetch<AiStatus>('/api/ai/status').catch(() => status.value)
+  if (describing.value || status.value?.model.state === 'downloading') timer = setTimeout(refreshStatus, 1000)
+}
+watch(() => settings.value.ai, refreshStatus, { immediate: true })
+onBeforeUnmount(() => clearTimeout(timer))
+
+const modelLine = computed(() => {
+  const s = status.value
+  if (s?.describing) return t('settings.describingProgress', { done: s.describing.done, total: s.describing.total })
+  if (s?.model.state === 'downloading') return t('settings.modelDownloading', { mb: s.model.downloadedMb })
+  return s?.model.state === 'ready' ? t('settings.modelReady') : t('settings.modelMissing')
+})
+const working = computed(() => describing.value || status.value?.model.state === 'downloading')
+
 async function describeWardrobe() {
   describing.value = true
   described.value = ''
+  refreshStatus()
   try {
-    const { described: n } = await $fetch<{ described: number }>('/api/garments/describe', { method: 'POST' })
-    described.value = n ? t('settings.described', { n }, n) : t('settings.nothingToDescribe')
+    const { described: n, looked } = await $fetch<{ described: number, looked: number }>('/api/garments/describe', { method: 'POST' })
+    const unsure = looked - n
+    described.value = !looked
+      ? t('settings.nothingToDescribe')
+      : [n && t('settings.described', { n }, n), unsure && t('settings.unsure', { n: unsure }, unsure)].filter(Boolean).join(' ')
   } catch (e) {
     described.value = apiError(e, t, t('settings.describeFailed')).message
   } finally {
     describing.value = false
+    refreshStatus()
   }
 }
 </script>
@@ -65,9 +90,13 @@ async function describeWardrobe() {
     <div class="space-y-2 border-t border-line pt-8">
       <ChipGroup v-model="ai" :options="aiOptions" :label="$t('settings.ai')" />
       <p class="text-mute">{{ $t('settings.aiHint') }}</p>
-      <div v-if="settings.ai" class="flex flex-wrap items-center gap-4 pt-2">
+      <p class="text-mute">{{ $t('settings.aiPrivacy') }}</p>
+      <div v-if="settings.ai" class="space-y-4 pt-4">
+        <p class="label flex min-h-4 items-center gap-1.5" role="status">
+          <Loader2 v-if="working" class="size-3 animate-spin" aria-hidden="true" />{{ modelLine }}
+        </p>
         <button type="button" class="btn" :disabled="describing" @click="describeWardrobe">{{ describing ? $t('settings.describing') : $t('settings.describe') }}</button>
-        <p v-if="described" class="label text-mute" role="status">{{ described }}</p>
+        <p v-if="described" class="text-mute" role="status">{{ described }}</p>
       </div>
     </div>
     <div class="border-t border-line pt-8">

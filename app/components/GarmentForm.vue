@@ -34,6 +34,9 @@ const styleOptions = computed(() => STYLES.map(value => ({ value, label: t(`styl
 const seasonOptions = computed(() => SEASONS.map(value => ({ value, label: t(`seasons.${value}`) })))
 const patternOptions = computed(() => PATTERNS.map(value => ({ value, label: t(`patterns.${value}`) })))
 const fitOptions = computed(() => FITS.map(value => ({ value, label: t(`fits.${value}`) })))
+// The AI's picks stay marked while they are still on screen as it left them.
+const aiMarked = computed(() => new Set(props.garment.suggested.filter(k =>
+  k === 'typeId' ? form.typeId === props.garment.typeId : k === 'pattern' ? form.pattern[0] === props.garment.pattern : form.fit[0] === props.garment.fit)))
 // The fit only means something for what is worn on the legs.
 const isBottom = computed(() => types.value.find(t => t.id === form.typeId)?.slot === 'bottom')
 
@@ -67,8 +70,9 @@ function submit() {
 
 <template>
   <form class="space-y-7" @submit.prevent="submit">
+    <p v-if="aiMarked.size" class="text-mute">{{ $t('form.aiHint') }}</p>
     <div>
-      <label for="type" class="label block text-mute">{{ $t('form.category') }}</label>
+      <label for="type" class="label block text-mute">{{ $t('form.category') }}<AiTag v-if="aiMarked.has('typeId')" /></label>
       <div class="flex items-end gap-4">
         <select id="type" v-model="form.typeId" class="field">
           <option value="" disabled>{{ $t('form.choose') }}</option>
@@ -104,8 +108,12 @@ function submit() {
       <ChipGroup v-model="form.seasons" :options="seasonOptions" :label="$t('common.season')" multiple />
       <p v-if="errors?.seasons" class="pt-1.5 text-alert">{{ errors.seasons }}</p>
     </div>
-    <ChipGroup v-model="form.pattern" :options="patternOptions" :label="$t('form.pattern')" />
-    <ChipGroup v-if="isBottom" v-model="form.fit" :options="fitOptions" :label="$t('form.fit')" />
+    <ChipGroup v-model="form.pattern" :options="patternOptions" :label="$t('form.pattern')" optional>
+      <template #legend><AiTag v-if="aiMarked.has('pattern')" /></template>
+    </ChipGroup>
+    <ChipGroup v-if="isBottom" v-model="form.fit" :options="fitOptions" :label="$t('form.fit')" optional>
+      <template #legend><AiTag v-if="aiMarked.has('fit')" /></template>
+    </ChipGroup>
 
     <details class="group">
       <summary class="link cursor-pointer list-none"><Plus class="size-3.5 transition-transform group-open:rotate-45" aria-hidden="true" />{{ $t('form.nameAndNotes') }}</summary>

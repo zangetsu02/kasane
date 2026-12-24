@@ -1,0 +1,1 @@
+ALTER TABLE `garments` ADD `suggested` text DEFAULT '[]' NOT NULL;

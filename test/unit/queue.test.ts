@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { garments } from '../../server/database/schema'
 import { useDb } from '../../server/utils/db'
-import { describeWardrobe, processGarment, retrimCutouts, startQueue } from '../../server/utils/queue'
+import { describeProgress, describeWardrobe, processGarment, retrimCutouts, startQueue } from '../../server/utils/queue'
 import { saveSettings } from '../../server/utils/settings'
 import { writeImage } from '../../server/utils/storage'
 import { solid, transparentBorderPng, useTempData } from './helpers'
@@ -48,7 +48,7 @@ describe('processGarment', () => {
     await insertGarment('g1', await solid(200, 300, [180, 30, 40, 255]).jpeg().toBuffer())
     let seen: Buffer | null = null
     await processGarment('g1', { removeBg: fakeRemoveBg, describe: async (_g, cutout) => { seen = cutout; return { typeId: 'jeans', slot: 'bottom', fit: 'wide' } } })
-    expect(row('g1')).toMatchObject({ status: 'review', typeId: 'jeans', slot: 'bottom', fit: 'wide' })
+    expect(row('g1')).toMatchObject({ status: 'review', typeId: 'jeans', slot: 'bottom', fit: 'wide', suggested: ['typeId', 'fit'] })
     expect(seen).not.toBeNull()
   })
 
@@ -150,9 +150,28 @@ describe('describeWardrobe', () => {
     await insertReady('trousers', { typeId: 'trousers', slot: 'bottom' })
     await insertReady('done', { typeId: 'jeans', slot: 'bottom', pattern: 'solid', fit: 'wide' })
     await insertReady('jacket', { typeId: 'jackets', slot: 'outerwear', pattern: 'solid' })
-    expect(await describeWardrobe(sure)).toEqual({ described: 1 })
-    expect(row('trousers')).toMatchObject({ typeId: 'trousers', pattern: 'camo', fit: 'slim' })
-    expect(row('done')).toMatchObject({ pattern: 'solid', fit: 'wide' })
+    expect(await describeWardrobe(sure)).toEqual({ described: 1, looked: 1 })
+    expect(row('trousers')).toMatchObject({ typeId: 'trousers', pattern: 'camo', fit: 'slim', suggested: ['pattern', 'fit'] })
+    expect(row('done')).toMatchObject({ pattern: 'solid', fit: 'wide', suggested: [] })
     expect(row('jacket')).toMatchObject({ pattern: 'solid', fit: null })
+  })
+
+  it('counts the garments it has looked at while it runs', async () => {
+    saveSettings({ ai: true })
+    await insertReady('a', { typeId: 'trousers', slot: 'bottom' })
+    await insertReady('b', { typeId: 'jackets', slot: 'outerwear', pattern: 'solid' })
+    await insertReady('c', { typeId: 'jackets', slot: 'outerwear' })
+    const seen: unknown[] = []
+    const watching = async () => { seen.push({ ...describeProgress() }); return sure() }
+    await describeWardrobe(watching)
+    expect(seen).toEqual([{ done: 0, total: 2 }, { done: 1, total: 2 }])
+    expect(describeProgress()).toBeNull()
+  })
+
+  it('keeps the earlier marks when it fills one more field', async () => {
+    saveSettings({ ai: true })
+    await insertReady('jeans', { typeId: 'jeans', slot: 'bottom', pattern: 'solid', suggested: ['typeId', 'pattern'] })
+    await describeWardrobe(sure)
+    expect(row('jeans').suggested).toEqual(['typeId', 'pattern', 'fit'])
   })
 })

@@ -149,7 +149,9 @@
     "name": "Nome",
     "notes": "Note",
     "pattern": "Fantasia",
-    "fit": "Vestibilità"
+    "fit": "Vestibilità",
+    "aiHint": "Le voci segnate AI le ha proposte il modello: controllale prima di salvare.",
+    "aiMark": "proposta dall’AI"
   },
   "import": {
     "title": "Da un link",
@@ -297,12 +299,18 @@
       "off": "Spenta",
       "on": "Accesa"
     },
-    "aiHint": "Quando carichi un capo, un modello di AI guarda la foto e suggerisce categoria, fantasia e vestibilità. Gira su questo server: le foto non escono da casa. Al primo uso scarica il modello (circa 800 MB, un paio di minuti). Controlli sempre tu in “Da rivedere”.",
+    "aiHint": "Quando carichi un capo, l’AI guarda la foto e propone categoria, fantasia e vestibilità. Le sue proposte restano segnate AI finché non salvi il capo.",
     "describe": "Descrivi i capi che hai già",
     "describing": "Sto guardando i capi…",
-    "described": "1 capo completato | {n} capi completati",
-    "nothingToDescribe": "Nessun capo da completare",
-    "describeFailed": "Non sono riuscito a descrivere i capi. Riprova."
+    "described": "1 capo completato. La proposta è segnata AI nella sua scheda. | {n} capi completati. Le proposte sono segnate AI nella scheda di ogni capo.",
+    "nothingToDescribe": "Tutti i capi hanno già fantasia e vestibilità.",
+    "describeFailed": "Non sono riuscito a descrivere i capi. Riprova.",
+    "aiPrivacy": "Gira su questo server: le foto non escono da casa.",
+    "modelMissing": "Il modello si scarica alla prima accensione, circa 800 MB",
+    "modelDownloading": "Scarico il modello · {mb} MB di circa 800",
+    "modelReady": "Modello pronto",
+    "describingProgress": "Guardo i capi · {done} di {total}",
+    "unsure": "Su 1 capo non era abbastanza sicuro: l’ha lasciato vuoto, completalo tu. | Su {n} capi non era abbastanza sicuro: li ha lasciati vuoti, completali tu."
   },
   "upload": {
     "intro": "Incolla il link di un capo comprato online, oppure scegli una o più foto: lo sfondo viene tolto in automatico. Poi le confermi in “Da rivedere”.",

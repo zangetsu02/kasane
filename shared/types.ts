@@ -1,6 +1,6 @@
 // What the API sends to the app. The server builds these from its database rows (server/utils).
 import type { ColorFamily } from './color'
-import type { Fit, Gender, GarmentColor, GarmentStatus, GenderSetting, Pattern, Season, Section, Slot, Style } from './domain'
+import type { Fit, Gender, GarmentColor, GarmentStatus, GenderSetting, Pattern, Season, Section, Slot, Style, Suggestable } from './domain'
 
 export type Garment = {
   id: string
@@ -13,6 +13,7 @@ export type Garment = {
   seasons: Season[]
   pattern: Pattern | null
   fit: Fit | null
+  suggested: Suggestable[]
   notes: string | null
   brand: string | null
   sourceUrl: string | null

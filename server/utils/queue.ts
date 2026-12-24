@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm'
 import type { ErrorCode } from '../../shared/errors'
 import { garments } from '../database/schema'
 import { useDb } from './db'
-import { describeImage, fillGaps, type Classifier, type Fillable } from './describe'
+import { describeImage, fillGaps, markSuggested, type Classifier, type Fillable } from './describe'
 import { HttpError } from './http'
 import { classifyFashion } from './fashion-model'
 import { extractColors, hasUsableAlpha, thumbnail, toWebp, trimTransparent } from './image'
@@ -63,7 +63,7 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
     const paths = await saveCutout(g, cutout)
     const colors = await extractColors(cutout)
     // The AI only helps: if it fails, the owner fills the garment in as without it.
-    const described = await (deps.describe ?? describeIfOn)(g, cutout).catch((e) => { console.error(`[describe] ${id}:`, e); return {} })
+    const described = markSuggested(await (deps.describe ?? describeIfOn)(g, cutout).catch((e) => { console.error(`[describe] ${id}:`, e); return {} }), g.suggested)
     db.update(garments).set({ status: 'review', ...paths, colors, ...described, error: null }).where(eq(garments.id, id)).run()
   } catch (e) {
     const error: ErrorCode = e instanceof UnsupportedFormat ? 'unsupportedFormat' : e instanceof CutoutFailed ? 'cutoutFailed' : 'processingFailed'
@@ -99,23 +99,35 @@ export async function retrimCutouts(): Promise<void> {
 }
 
 /** Garments already in the wardrobe get the pattern and fit they are missing. Returns how many changed. */
-export async function describeWardrobe(classify: Classifier = classifyFashion): Promise<{ described: number }> {
+// How far "describe the wardrobe" has got, for the settings page; null when it is not running.
+let wardrobeProgress: { done: number, total: number } | null = null
+export const describeProgress = () => wardrobeProgress
+
+/** `looked`: garments it tried; `described`: those it was sure enough about to fill something. */
+export async function describeWardrobe(classify: Classifier = classifyFashion): Promise<{ described: number, looked: number }> {
   if (!getSettings().ai) throw new HttpError(409, 'aiOff')
   const db = useDb()
   const todo = db.select().from(garments).all()
     .filter(g => g.cutoutPath && g.status !== 'processing' && g.status !== 'error' && (!g.pattern || (g.slot === 'bottom' && !g.fit)))
   let described = 0
-  for (const g of todo) {
-    try {
-      const patch = fillGaps(g, await describeImage(await readImage(g.cutoutPath!), classify, g.slot))
-      if (!Object.keys(patch).length) continue
-      db.update(garments).set(patch).where(eq(garments.id, g.id)).run()
-      described++
-    } catch (e) {
-      console.error(`[describe] ${g.id}:`, e) // a missing image or a model hiccup skips one garment, not the rest
+  const progress = wardrobeProgress = { done: 0, total: todo.length }
+  try {
+    for (const g of todo) {
+      try {
+        const patch = markSuggested(fillGaps(g, await describeImage(await readImage(g.cutoutPath!), classify, g.slot)), g.suggested)
+        if (Object.keys(patch).length) {
+          db.update(garments).set(patch).where(eq(garments.id, g.id)).run()
+          described++
+        }
+      } catch (e) {
+        console.error(`[describe] ${g.id}:`, e) // a missing image or a model hiccup skips one garment, not the rest
+      }
+      progress.done++
     }
+  } finally {
+    wardrobeProgress = null
   }
-  return { described }
+  return { described, looked: todo.length }
 }
 
 // One worker, FIFO: jobs chain on a single promise so only one image is in memory at a time.

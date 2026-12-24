@@ -1,5 +1,5 @@
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import type { Style, Fit, Gender, GarmentColor, GarmentStatus, Pattern, Season, Section, Slot } from '../../shared/domain'
+import type { Style, Fit, Gender, GarmentColor, GarmentStatus, Pattern, Season, Section, Slot, Suggestable } from '../../shared/domain'
 
 export const garmentTypes = sqliteTable('garment_types', {
   id: text('id').primaryKey(),
@@ -23,6 +23,7 @@ export const garments = sqliteTable('garments', {
   seasons: text('seasons', { mode: 'json' }).$type<Season[]>().notNull().default([]),
   pattern: text('pattern').$type<Pattern>(),
   fit: text('fit').$type<Fit>(),
+  suggested: text('suggested', { mode: 'json' }).$type<Suggestable[]>().notNull().default([]),
   notes: text('notes'),
   brand: text('brand'),
   sourceUrl: text('source_url'),

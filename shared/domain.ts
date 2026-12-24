@@ -38,6 +38,10 @@ export type Pattern = typeof PATTERNS[number]
 export const FITS = ['wide', 'straight', 'slim'] as const
 export type Fit = typeof FITS[number]
 
+/** The fields the AI may fill; the ones it did stay marked until the owner saves them. */
+export const SUGGESTABLE = ['typeId', 'pattern', 'fit'] as const
+export type Suggestable = typeof SUGGESTABLE[number]
+
 export const SECTIONS = ['clothing', 'shoes', 'accessories'] as const
 export type Section = typeof SECTIONS[number]
 export const sectionForSlot = (slot: Slot): Section => slot === 'feet' ? 'shoes' : slot === 'head' || slot === 'accessories' ? 'accessories' : 'clothing'
