@@ -12,7 +12,17 @@ export default defineNuxtConfig({
     dataDir: './data', // NUXT_DATA_DIR
     rembgUrl: 'http://localhost:8000' // NUXT_REMBG_URL
   },
-  app: { head: { htmlAttrs: { lang: 'it' }, title: 'Armadio', meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }] } },
+  app: {
+    head: {
+      htmlAttrs: { lang: 'it' },
+      title: 'Armadio',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#1c1917' }
+      ],
+      link: [{ rel: 'manifest', href: '/manifest.webmanifest' }, { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }]
+    }
+  },
   hooks: {
     // The migrator needs a real folder: ship it next to .output/server/index.mjs.
     'nitro:build:public-assets': (nitro) => {
