@@ -1,12 +1,23 @@
 <script setup lang="ts">
+import { Settings } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
-import { SLOTS, SLOT_LABELS } from '~~/shared/domain'
+import { SECTION_LABELS } from '~~/shared/domain'
 import type { Filters } from '~/components/GarmentFilters.vue'
 
 useHead({ title: 'Armadio' })
 const filters = ref<Filters>({})
 const { data, status } = await useFetch<GarmentDTO[]>('/api/garments', { query: filters, default: () => [] })
-const groups = computed(() => SLOTS.map(s => ({ slot: s, items: data.value.filter(g => g.slot === s) })).filter(g => g.items.length))
+const { types } = useGarmentTypes()
+// One group per category, in shop order; a section heading where the section changes.
+const groups = computed(() => {
+  const known = new Set(types.value.map(t => t.id))
+  const out = types.value
+    .map(t => ({ id: t.id, label: t.label, section: t.section as string | null, items: data.value.filter(g => g.typeId === t.id) }))
+    .filter(g => g.items.length)
+  const loose = data.value.filter(g => !g.typeId || !known.has(g.typeId))
+  if (loose.length) out.push({ id: 'none', label: 'Senza categoria', section: null, items: loose })
+  return out.map((g, i) => ({ ...g, heading: g.section && g.section !== out[i - 1]?.section ? SECTION_LABELS[g.section as keyof typeof SECTION_LABELS] : null }))
+})
 
 // Garments per row, remembered separately for phone and PC: big to look, dense to search.
 const MOBILE = [1, 2, 4] as const
@@ -32,7 +43,10 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
   <section>
     <header class="flex items-end justify-between gap-4 pb-4 md:pb-8">
       <h1 class="title">Armadio</h1>
-      <span class="label text-mute">{{ data.length }} capi</span>
+      <div class="flex items-center gap-2">
+        <span class="label text-mute">{{ data.length }} capi</span>
+        <NuxtLink to="/impostazioni" class="grid size-11 place-items-center" aria-label="Impostazioni"><Settings class="size-4" aria-hidden="true" /></NuxtLink>
+      </div>
     </header>
     <GarmentFilters v-model="filters" />
     <div class="flex items-center justify-between">
@@ -48,8 +62,9 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
       </div>
     </div>
 
-    <div v-for="g in groups" :key="g.slot" class="mt-4">
-      <h2 class="label pb-2">{{ SLOT_LABELS[g.slot] }} <span class="ml-1.5 text-mute">{{ g.items.length }}</span></h2>
+    <div v-for="g in groups" :key="g.id" class="mt-4">
+      <p v-if="g.heading" class="label border-t border-line pb-2 pt-6 text-mute">{{ g.heading }}</p>
+      <h2 class="label pb-2">{{ g.label }} <span class="ml-1.5 text-mute">{{ g.items.length }}</span></h2>
       <div class="grid gap-0.5" :class="gridClass">
         <GarmentCard v-for="item in g.items" :key="item.id" :garment="item" :caption-class="density.m === 4 && 'max-md:hidden'" />
       </div>

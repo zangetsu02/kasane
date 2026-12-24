@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { GarmentDTO } from '~~/server/utils/garments'
 import { SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
-import { validateOutfit } from '~~/shared/outfit/validate'
+import { clashes, validateOutfit } from '~~/shared/outfit/validate'
 
 const props = defineProps<{ initial?: GarmentDTO[], name?: string | null, formality?: Formality | null, season?: Season | null, busy?: boolean }>()
 const emit = defineEmits<{ save: [body: { name: string | null, items: { slot: Slot, garmentId: string }[] }] }>()
@@ -10,15 +10,19 @@ const picked = ref<GarmentDTO[]>([...(props.initial ?? [])])
 const name = ref(props.name ?? '')
 const picking = ref<Slot | null>(null)
 
-const BODY_ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'piedi', 'accessori']
-const rows = computed(() => BODY_ORDER.map(slot => ({ slot, garments: picked.value.filter(g => g.slot === slot) })))
+const BODY_ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'intero', 'piedi', 'accessori']
+const { settings } = useSettings()
+// A men-only wardrobe has no dresses: hide that row unless an outfit already has one.
+const rows = computed(() => BODY_ORDER
+  .filter(slot => slot !== 'intero' || settings.value.gender !== 'uomo' || picked.value.some(g => g.slot === 'intero'))
+  .map(slot => ({ slot, garments: picked.value.filter(g => g.slot === slot) })))
 const check = computed(() => validateOutfit(picked.value.map(g => ({ slot: g.slot!, garmentId: g.id }))))
 const reason = computed(() => check.value.missing.length ? `Manca: ${check.value.missing.map(s => SLOT_LABELS[s]).join(', ')}` : '')
 
 function pick(g: GarmentDTO) {
   picked.value = g.slot === 'accessori'
     ? picked.value.some(x => x.id === g.id) ? picked.value : [...picked.value, g]
-    : [...picked.value.filter(x => x.slot !== g.slot), g]
+    : [...picked.value.filter(x => x.slot !== g.slot && !clashes(x.slot!, g.slot!)), g]
 }
 const removeGarment = (id: string) => (picked.value = picked.value.filter(g => g.id !== id))
 const save = () => emit('save', { name: name.value.trim() || null, items: picked.value.map(g => ({ slot: g.slot!, garmentId: g.id })) })

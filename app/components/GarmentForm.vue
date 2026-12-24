@@ -2,12 +2,13 @@
 import { Plus } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import type { GarmentPatch } from '~~/shared/schemas'
-import { FORMALITIES, FORMALITY_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
+import { FORMALITIES, FORMALITY_LABELS, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
 
 const props = defineProps<{ garment: GarmentDTO, defaults?: { formality: Formality[], seasons: Season[] }, submitLabel: string, busy?: boolean, errors?: Record<string, string> }>()
 const emit = defineEmits<{ save: [patch: GarmentPatch] }>()
 
-const { bySlot, create } = useGarmentTypes()
+const { bySection, create } = useGarmentTypes()
+const { shows } = useSettings()
 
 const form = reactive({
   typeId: props.garment.typeId ?? '',
@@ -20,6 +21,9 @@ const form = reactive({
 
 const formalityOptions = FORMALITIES.map(value => ({ value, label: FORMALITY_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
+
+// The other gender's categories are hidden, but never the one this garment already has.
+const groups = computed(() => SECTIONS.map(s => ({ section: s, types: bySection.value[s].filter(t => shows(t.gender) || t.id === form.typeId) })))
 
 const newType = reactive({ open: false, slot: 'sopra_base' as Slot, label: '', error: '' })
 async function addType() {
@@ -47,22 +51,25 @@ function submit() {
 <template>
   <form class="space-y-7" @submit.prevent="submit">
     <div>
-      <label for="type" class="label block text-mute">Tipo</label>
+      <label for="type" class="label block text-mute">Categoria</label>
       <div class="flex items-end gap-4">
         <select id="type" v-model="form.typeId" class="field">
           <option value="" disabled>Scegli…</option>
-          <optgroup v-for="s in SLOTS" :key="s" :label="SLOT_LABELS[s]">
-            <option v-for="t in bySlot[s]" :key="t.id" :value="t.id">{{ t.label }}</option>
+          <optgroup v-for="g in groups" :key="g.section" :label="SECTION_LABELS[g.section]">
+            <option v-for="t in g.types" :key="t.id" :value="t.id">{{ t.label }}</option>
           </optgroup>
         </select>
-        <button type="button" class="link shrink-0" :aria-expanded="newType.open" @click="newType.open = !newType.open">Nuovo tipo</button>
+        <button type="button" class="link shrink-0" :aria-expanded="newType.open" @click="newType.open = !newType.open">Nuova categoria</button>
       </div>
       <p v-if="errors?.typeId" class="pt-1.5 text-alert">{{ errors.typeId }}</p>
       <div v-if="newType.open" class="mt-3 flex flex-wrap items-end gap-4 bg-ground p-4">
-        <select v-model="newType.slot" class="field !w-auto" aria-label="Slot del nuovo tipo">
-          <option v-for="s in SLOTS" :key="s" :value="s">{{ SLOT_LABELS[s] }}</option>
-        </select>
-        <input v-model="newType.label" class="field !w-44" placeholder="Es. Mocassini" aria-label="Nome del nuovo tipo">
+        <input v-model="newType.label" class="field !w-44" placeholder="Es. Scarpe da trekking" aria-label="Nome della nuova categoria">
+        <label class="flex flex-col">
+          <span class="label text-mute">Dove va nell’outfit</span>
+          <select v-model="newType.slot" class="field !w-auto">
+            <option v-for="s in SLOTS" :key="s" :value="s">{{ SLOT_LABELS[s] }}</option>
+          </select>
+        </label>
         <button type="button" class="btn" :disabled="!newType.label.trim()" @click="addType">Aggiungi</button>
         <p v-if="newType.error" class="w-full text-alert">{{ newType.error }}</p>
       </div>

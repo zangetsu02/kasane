@@ -2,6 +2,7 @@
 import { ArrowLeft, Plus, RefreshCw, X } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import { outfitRule } from '~~/shared/outfit/score'
+import { clashes } from '~~/shared/outfit/validate'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
 import { FORMALITIES, FORMALITY_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
 
@@ -20,7 +21,8 @@ const pinning = ref<Slot | null>(null)
 const formalityOptions = FORMALITIES.map(value => ({ value, label: FORMALITY_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
 const ready = computed(() => formality.value.length === 1 && season.value.length === 1)
-const PIN_SLOTS: Slot[] = ['sopra_base', 'sopra_strato', 'capospalla', 'sotto', 'piedi', 'testa', 'accessori']
+const { settings } = useSettings()
+const PIN_SLOTS = computed<Slot[]>(() => ['sopra_base', 'sopra_strato', 'capospalla', 'sotto', ...(settings.value.gender === 'uomo' ? [] : ['intero' as const]), 'piedi', 'testa', 'accessori'])
 
 async function run(more = false) {
   if (!ready.value) return
@@ -49,7 +51,7 @@ const changeLink = (p: Result['proposals'][number]) =>
   ({ path: '/outfit/nuovo', query: { items: p.garments.map(g => g.id).join(','), from: 'generated', formality: formality.value[0], season: season.value[0] } })
 
 function pin(g: GarmentDTO) {
-  pinned.value = g.slot === 'accessori' ? [...pinned.value.filter(x => x.id !== g.id), g] : [...pinned.value.filter(x => x.slot !== g.slot), g]
+  pinned.value = g.slot === 'accessori' ? [...pinned.value.filter(x => x.id !== g.id), g] : [...pinned.value.filter(x => x.slot !== g.slot && !clashes(x.slot!, g.slot!)), g]
 }
 const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]).join(', '))
 </script>

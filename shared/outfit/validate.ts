@@ -2,6 +2,8 @@ import { REQUIRED_SLOTS, SINGLE_SLOTS, type Slot } from '../domain'
 
 // A dress or jumpsuit (intero) stands in for top and bottom, and does not go with them.
 const BODY: Slot[] = ['sopra_base', 'sotto']
+/** True when two slots cannot be in the same outfit (a dress with a top or a bottom). */
+export const clashes = (a: Slot, b: Slot) => (a === 'intero' && BODY.includes(b)) || (b === 'intero' && BODY.includes(a))
 
 export function validateOutfit(items: { slot: Slot, garmentId: string }[]): { ok: boolean, missing: Slot[], duplicates: Slot[] } {
   const count = (s: Slot) => items.filter(i => i.slot === s).length

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateOutfit } from '../../shared/outfit/validate'
+import { clashes, validateOutfit } from '../../shared/outfit/validate'
 
 const base = [{ slot: 'sopra_base', garmentId: 't' }, { slot: 'sotto', garmentId: 'p' }, { slot: 'piedi', garmentId: 's' }] as const
 
@@ -25,5 +25,11 @@ describe('validateOutfit', () => {
   })
   it('refuses a dress together with a top or a bottom', () => {
     expect(validateOutfit([...base, { slot: 'intero', garmentId: 'v' }])).toMatchObject({ ok: false, duplicates: ['sopra_base', 'sotto'] })
+  })
+  it('knows which slots cannot share an outfit', () => {
+    expect(clashes('intero', 'sotto')).toBe(true)
+    expect(clashes('sopra_base', 'intero')).toBe(true)
+    expect(clashes('intero', 'piedi')).toBe(false)
+    expect(clashes('sopra_base', 'sotto')).toBe(false)
   })
 })

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowUpRight } from '@lucide/vue'
-import { SLOT_LABELS } from '~~/shared/domain'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import type { GarmentPatch } from '~~/shared/schemas'
 
@@ -45,7 +44,7 @@ async function remove() {
       <NuxtLink to="/" class="link hidden md:inline-flex"><ArrowLeft class="size-3.5" aria-hidden="true" />Armadio</NuxtLink>
       <header class="space-y-1.5">
         <h1 class="text-base font-normal uppercase tracking-[.12em]">{{ garment.name || garment.typeLabel }}</h1>
-        <p class="label text-mute">{{ [garment.brand, garment.slot ? SLOT_LABELS[garment.slot] : 'Senza slot'].filter(Boolean).join(' · ') }}</p>
+        <p class="label text-mute">{{ [garment.brand, garment.typeLabel ?? 'Senza categoria'].filter(Boolean).join(' · ') }}</p>
         <a v-if="garment.sourceUrl" :href="garment.sourceUrl" target="_blank" rel="noopener" class="link">Vedi nel negozio<ArrowUpRight class="size-3.5" aria-hidden="true" /></a>
       </header>
       <NuxtLink :to="{ path: '/outfit/nuovo', query: { items: garment.id } }" class="btn w-full">Crea un outfit con questo</NuxtLink>
