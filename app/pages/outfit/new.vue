@@ -2,6 +2,9 @@
 import { ArrowLeft } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 
+// Italian URL kept for the owner's links and bookmarks.
+definePageMeta({ path: '/outfit/nuovo' })
+
 useHead({ title: 'Componi · Armadio' })
 // "Cambia capo" from a proposal lands here with the garments already chosen.
 const route = useRoute()

@@ -31,7 +31,7 @@ const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value]
 // The other gender's categories are hidden, but never the one this garment already has.
 const groups = computed(() => SECTIONS.map(s => ({ section: s, types: bySection.value[s].filter(t => shows(t.gender) || t.id === form.typeId) })))
 
-const newType = reactive({ open: false, slot: 'sopra_base' as Slot, label: '', error: '' })
+const newType = reactive({ open: false, slot: 'top' as Slot, label: '', error: '' })
 async function addType() {
   try {
     const t = await create(newType.slot, newType.label)

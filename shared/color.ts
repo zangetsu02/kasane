@@ -1,13 +1,13 @@
 import { oklch } from 'culori'
 
-export const COLOR_FAMILIES = ['nero', 'bianco', 'grigio', 'beige', 'marrone', 'blu_scuro', 'rosso', 'arancione',
-  'giallo', 'verde', 'azzurro', 'blu', 'viola', 'rosa'] as const
+export const COLOR_FAMILIES = ['black', 'white', 'grey', 'beige', 'brown', 'navy', 'red', 'orange',
+  'yellow', 'green', 'light_blue', 'blue', 'purple', 'pink'] as const
 export type ColorFamily = typeof COLOR_FAMILIES[number]
 
 export const FAMILY_LABELS: Record<ColorFamily, string> = {
-  nero: 'Nero', bianco: 'Bianco', grigio: 'Grigio', beige: 'Beige', marrone: 'Marrone', blu_scuro: 'Blu scuro',
-  rosso: 'Rosso', arancione: 'Arancione', giallo: 'Giallo', verde: 'Verde', azzurro: 'Azzurro', blu: 'Blu',
-  viola: 'Viola', rosa: 'Rosa'
+  black: 'Nero', white: 'Bianco', grey: 'Grigio', beige: 'Beige', brown: 'Marrone', navy: 'Blu scuro',
+  red: 'Rosso', orange: 'Arancione', yellow: 'Giallo', green: 'Verde', light_blue: 'Azzurro', blue: 'Blu',
+  purple: 'Viola', pink: 'Rosa'
 }
 
 export function toOklch(hex: string): { l: number, c: number, h: number } {
@@ -30,18 +30,18 @@ export function isNeutral(hex: string): boolean {
   return o.c < 0.04 || isNavy(o) || isBeige(o) || isBrown(o) || isOlive(o)
 }
 
-const HUES: [number, ColorFamily][] = [[40, 'rosso'], [70, 'arancione'], [110, 'giallo'], [180, 'verde'],
-  [230, 'azzurro'], [275, 'blu'], [320, 'viola'], [350, 'rosa'], [360, 'rosso']]
+const HUES: [number, ColorFamily][] = [[40, 'red'], [70, 'orange'], [110, 'yellow'], [180, 'green'],
+  [230, 'light_blue'], [275, 'blue'], [320, 'purple'], [350, 'pink'], [360, 'red']]
 
 export function colorFamily(hex: string): ColorFamily {
   const o = toOklch(hex)
-  if (o.l < 0.25) return 'nero'
-  if (o.l > 0.92 && o.c < 0.04) return 'bianco'
-  if (isNavy(o)) return 'blu_scuro'
+  if (o.l < 0.25) return 'black'
+  if (o.l > 0.92 && o.c < 0.04) return 'white'
+  if (isNavy(o)) return 'navy'
   if (isBeige(o)) return 'beige'
-  if (isBrown(o)) return 'marrone'
-  if (o.c < 0.04) return 'grigio'
-  const family = HUES.find(([to]) => o.h < to)?.[1] ?? 'rosso'
-  // In Italian a light blue is "azzurro" even when its hue sits in the blue range.
-  return family === 'blu' && o.l >= 0.72 ? 'azzurro' : family
+  if (isBrown(o)) return 'brown'
+  if (o.c < 0.04) return 'grey'
+  const family = HUES.find(([to]) => o.h < to)?.[1] ?? 'red'
+  // Italian names a light blue apart ("azzurro"), even when its hue sits in the blue range.
+  return family === 'blue' && o.l >= 0.72 ? 'light_blue' : family
 }

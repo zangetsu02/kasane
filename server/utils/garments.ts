@@ -130,7 +130,7 @@ export function createType(body: unknown): GarmentType {
   const { slot, label } = parsed.data
   const dup = useDb().select().from(garmentTypes).where(sql`lower(${garmentTypes.label}) = lower(${label})`).get()
   if (dup) throw new HttpError(409, 'Esiste già una categoria con questo nome')
-  const row = { id: randomUUID(), slot, label, builtin: false, section: sectionForSlot(slot), gender: 'tutti' as const, position: 1000 }
+  const row = { id: randomUUID(), slot, label, builtin: false, section: sectionForSlot(slot), gender: 'all' as const, position: 1000 }
   useDb().insert(garmentTypes).values(row).run()
   return row
 }

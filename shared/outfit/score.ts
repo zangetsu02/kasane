@@ -17,10 +17,10 @@ const SAME_FAMILY_DEG = 30 // tone-on-tone and analogous hues count as one accen
 const ACCENT_MIN_WEIGHT = 0.3 // a small trim doesn't count as an accent of its own
 const COMPLEMENT_TOLERANCE_DEG = 20
 const TRIAD_TOLERANCE_DEG = 25
-const VIVID = 0.11 // OKLCH chroma from which a colour reads as bright (acceso) rather than muted (spento)
+const VIVID = 0.11 // OKLCH chroma from which a colour reads as bright rather than muted
 const BIG = 0.8 // visual weight from which a garment is a big surface
 // How much of the outfit a garment covers: a loud colour belongs on a small one (Goethe's light/area rule).
-const SLOT_WEIGHT: Record<Slot, number> = { intero: 1.4, capospalla: 1, sopra_strato: 0.9, sopra_base: 0.8, sotto: 0.8, piedi: 0.3, testa: 0.25, accessori: 0.15 }
+const SLOT_WEIGHT: Record<Slot, number> = { dress: 1.4, outerwear: 1, layer: 0.9, top: 0.8, bottom: 0.8, feet: 0.3, head: 0.25, accessories: 0.15 }
 const isRed = (h: number) => h >= 15 && h <= 45
 const isGreen = (h: number) => h >= 125 && h <= 165
 
@@ -103,7 +103,7 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   const hues = accentHues(garments)
 
   let score = 0
-  // Spec: "neutri + al massimo un colore d'accento" — zero accents is as good as one.
+  // Spec: "neutrals plus at most one accent colour", so zero accents is as good as one.
   if (hues.length === 0) {
     score += 3
   } else if (hues.length === 1) {
@@ -129,10 +129,10 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   if (hues.length >= 2 && new Set(hues.flatMap(c => [...c.big])).size >= 2) score -= 1
   if (hues.some(c => isRed(c.h) && isVivid(c)) && hues.some(c => isGreen(c.h) && isVivid(c))) score -= 3
 
-  const pinnedAccessories = garments.filter(g => g.slot === 'accessori' && ctx.pinned?.has(g.id))
+  const pinnedAccessories = garments.filter(g => g.slot === 'accessories' && ctx.pinned?.has(g.id))
   if (pinnedAccessories.length) {
     const chroma = (gs: OutfitGarment[]) => Math.max(0, ...gs.flatMap(g => g.colors.map(c => info(c.hex).c)))
-    if (chroma(pinnedAccessories) > chroma(garments.filter(g => g.slot !== 'accessori')) + 0.05) score += 0.5
+    if (chroma(pinnedAccessories) > chroma(garments.filter(g => g.slot !== 'accessories')) + 0.05) score += 0.5
   }
 
   const dominant = garments.map(g => g.colors[0] ? info(g.colors[0].hex).l : 0.5)
@@ -140,6 +140,6 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   // Summer leans light, winter dark: a preference, never a ban.
   const area = garments.reduce((s, g) => s + SLOT_WEIGHT[g.slot], 0)
   const lightness = garments.reduce((s, g, i) => s + dominant[i]! * SLOT_WEIGHT[g.slot], 0) / (area || 1)
-  if ((ctx.season === 'caldo' && lightness >= 0.65) || (ctx.season === 'freddo' && lightness <= 0.45)) score += 0.5
+  if ((ctx.season === 'hot' && lightness >= 0.65) || (ctx.season === 'cold' && lightness <= 0.45)) score += 0.5
   return score
 }

@@ -15,17 +15,17 @@ describe('isNeutral', () => {
 
 describe('colorFamily', () => {
   it.each([
-    ['#000000', 'nero'],
-    ['#f5f5f5', 'bianco'],
-    ['#808080', 'grigio'],
-    ['#1f2a44', 'blu_scuro'],
+    ['#000000', 'black'],
+    ['#f5f5f5', 'white'],
+    ['#808080', 'grey'],
+    ['#1f2a44', 'navy'],
     ['#d2b48c', 'beige'],
-    ['#5c4033', 'marrone'],
-    ['#228b22', 'verde'],
-    ['#d62828', 'rosso'],
-    ['#add8e6', 'azzurro'],
-    ['#ff8c00', 'arancione'],
-    ['#96bee1', 'azzurro'], // light blue shirt: blue hue but light
-    ['#4169e1', 'blu']
+    ['#5c4033', 'brown'],
+    ['#228b22', 'green'],
+    ['#d62828', 'red'],
+    ['#add8e6', 'light_blue'],
+    ['#ff8c00', 'orange'],
+    ['#96bee1', 'light_blue'], // light blue shirt: blue hue but light
+    ['#4169e1', 'blue']
   ])('%s → %s', (hex, expected) => expect(colorFamily(hex)).toBe(expected))
 })

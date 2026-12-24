@@ -8,7 +8,7 @@ import { HttpError } from './http'
 
 // Owner preferences, on the server so phone and PC agree.
 const schema = z.object({ gender: z.enum(GENDER_SETTINGS) }) satisfies z.ZodType<Settings>
-const DEFAULTS: Settings = { gender: 'entrambi' }
+const DEFAULTS: Settings = { gender: 'both' }
 
 export function getSettings(): Settings {
   const row = useDb().select().from(settings).where(eq(settings.key, 'gender')).get()

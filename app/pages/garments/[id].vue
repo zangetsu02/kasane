@@ -3,6 +3,9 @@ import { ArrowLeft, ArrowUpRight } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 import type { GarmentPatch } from '~~/shared/schemas'
 
+// Italian URL kept for the owner's links and bookmarks.
+definePageMeta({ path: '/capi/:id' })
+
 const route = useRoute()
 const id = route.params.id as string
 const { data: garment, error, refresh } = await useFetch<GarmentDTO>(`/api/garments/${id}`)

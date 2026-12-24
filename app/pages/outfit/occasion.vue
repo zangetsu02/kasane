@@ -5,17 +5,20 @@ import { outfitRule } from '~~/shared/outfit/score'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
 import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 
+// Italian URL kept for the owner's links and bookmarks.
+definePageMeta({ path: '/outfit/occasione' })
+
 useHead({ title: 'Cosa mi metto · Armadio' })
 
 // Italy: June–September hot, December–February cold, the rest in between.
 function seasonOfMonth(m = new Date().getMonth() + 1): Season {
-  if (m >= 6 && m <= 9) return 'caldo'
-  if (m === 12 || m <= 2) return 'freddo'
-  return 'mezza'
+  if (m >= 6 && m <= 9) return 'hot'
+  if (m === 12 || m <= 2) return 'cold'
+  return 'mild'
 }
 
 // Read on setup, so the first request already uses the saved style.
-const savedStyle = useStoredRef<Style>('armadio:style', 'streetwear', v => STYLES.find(s => s === v))
+const savedStyle = useStoredRef<Style>('armadio:style', 'streetwear', v => STYLES.find(s => s === currentId(v)))
 const style = ref<Style[]>([savedStyle.value])
 const season = ref<Season[]>([seasonOfMonth()])
 watch(style, ([s]) => { if (s) savedStyle.value = s })
@@ -27,7 +30,7 @@ const pinning = ref<Slot | null>(null)
 const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
 const { settings } = useSettings()
-const PIN_SLOTS = computed<Slot[]>(() => ['sopra_base', 'sopra_strato', 'capospalla', 'sotto', ...(settings.value.gender === 'uomo' ? [] : ['intero' as const]), 'piedi', 'testa', 'accessori'])
+const PIN_SLOTS = computed<Slot[]>(() => ['top', 'layer', 'outerwear', 'bottom', ...(settings.value.gender === 'men' ? [] : ['dress' as const]), 'feet', 'head', 'accessories'])
 
 const changeLink = (p: ProposalDTO) =>
   ({ path: '/outfit/nuovo', query: { items: p.garments.map(g => g.id).join(','), from: 'generated', ...occasion() } })

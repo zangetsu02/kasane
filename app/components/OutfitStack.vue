@@ -4,9 +4,9 @@ import { BODY_ORDER } from '~~/shared/domain'
 
 const props = defineProps<{ garments: GarmentDTO[], compact?: boolean }>()
 // Top to bottom like on a body; outerwear sits above the layers it covers.
-const ORDER = BODY_ORDER.filter(s => s !== 'accessori')
+const ORDER = BODY_ORDER.filter(s => s !== 'accessories')
 const body = computed(() => ORDER.flatMap(s => props.garments.filter(g => g.slot === s)))
-const extras = computed(() => props.garments.filter(g => g.slot === 'accessori'))
+const extras = computed(() => props.garments.filter(g => g.slot === 'accessories'))
 </script>
 
 <template>

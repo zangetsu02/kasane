@@ -62,17 +62,17 @@ describe('shop helpers', () => {
   it('guesses the shop category from the name', () => {
     const types = CATALOGUE
     const cases: [string, string | null][] = [
-      ['CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', 'camicie'],
+      ['CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', 'shirts'],
       ['GEL-NYC UNISEX - Sneakers basse - white/feather grey', 'sneakers'],
-      ['Vestito midi in raso', 'vestiti'],
-      ['Gonna a pieghe', 'gonne'],
-      ['Felpa con cappuccio oversize', 'felpe'],
-      ['Décolleté in pelle', 'scarpe-tacco'],
-      ['Bershka bomber in misto lana nero', 'giacche'],
-      ['Timberland PREMIUM 6-INCH BOOT', 'stivali'],
-      ['Cloud Stepper Sweatpants', 'tute-sport'],
-      ['Pantaloni ampi neri a pieghe', 'pantaloni'],
-      ['Tuta intera in denim', 'tute-intere'],
+      ['Vestito midi in raso', 'dresses'],
+      ['Gonna a pieghe', 'skirts'],
+      ['Felpa con cappuccio oversize', 'sweatshirts'],
+      ['Décolleté in pelle', 'heels'],
+      ['Bershka bomber in misto lana nero', 'jackets'],
+      ['Timberland PREMIUM 6-INCH BOOT', 'boots'],
+      ['Cloud Stepper Sweatpants', 'sportswear'],
+      ['Pantaloni ampi neri a pieghe', 'trousers'],
+      ['Tuta intera in denim', 'jumpsuits'],
       ['Abito in lana slim fit', null], // a men's suit, not a dress
       ['Profumo 50 ml', null]
     ]

@@ -114,32 +114,32 @@ export function suggestedIndex(images: string[]): number {
 // Words in shop product names → catalogue id (shared/domain.ts), used only when that category exists.
 // Category labels are matched too; the longest match wins.
 const SYNONYMS: Record<string, string> = {
-  't shirt': 't-shirt-top', 'tshirt': 't-shirt-top', 'maglietta': 't-shirt-top', 'tee': 't-shirt-top', 'top': 't-shirt-top', 'canotta': 't-shirt-top', 'blusa': 't-shirt-top', 'body': 't-shirt-top',
-  'camicia': 'camicie', 'camicetta': 'camicie', 'shirt': 'camicie',
-  'felpa': 'felpe', 'hoodie': 'felpe', 'sweatshirt': 'felpe',
-  'maglione': 'maglioni-cardigan', 'maglioncino': 'maglioni-cardigan', 'pullover': 'maglioni-cardigan', 'cardigan': 'maglioni-cardigan', 'maglia': 'maglioni-cardigan', 'dolcevita': 'maglioni-cardigan',
-  'smanicato': 'gilet',
-  'giacca': 'giacche', 'giubbotto': 'giacche', 'giubbino': 'giacche', 'bomber': 'giacche', 'piumino': 'giacche', 'jacket': 'giacche', 'overshirt': 'giacche',
-  'cappotto': 'cappotti', 'parka': 'cappotti', 'trench': 'cappotti', 'coat': 'cappotti',
-  'pantalone': 'pantaloni', 'chino': 'pantaloni', 'chinos': 'pantaloni', 'cargo': 'pantaloni', 'trousers': 'pantaloni',
+  't shirt': 't-shirts-tops', 'tshirt': 't-shirts-tops', 'maglietta': 't-shirts-tops', 'tee': 't-shirts-tops', 'top': 't-shirts-tops', 'canotta': 't-shirts-tops', 'blusa': 't-shirts-tops', 'body': 't-shirts-tops',
+  'camicia': 'shirts', 'camicetta': 'shirts', 'shirt': 'shirts',
+  'felpa': 'sweatshirts', 'hoodie': 'sweatshirts', 'sweatshirt': 'sweatshirts',
+  'maglione': 'sweaters-cardigans', 'maglioncino': 'sweaters-cardigans', 'pullover': 'sweaters-cardigans', 'cardigan': 'sweaters-cardigans', 'maglia': 'sweaters-cardigans', 'dolcevita': 'sweaters-cardigans',
+  'smanicato': 'vests',
+  'giacca': 'jackets', 'giubbotto': 'jackets', 'giubbino': 'jackets', 'bomber': 'jackets', 'piumino': 'jackets', 'jacket': 'jackets', 'overshirt': 'jackets',
+  'cappotto': 'coats', 'parka': 'coats', 'trench': 'coats', 'coat': 'coats',
+  'pantalone': 'trousers', 'chino': 'trousers', 'chinos': 'trousers', 'cargo': 'trousers', 'trousers': 'trousers',
   'pantaloncini': 'shorts', 'bermuda': 'shorts',
-  'tuta': 'tute-sport', 'jogger': 'tute-sport', 'joggers': 'tute-sport', 'sweatpants': 'tute-sport', 'leggings': 'tute-sport', 'pantaloni sportivi': 'tute-sport',
-  'gonna': 'gonne', 'minigonna': 'gonne', 'skirt': 'gonne',
-  'vestito': 'vestiti', 'dress': 'vestiti', // not "abito": in men's shop names it is a suit
-  'tuta intera': 'tute-intere', 'salopette': 'tute-intere', 'jumpsuit': 'tute-intere',
+  'tuta': 'sportswear', 'jogger': 'sportswear', 'joggers': 'sportswear', 'sweatpants': 'sportswear', 'leggings': 'sportswear', 'pantaloni sportivi': 'sportswear',
+  'gonna': 'skirts', 'minigonna': 'skirts', 'skirt': 'skirts',
+  'vestito': 'dresses', 'dress': 'dresses', // not "abito": in men's shop names it is a suit
+  'tuta intera': 'jumpsuits', 'salopette': 'jumpsuits', 'jumpsuit': 'jumpsuits',
   'sneaker': 'sneakers', 'scarpe da ginnastica': 'sneakers', 'trainers': 'sneakers',
-  'stivale': 'stivali', 'stivaletti': 'stivali', 'stivaletto': 'stivali', 'anfibi': 'stivali', 'boot': 'stivali', 'boots': 'stivali', 'chelsea': 'stivali',
-  'stringate': 'scarpe-eleganti', 'derby': 'scarpe-eleganti', 'oxford': 'scarpe-eleganti', 'brogue': 'scarpe-eleganti',
-  'mocassino': 'mocassini', 'loafer': 'mocassini', 'loafers': 'mocassini',
-  'sandalo': 'sandali-ciabatte', 'sandali': 'sandali-ciabatte', 'ciabatte': 'sandali-ciabatte', 'infradito': 'sandali-ciabatte', 'slides': 'sandali-ciabatte',
-  'decollete': 'scarpe-tacco', 'tacco': 'scarpe-tacco', 'tacchi': 'scarpe-tacco', 'slingback': 'scarpe-tacco',
-  'ballerina': 'ballerine', 'mary jane': 'ballerine',
-  'cappello': 'cappelli', 'berretto': 'cappelli', 'cappellino': 'cappelli', 'cap': 'cappelli', 'beanie': 'cappelli', 'cuffia': 'cappelli', 'bucket hat': 'cappelli',
-  'borsa': 'borse-zaini', 'zaino': 'borse-zaini', 'marsupio': 'borse-zaini', 'tote': 'borse-zaini', 'pochette': 'borse-zaini',
-  'cintura': 'cinture', 'belt': 'cinture',
-  'occhiali da sole': 'occhiali', 'sunglasses': 'occhiali',
-  'orologio': 'orologi-gioielli', 'collana': 'orologi-gioielli', 'bracciale': 'orologi-gioielli', 'anello': 'orologi-gioielli', 'orecchini': 'orologi-gioielli',
-  'sciarpa': 'sciarpe-guanti', 'guanti': 'sciarpe-guanti', 'foulard': 'sciarpe-guanti', 'scaldacollo': 'sciarpe-guanti'
+  'stivale': 'boots', 'stivaletti': 'boots', 'stivaletto': 'boots', 'anfibi': 'boots', 'boot': 'boots', 'boots': 'boots', 'chelsea': 'boots',
+  'stringate': 'dress-shoes', 'derby': 'dress-shoes', 'oxford': 'dress-shoes', 'brogue': 'dress-shoes',
+  'mocassino': 'loafers', 'loafer': 'loafers', 'loafers': 'loafers',
+  'sandalo': 'sandals-slides', 'sandali': 'sandals-slides', 'ciabatte': 'sandals-slides', 'infradito': 'sandals-slides', 'slides': 'sandals-slides',
+  'decollete': 'heels', 'tacco': 'heels', 'tacchi': 'heels', 'slingback': 'heels',
+  'ballerina': 'ballet-flats', 'mary jane': 'ballet-flats',
+  'cappello': 'hats-caps', 'berretto': 'hats-caps', 'cappellino': 'hats-caps', 'cap': 'hats-caps', 'beanie': 'hats-caps', 'cuffia': 'hats-caps', 'bucket hat': 'hats-caps',
+  'borsa': 'bags-backpacks', 'zaino': 'bags-backpacks', 'marsupio': 'bags-backpacks', 'tote': 'bags-backpacks', 'pochette': 'bags-backpacks',
+  'cintura': 'belts', 'belt': 'belts',
+  'occhiali da sole': 'glasses', 'sunglasses': 'glasses',
+  'orologio': 'watches-jewellery', 'collana': 'watches-jewellery', 'bracciale': 'watches-jewellery', 'anello': 'watches-jewellery', 'orecchini': 'watches-jewellery',
+  'sciarpa': 'scarves-gloves', 'guanti': 'scarves-gloves', 'foulard': 'scarves-gloves', 'scaldacollo': 'scarves-gloves'
 }
 
 // Lower case, no accents, words separated by single spaces: how names and synonyms are compared.

@@ -3,7 +3,7 @@ import type { Settings } from '~~/shared/types'
 
 /** Owner settings, shared by every page; saved on the server so phone and PC agree. */
 export function useSettings() {
-  const { data } = useFetch<Settings>('/api/settings', { key: 'settings', default: () => ({ gender: 'entrambi' as const }) })
+  const { data } = useFetch<Settings>('/api/settings', { key: 'settings', default: () => ({ gender: 'both' as const }) })
   async function save(next: Settings) {
     data.value = await $fetch<Settings>('/api/settings', { method: 'PUT', body: next })
   }

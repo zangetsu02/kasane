@@ -8,13 +8,13 @@ afterEach(() => env.cleanup())
 
 describe('settings', () => {
   it('shows both genders until the owner picks one', () => {
-    expect(getSettings()).toEqual({ gender: 'entrambi' })
+    expect(getSettings()).toEqual({ gender: 'both' })
   })
   it('remembers the chosen gender', () => {
-    expect(saveSettings({ gender: 'donna' })).toEqual({ gender: 'donna' })
-    expect(getSettings()).toEqual({ gender: 'donna' })
-    saveSettings({ gender: 'uomo' })
-    expect(getSettings()).toEqual({ gender: 'uomo' })
+    expect(saveSettings({ gender: 'women' })).toEqual({ gender: 'women' })
+    expect(getSettings()).toEqual({ gender: 'women' })
+    saveSettings({ gender: 'men' })
+    expect(getSettings()).toEqual({ gender: 'men' })
   })
   it('refuses an unknown value with 422', () => {
     expect(() => saveSettings({ gender: 'bambino' })).toThrow(expect.objectContaining({ statusCode: 422 }))

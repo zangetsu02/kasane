@@ -13,7 +13,7 @@ const picking = ref<Slot | null>(null)
 const { settings } = useSettings()
 // A men-only wardrobe has no dresses: hide that row unless an outfit already has one.
 const rows = computed(() => BODY_ORDER
-  .filter(slot => slot !== 'intero' || settings.value.gender !== 'uomo' || picked.value.some(g => g.slot === 'intero'))
+  .filter(slot => slot !== 'dress' || settings.value.gender !== 'men' || picked.value.some(g => g.slot === 'dress'))
   .map(slot => ({ slot, garments: picked.value.filter(g => g.slot === slot) })))
 const check = computed(() => validateOutfit(picked.value.map(g => ({ slot: g.slot!, garmentId: g.id }))))
 const reason = computed(() => check.value.missing.length ? `Manca: ${check.value.missing.map(s => SLOT_LABELS[s]).join(', ')}` : '')
@@ -34,7 +34,7 @@ const save = () => emit('save', { name: name.value.trim() || null, items: picked
             <button type="button" class="link text-mute" :aria-label="`Togli ${g.typeLabel}`" @click="removeGarment(g.id)">Togli</button>
           </div>
         </div>
-        <button type="button" class="link shrink-0 px-2" @click="picking = r.slot">{{ r.garments.length && r.slot !== 'accessori' ? 'Cambia' : 'Scegli' }}</button>
+        <button type="button" class="link shrink-0 px-2" @click="picking = r.slot">{{ r.garments.length && r.slot !== 'accessories' ? 'Cambia' : 'Scegli' }}</button>
       </li>
     </ul>
     <aside class="space-y-5 md:sticky md:top-6 md:self-start">

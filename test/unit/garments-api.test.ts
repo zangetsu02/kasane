@@ -43,15 +43,15 @@ describe('patchGarment', () => {
 
   it('confirms with the slot taken from the type', async () => {
     await seed('g1')
-    patchGarment('g1', { typeId: 'jeans', styles: ['casual', 'minimal'], seasons: ['mezza'], confirm: true })
-    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'sotto', styles: ['casual', 'minimal'] })
+    patchGarment('g1', { typeId: 'jeans', styles: ['casual', 'minimal'], seasons: ['mild'], confirm: true })
+    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'bottom', styles: ['casual', 'minimal'] })
     expect(row('g1').confirmedAt).toBeTypeOf('number')
   })
 
   it('updates the slot when the type of a ready garment changes', async () => {
-    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'sotto', styles: ['casual'], seasons: ['caldo'] })
+    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'bottom', styles: ['casual'], seasons: ['hot'] })
     patchGarment('g1', { typeId: 'sneakers' })
-    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'piedi' })
+    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'feet' })
   })
 
   it('rejects colours whose weights do not sum to 1', async () => {
@@ -66,40 +66,40 @@ describe('patchGarment', () => {
 
 describe('listGarments', () => {
   it('returns only ready garments by default', async () => {
-    await seed('r', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
+    await seed('r', { status: 'ready', typeId: 'jeans', slot: 'bottom' })
     await seed('v')
     expect(listGarments({}).map(g => g.id)).toEqual(['r'])
   })
 
   it('filters by colour family on any colour', async () => {
-    await seed('navy2', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
-    await seed('red', { status: 'ready', typeId: 'jeans', slot: 'sotto', colors: [{ hex: '#d62828', weight: 1 }] })
-    expect(listGarments({ family: 'blu_scuro' }).map(g => g.id)).toEqual(['navy2'])
+    await seed('navy2', { status: 'ready', typeId: 'jeans', slot: 'bottom' })
+    await seed('red', { status: 'ready', typeId: 'jeans', slot: 'bottom', colors: [{ hex: '#d62828', weight: 1 }] })
+    expect(listGarments({ family: 'navy' }).map(g => g.id)).toEqual(['navy2'])
   })
 
   it('gives a garment the starting styles of its category when it has none yet', async () => {
     await seed('g1')
-    patchGarment('g1', { typeId: 'tute-sport' })
+    patchGarment('g1', { typeId: 'sportswear' })
     expect(row('g1').styles).toEqual(['sport', 'streetwear'])
     patchGarment('g1', { styles: ['casual'] })
-    patchGarment('g1', { typeId: 'felpe' })
+    patchGarment('g1', { typeId: 'sweatshirts' })
     expect(row('g1').styles).toEqual(['casual']) // chosen by the owner: kept
   })
 
   it('confirms with the starting styles when the owner picks only the category', async () => {
     await seed('g2')
-    patchGarment('g2', { typeId: 'felpe', seasons: ['mezza'], confirm: true })
+    patchGarment('g2', { typeId: 'sweatshirts', seasons: ['mild'], confirm: true })
     expect(row('g2')).toMatchObject({ status: 'ready', styles: ['streetwear', 'casual'] })
   })
 
   it('filters by category', async () => {
-    await seed('j', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
-    await seed('p', { status: 'ready', typeId: 'pantaloni', slot: 'sotto' })
-    expect(listGarments({ typeId: 'pantaloni' }).map(g => g.id)).toEqual(['p'])
+    await seed('j', { status: 'ready', typeId: 'jeans', slot: 'bottom' })
+    await seed('p', { status: 'ready', typeId: 'trousers', slot: 'bottom' })
+    expect(listGarments({ typeId: 'trousers' }).map(g => g.id)).toEqual(['p'])
   })
 
   it('exposes urls and the type label', async () => {
-    await seed('r', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
+    await seed('r', { status: 'ready', typeId: 'jeans', slot: 'bottom' })
     expect(listGarments({})[0]).toMatchObject({ cutoutUrl: '/images/r/cutout.webp', typeLabel: 'Jeans' })
   })
 
@@ -127,7 +127,7 @@ describe('createGarment', () => {
 
 describe('garmentQuerySchema', () => {
   it('accepts the filters the app sends and refuses unknown values', () => {
-    expect(garmentQuerySchema.parse({ status: 'review', family: 'blu_scuro' })).toEqual({ status: 'review', family: 'blu_scuro' })
+    expect(garmentQuerySchema.parse({ status: 'review', family: 'navy' })).toEqual({ status: 'review', family: 'navy' })
     expect(garmentQuerySchema.safeParse({ slot: 'nowhere' }).success).toBe(false)
   })
 })
@@ -148,7 +148,7 @@ describe('deleteGarment / retryGarment / counts', () => {
   })
 
   it('refuses to re-cut a garment that is already in the wardrobe', async () => {
-    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
+    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'bottom' })
     expect(httpError(() => retryGarment('g1', noQueue)).statusCode).toBe(409)
     expect(row('g1').status).toBe('ready')
   })
@@ -164,14 +164,14 @@ describe('deleteGarment / retryGarment / counts', () => {
 
 describe('createType', () => {
   it('adds a custom category in the section of its slot and refuses an existing name', () => {
-    expect(createType({ slot: 'piedi', label: 'Scarpe da trekking' })).toMatchObject({ slot: 'piedi', section: 'scarpe', gender: 'tutti', builtin: false })
-    expect(httpError(() => createType({ slot: 'sotto', label: 'mocassini' })).statusCode).toBe(409)
+    expect(createType({ slot: 'feet', label: 'Scarpe da trekking' })).toMatchObject({ slot: 'feet', section: 'shoes', gender: 'all', builtin: false })
+    expect(httpError(() => createType({ slot: 'bottom', label: 'mocassini' })).statusCode).toBe(409)
   })
   it('lists categories in shop order, custom ones last in their section', () => {
-    createType({ slot: 'piedi', label: 'Scarpe da trekking' })
+    createType({ slot: 'feet', label: 'Scarpe da trekking' })
     const ids = listTypes().map(t => t.id)
-    expect(ids.slice(0, 2)).toEqual(['t-shirt-top', 'camicie'])
-    expect(ids.indexOf('ballerine')).toBeLessThan(ids.findIndex(id => !CATALOGUE.some(c => c.id === id)))
-    expect(ids.findIndex(id => !CATALOGUE.some(c => c.id === id))).toBeLessThan(ids.indexOf('cappelli'))
+    expect(ids.slice(0, 2)).toEqual(['t-shirts-tops', 'shirts'])
+    expect(ids.indexOf('ballet-flats')).toBeLessThan(ids.findIndex(id => !CATALOGUE.some(c => c.id === id)))
+    expect(ids.findIndex(id => !CATALOGUE.some(c => c.id === id))).toBeLessThan(ids.indexOf('hats-caps'))
   })
 })

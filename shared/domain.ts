@@ -1,15 +1,15 @@
 // Where a garment goes in an outfit. Internal: the owner sees shop categories (CATALOGUE).
-// intero = dress or jumpsuit, standing in for sopra_base + sotto together.
-export const SLOTS = ['testa', 'sopra_base', 'sopra_strato', 'capospalla', 'sotto', 'intero', 'piedi', 'accessori'] as const
+// dress = a dress or jumpsuit, standing in for top + bottom together.
+export const SLOTS = ['head', 'top', 'layer', 'outerwear', 'bottom', 'dress', 'feet', 'accessories'] as const
 export type Slot = typeof SLOTS[number]
-export const REQUIRED_SLOTS = ['sopra_base', 'sotto', 'piedi'] as const satisfies readonly Slot[]
+export const REQUIRED_SLOTS = ['top', 'bottom', 'feet'] as const satisfies readonly Slot[]
 /** Slots from head to feet: how outfits are drawn, listed and built. */
-export const BODY_ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'intero', 'piedi', 'accessori']
-export const SINGLE_SLOTS = SLOTS.filter(s => s !== 'accessori') as Exclude<Slot, 'accessori'>[]
+export const BODY_ORDER: Slot[] = ['head', 'outerwear', 'layer', 'top', 'bottom', 'dress', 'feet', 'accessories']
+export const SINGLE_SLOTS = SLOTS.filter(s => s !== 'accessories') as Exclude<Slot, 'accessories'>[]
 
-export const STYLES = ['streetwear', 'casual', 'sport', 'minimal', 'elegante'] as const
+export const STYLES = ['streetwear', 'casual', 'sport', 'minimal', 'elegant'] as const
 export type Style = typeof STYLES[number]
-export const SEASONS = ['caldo', 'mezza', 'freddo'] as const
+export const SEASONS = ['hot', 'mild', 'cold'] as const
 export type Season = typeof SEASONS[number]
 export const STATUSES = ['processing', 'review', 'ready', 'error'] as const
 export type GarmentStatus = typeof STATUSES[number]
@@ -17,89 +17,77 @@ export type GarmentStatus = typeof STATUSES[number]
 export type GarmentColor = { hex: string, weight: number }
 
 export const SLOT_LABELS: Record<Slot, string> = {
-  testa: 'Testa', sopra_base: 'Sopra', sopra_strato: 'Secondo strato', capospalla: 'Giacca o cappotto',
-  sotto: 'Sotto', intero: 'Vestito o tuta', piedi: 'Scarpe', accessori: 'Accessori'
+  head: 'Testa', top: 'Sopra', layer: 'Secondo strato', outerwear: 'Giacca o cappotto',
+  bottom: 'Sotto', dress: 'Vestito o tuta', feet: 'Scarpe', accessories: 'Accessori'
 }
-export const STYLE_LABELS: Record<Style, string> = { streetwear: 'Streetwear', casual: 'Casual', sport: 'Sport', minimal: 'Minimal', elegante: 'Elegante' }
+export const STYLE_LABELS: Record<Style, string> = { streetwear: 'Streetwear', casual: 'Casual', sport: 'Sport', minimal: 'Minimal', elegant: 'Elegante' }
 // Styles that can share an outfit. Sport and Elegante never meet.
 export const NEAR_STYLES: Record<Style, Style[]> = {
   streetwear: ['casual', 'sport'], casual: ['streetwear', 'sport', 'minimal'], sport: ['streetwear', 'casual'],
-  minimal: ['casual', 'elegante'], elegante: ['minimal']
+  minimal: ['casual', 'elegant'], elegant: ['minimal']
 }
 export const nearStyle = (a: Style, b: Style) => a === b || NEAR_STYLES[a].includes(b)
 /** Two garments go together when some style of one is the same as, or near, some style of the other. */
 export const stylesMeet = (a: Style[], b: Style[]) => a.some(x => b.some(y => nearStyle(x, y)))
-export const SEASON_LABELS: Record<Season, string> = { caldo: 'Caldo', mezza: 'Mezza stagione', freddo: 'Freddo' }
+export const SEASON_LABELS: Record<Season, string> = { hot: 'Caldo', mild: 'Mezza stagione', cold: 'Freddo' }
 
-export const SECTIONS = ['abbigliamento', 'scarpe', 'accessori'] as const
+export const SECTIONS = ['clothing', 'shoes', 'accessories'] as const
 export type Section = typeof SECTIONS[number]
-export const SECTION_LABELS: Record<Section, string> = { abbigliamento: 'Abbigliamento', scarpe: 'Scarpe', accessori: 'Accessori' }
-export const sectionForSlot = (slot: Slot): Section => slot === 'piedi' ? 'scarpe' : slot === 'testa' || slot === 'accessori' ? 'accessori' : 'abbigliamento'
+export const SECTION_LABELS: Record<Section, string> = { clothing: 'Abbigliamento', shoes: 'Scarpe', accessories: 'Accessori' }
+export const sectionForSlot = (slot: Slot): Section => slot === 'feet' ? 'shoes' : slot === 'head' || slot === 'accessories' ? 'accessories' : 'clothing'
 
-export const GENDERS = ['tutti', 'uomo', 'donna'] as const
+export const GENDERS = ['all', 'men', 'women'] as const
 export type Gender = typeof GENDERS[number]
-export const GENDER_SETTINGS = ['uomo', 'donna', 'entrambi'] as const
+export const GENDER_SETTINGS = ['men', 'women', 'both'] as const
 export type GenderSetting = typeof GENDER_SETTINGS[number]
-export const GENDER_SETTING_LABELS: Record<GenderSetting, string> = { uomo: 'Uomo', donna: 'Donna', entrambi: 'Entrambi' }
-export const showsGender = (setting: GenderSetting, g: Gender) => g === 'tutti' || setting === 'entrambi' || g === setting
+export const GENDER_SETTING_LABELS: Record<GenderSetting, string> = { men: 'Uomo', women: 'Donna', both: 'Entrambi' }
+export const showsGender = (setting: GenderSetting, g: Gender) => g === 'all' || setting === 'both' || g === setting
 
 /** Shop-style categories, in shop order (Zalando/ASOS). The migration seeds them; ids are stable. */
 export const CATALOGUE: { id: string, label: string, section: Section, gender: Gender, slot: Slot }[] = [
-  { id: 't-shirt-top', label: 'T-shirt e top', section: 'abbigliamento', gender: 'tutti', slot: 'sopra_base' },
-  { id: 'camicie', label: 'Camicie', section: 'abbigliamento', gender: 'tutti', slot: 'sopra_base' },
-  { id: 'polo', label: 'Polo', section: 'abbigliamento', gender: 'uomo', slot: 'sopra_base' },
-  { id: 'felpe', label: 'Felpe', section: 'abbigliamento', gender: 'tutti', slot: 'sopra_strato' },
-  { id: 'maglioni-cardigan', label: 'Maglioni e cardigan', section: 'abbigliamento', gender: 'tutti', slot: 'sopra_strato' },
-  { id: 'gilet', label: 'Gilet', section: 'abbigliamento', gender: 'tutti', slot: 'sopra_strato' },
-  { id: 'blazer', label: 'Blazer', section: 'abbigliamento', gender: 'tutti', slot: 'capospalla' },
-  { id: 'giacche', label: 'Giacche', section: 'abbigliamento', gender: 'tutti', slot: 'capospalla' },
-  { id: 'cappotti', label: 'Cappotti', section: 'abbigliamento', gender: 'tutti', slot: 'capospalla' },
-  { id: 'pantaloni', label: 'Pantaloni', section: 'abbigliamento', gender: 'tutti', slot: 'sotto' },
-  { id: 'jeans', label: 'Jeans', section: 'abbigliamento', gender: 'tutti', slot: 'sotto' },
-  { id: 'shorts', label: 'Shorts', section: 'abbigliamento', gender: 'tutti', slot: 'sotto' },
-  { id: 'tute-sport', label: 'Tute e sport', section: 'abbigliamento', gender: 'tutti', slot: 'sotto' },
-  { id: 'gonne', label: 'Gonne', section: 'abbigliamento', gender: 'donna', slot: 'sotto' },
-  { id: 'vestiti', label: 'Vestiti', section: 'abbigliamento', gender: 'donna', slot: 'intero' },
-  { id: 'tute-intere', label: 'Tute intere', section: 'abbigliamento', gender: 'donna', slot: 'intero' },
-  { id: 'sneakers', label: 'Sneakers', section: 'scarpe', gender: 'tutti', slot: 'piedi' },
-  { id: 'stivali', label: 'Stivali', section: 'scarpe', gender: 'tutti', slot: 'piedi' },
-  { id: 'scarpe-eleganti', label: 'Scarpe eleganti', section: 'scarpe', gender: 'uomo', slot: 'piedi' },
-  { id: 'mocassini', label: 'Mocassini', section: 'scarpe', gender: 'uomo', slot: 'piedi' },
-  { id: 'sandali-ciabatte', label: 'Sandali e ciabatte', section: 'scarpe', gender: 'tutti', slot: 'piedi' },
-  { id: 'scarpe-tacco', label: 'Scarpe col tacco', section: 'scarpe', gender: 'donna', slot: 'piedi' },
-  { id: 'ballerine', label: 'Ballerine', section: 'scarpe', gender: 'donna', slot: 'piedi' },
-  { id: 'cappelli', label: 'Cappelli e berretti', section: 'accessori', gender: 'tutti', slot: 'testa' },
-  { id: 'borse-zaini', label: 'Borse e zaini', section: 'accessori', gender: 'tutti', slot: 'accessori' },
-  { id: 'cinture', label: 'Cinture', section: 'accessori', gender: 'tutti', slot: 'accessori' },
-  { id: 'occhiali', label: 'Occhiali', section: 'accessori', gender: 'tutti', slot: 'accessori' },
-  { id: 'orologi-gioielli', label: 'Orologi e gioielli', section: 'accessori', gender: 'tutti', slot: 'accessori' },
-  { id: 'sciarpe-guanti', label: 'Sciarpe e guanti', section: 'accessori', gender: 'tutti', slot: 'accessori' }
+  { id: 't-shirts-tops', label: 'T-shirt e top', section: 'clothing', gender: 'all', slot: 'top' },
+  { id: 'shirts', label: 'Camicie', section: 'clothing', gender: 'all', slot: 'top' },
+  { id: 'polos', label: 'Polo', section: 'clothing', gender: 'men', slot: 'top' },
+  { id: 'sweatshirts', label: 'Felpe', section: 'clothing', gender: 'all', slot: 'layer' },
+  { id: 'sweaters-cardigans', label: 'Maglioni e cardigan', section: 'clothing', gender: 'all', slot: 'layer' },
+  { id: 'vests', label: 'Gilet', section: 'clothing', gender: 'all', slot: 'layer' },
+  { id: 'blazers', label: 'Blazer', section: 'clothing', gender: 'all', slot: 'outerwear' },
+  { id: 'jackets', label: 'Giacche', section: 'clothing', gender: 'all', slot: 'outerwear' },
+  { id: 'coats', label: 'Cappotti', section: 'clothing', gender: 'all', slot: 'outerwear' },
+  { id: 'trousers', label: 'Pantaloni', section: 'clothing', gender: 'all', slot: 'bottom' },
+  { id: 'jeans', label: 'Jeans', section: 'clothing', gender: 'all', slot: 'bottom' },
+  { id: 'shorts', label: 'Shorts', section: 'clothing', gender: 'all', slot: 'bottom' },
+  { id: 'sportswear', label: 'Tute e sport', section: 'clothing', gender: 'all', slot: 'bottom' },
+  { id: 'skirts', label: 'Gonne', section: 'clothing', gender: 'women', slot: 'bottom' },
+  { id: 'dresses', label: 'Vestiti', section: 'clothing', gender: 'women', slot: 'dress' },
+  { id: 'jumpsuits', label: 'Tute intere', section: 'clothing', gender: 'women', slot: 'dress' },
+  { id: 'sneakers', label: 'Sneakers', section: 'shoes', gender: 'all', slot: 'feet' },
+  { id: 'boots', label: 'Stivali', section: 'shoes', gender: 'all', slot: 'feet' },
+  { id: 'dress-shoes', label: 'Scarpe eleganti', section: 'shoes', gender: 'men', slot: 'feet' },
+  { id: 'loafers', label: 'Mocassini', section: 'shoes', gender: 'men', slot: 'feet' },
+  { id: 'sandals-slides', label: 'Sandali e ciabatte', section: 'shoes', gender: 'all', slot: 'feet' },
+  { id: 'heels', label: 'Scarpe col tacco', section: 'shoes', gender: 'women', slot: 'feet' },
+  { id: 'ballet-flats', label: 'Ballerine', section: 'shoes', gender: 'women', slot: 'feet' },
+  { id: 'hats-caps', label: 'Cappelli e berretti', section: 'accessories', gender: 'all', slot: 'head' },
+  { id: 'bags-backpacks', label: 'Borse e zaini', section: 'accessories', gender: 'all', slot: 'accessories' },
+  { id: 'belts', label: 'Cinture', section: 'accessories', gender: 'all', slot: 'accessories' },
+  { id: 'glasses', label: 'Occhiali', section: 'accessories', gender: 'all', slot: 'accessories' },
+  { id: 'watches-jewellery', label: 'Orologi e gioielli', section: 'accessories', gender: 'all', slot: 'accessories' },
+  { id: 'scarves-gloves', label: 'Sciarpe e guanti', section: 'accessories', gender: 'all', slot: 'accessories' }
 ]
 
-/** Old builtin type id → catalogue id (migration 0003). */
-export const OLD_TYPE_MAP: Record<string, string> = {
-  'testa-cappello': 'cappelli', 'testa-berretto': 'cappelli', 'testa-cappellino': 'cappelli',
-  'sopra_base-t-shirt': 't-shirt-top', 'sopra_base-canotta': 't-shirt-top', 'sopra_base-camicia': 'camicie', 'sopra_base-polo': 'polo',
-  'sopra_strato-maglione': 'maglioni-cardigan', 'sopra_strato-cardigan': 'maglioni-cardigan', 'sopra_strato-felpa': 'felpe', 'sopra_strato-gilet': 'gilet',
-  'capospalla-giacca': 'giacche', 'capospalla-piumino': 'giacche', 'capospalla-blazer': 'blazer', 'capospalla-cappotto': 'cappotti',
-  'sotto-pantaloni': 'pantaloni', 'sotto-jeans': 'jeans', 'sotto-gonna': 'gonne', 'sotto-shorts': 'shorts',
-  'piedi-scarpe': 'scarpe-eleganti', 'piedi-sneakers': 'sneakers', 'piedi-stivali': 'stivali',
-  'accessori-cintura': 'cinture', 'accessori-borsa': 'borse-zaini', 'accessori-orologio': 'orologi-gioielli',
-  'accessori-sciarpa': 'sciarpe-guanti', 'accessori-occhiali': 'occhiali'
-}
-
 /** Outerwear categories still offered in the heat, over an elegant or minimal outfit: a blazer or a light jacket. */
-export const HEAT_OUTERWEAR_TYPE_IDS = ['blazer', 'giacche']
+export const HEAT_OUTERWEAR_TYPE_IDS = ['blazers', 'jackets']
 
 // Starting styles per catalogue category; the owner corrects the exceptions.
 const CATEGORY_STYLES: Record<string, Style[]> = {
-  't-shirt-top': ['streetwear', 'casual'], 'felpe': ['streetwear', 'casual'], 'sneakers': ['streetwear', 'casual'], 'cappelli': ['streetwear', 'casual'],
-  'giacche': ['streetwear', 'casual'], 'tute-sport': ['sport', 'streetwear'],
-  'camicie': ['casual'], 'polo': ['casual'], 'maglioni-cardigan': ['casual'], 'gilet': ['casual'], 'pantaloni': ['casual'], 'jeans': ['casual'],
-  'shorts': ['casual'], 'stivali': ['casual'], 'sandali-ciabatte': ['casual'],
-  'cappotti': ['casual', 'minimal'], 'gonne': ['casual', 'minimal'], 'vestiti': ['casual', 'minimal'], 'tute-intere': ['casual', 'minimal'], 'ballerine': ['casual', 'minimal'],
-  'blazer': ['elegante', 'minimal'], 'scarpe-eleganti': ['elegante', 'minimal'], 'mocassini': ['elegante', 'minimal'], 'scarpe-tacco': ['elegante', 'minimal'],
-  'borse-zaini': ['casual', 'minimal', 'streetwear'], 'cinture': ['casual', 'minimal', 'streetwear'], 'occhiali': ['casual', 'minimal', 'streetwear'],
-  'orologi-gioielli': ['casual', 'minimal', 'streetwear'], 'sciarpe-guanti': ['casual', 'minimal', 'streetwear']
+  't-shirts-tops': ['streetwear', 'casual'], 'sweatshirts': ['streetwear', 'casual'], 'sneakers': ['streetwear', 'casual'], 'hats-caps': ['streetwear', 'casual'],
+  'jackets': ['streetwear', 'casual'], 'sportswear': ['sport', 'streetwear'],
+  'shirts': ['casual'], 'polos': ['casual'], 'sweaters-cardigans': ['casual'], 'vests': ['casual'], 'trousers': ['casual'], 'jeans': ['casual'],
+  'shorts': ['casual'], 'boots': ['casual'], 'sandals-slides': ['casual'],
+  'coats': ['casual', 'minimal'], 'skirts': ['casual', 'minimal'], 'dresses': ['casual', 'minimal'], 'jumpsuits': ['casual', 'minimal'], 'ballet-flats': ['casual', 'minimal'],
+  'blazers': ['elegant', 'minimal'], 'dress-shoes': ['elegant', 'minimal'], 'loafers': ['elegant', 'minimal'], 'heels': ['elegant', 'minimal'],
+  'bags-backpacks': ['casual', 'minimal', 'streetwear'], 'belts': ['casual', 'minimal', 'streetwear'], 'glasses': ['casual', 'minimal', 'streetwear'],
+  'watches-jewellery': ['casual', 'minimal', 'streetwear'], 'scarves-gloves': ['casual', 'minimal', 'streetwear']
 }
 export const defaultStyles = (typeId: string | null | undefined): Style[] => [...(typeId ? CATEGORY_STYLES[typeId] ?? [] : [])]

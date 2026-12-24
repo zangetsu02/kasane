@@ -4,6 +4,9 @@ import type { GarmentDTO } from '~~/shared/types'
 import type { GarmentPatch } from '~~/shared/schemas'
 import { SEASONS, type Season } from '~~/shared/domain'
 
+// Italian URL kept for the owner's links and bookmarks.
+definePageMeta({ path: '/da-rivedere' })
+
 useHead({ title: 'Da rivedere · Armadio' })
 const { data: queue, refresh: refreshQueue } = await useFetch<GarmentDTO[]>('/api/garments', { query: { status: 'review' }, default: () => [] })
 const { counts, refresh: refreshCounts } = useCounts()
@@ -21,7 +24,7 @@ const { busy, error, fields: errors, run } = useSaveAction('Operazione non riusc
 // Styles come from the category instead (defaultStyles), so only seasons are remembered.
 const defaults = useStoredRef<{ seasons: Season[] } | undefined>('armadio:last-confirmed-v2', undefined, (v) => {
   const seasons = (v as { seasons?: unknown } | null)?.seasons
-  return Array.isArray(seasons) ? { seasons: seasons.filter((s): s is Season => SEASONS.some(x => x === s)) } : undefined
+  return Array.isArray(seasons) ? { seasons: seasons.map(currentId).filter((s): s is Season => SEASONS.some(x => x === s)) } : undefined
 })
 
 const act = (fn: () => Promise<unknown>) => run(async () => {

@@ -2,6 +2,9 @@
 import { Camera, ImagePlus } from '@lucide/vue'
 import { sharedUrl } from '~~/shared/share'
 
+// Italian URL kept: links, bookmarks and the Android share target use it.
+definePageMeta({ path: '/carica' })
+
 useHead({ title: 'Carica · Armadio' })
 const { add, items } = useUploader()
 const { refresh } = useCounts()

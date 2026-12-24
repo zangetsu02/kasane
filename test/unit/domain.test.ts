@@ -4,16 +4,16 @@ import { BODY_ORDER, CATALOGUE, SLOTS, defaultStyles, stylesMeet } from '../../s
 describe('BODY_ORDER', () => {
   it('places every slot, dresses included, from head to feet', () => {
     expect([...BODY_ORDER].sort()).toEqual([...SLOTS].sort())
-    expect(BODY_ORDER.indexOf('intero')).toBeGreaterThan(BODY_ORDER.indexOf('sotto'))
-    expect(BODY_ORDER.indexOf('intero')).toBeLessThan(BODY_ORDER.indexOf('piedi'))
+    expect(BODY_ORDER.indexOf('dress')).toBeGreaterThan(BODY_ORDER.indexOf('bottom'))
+    expect(BODY_ORDER.indexOf('dress')).toBeLessThan(BODY_ORDER.indexOf('feet'))
   })
 })
 
 describe('styles', () => {
-  it('lets near styles meet and keeps sport away from elegante', () => {
-    expect(stylesMeet(['streetwear', 'sport'], ['casual', 'elegante'])).toBe(true)
-    expect(stylesMeet(['sport'], ['elegante'])).toBe(false)
-    expect(stylesMeet(['minimal'], ['elegante'])).toBe(true)
+  it('lets near styles meet and keeps sport away from elegant', () => {
+    expect(stylesMeet(['streetwear', 'sport'], ['casual', 'elegant'])).toBe(true)
+    expect(stylesMeet(['sport'], ['elegant'])).toBe(false)
+    expect(stylesMeet(['minimal'], ['elegant'])).toBe(true)
     expect(stylesMeet(['streetwear'], ['minimal'])).toBe(false)
   })
   it('starts each category with styles', () => {

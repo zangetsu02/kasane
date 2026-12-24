@@ -6,8 +6,8 @@ export const garmentTypes = sqliteTable('garment_types', {
   slot: text('slot').$type<Slot>().notNull(),
   label: text('label').notNull(),
   builtin: integer('builtin', { mode: 'boolean' }).notNull().default(false),
-  section: text('section').$type<Section>().notNull().default('abbigliamento'),
-  gender: text('gender').$type<Gender>().notNull().default('tutti'),
+  section: text('section').$type<Section>().notNull().default('clothing'),
+  gender: text('gender').$type<Gender>().notNull().default('all'),
   position: integer('position').notNull().default(1000)
 })
 
