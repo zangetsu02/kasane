@@ -29,8 +29,11 @@ const isGreen = (h: number) => h >= 125 && h <= 165
 const PALETTE_BONUS: Record<number | 'own', number> = { 2: 0.75, 3: 1.25, 4: 1.75, own: 2 }
 
 // The owner's liked outfits carry one patterned piece (camo, check, a graphic) and keep the rest plain.
-const STATEMENT_VISIBLE = 0.5 // a tee under a sweatshirt (0.36) is a hem, not a statement
-const TWO_STATEMENTS = 1.5
+const STATEMENT_VISIBLE = 0.5 // a graphic tee under a sweatshirt (0.36) is a hem, not a statement
+// An all-over pattern shows wherever the garment does: a check shirt under a knit and a coat still has its collar and cuffs.
+const ALL_OVER_VISIBLE = 0.15
+// More than a tried colour combination adds (PALETTE_BONUS), so two loud pieces never win on colour alone.
+const TWO_STATEMENTS = 3
 const WIDE_BOTTOM = 0.25 // wide or baggy trousers in ten of the owner's eleven liked outfits
 
 /** The owner's taste from the settings: rules turned off and their own colour pairs. */
@@ -226,7 +229,8 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   const lightness = garments.reduce((s, g, i) => s + dominant[i]! * SLOT_WEIGHT[g.slot], 0) / (area || 1)
   if (on('seasonLightness') && ((ctx.season === 'hot' && lightness >= 0.65) || (ctx.season === 'cold' && lightness <= 0.45))) score += 0.5
 
-  const statements = garments.filter(g => g.pattern && g.pattern !== 'solid' && visibleWeight(g, garments) >= STATEMENT_VISIBLE)
+  const statements = garments.filter(g => g.pattern && g.pattern !== 'solid'
+    && visibleWeight(g, garments) >= (g.pattern === 'graphic' ? STATEMENT_VISIBLE : ALL_OVER_VISIBLE))
   if (on('twoStatements') && statements.length >= 2) score -= TWO_STATEMENTS
   if (on('wideBottom') && garments.some(g => g.slot === 'bottom' && g.fit === 'wide')) score += WIDE_BOTTOM
   for (const pair of ctx.taste?.pairs ?? []) if (wears(garments, pair)) score += pair.kind === 'never' ? NEVER_PAIR : ALWAYS_PAIR

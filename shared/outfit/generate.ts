@@ -187,7 +187,7 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   const { choices, missing } = choicesFor(sel)
   if (missing.length) return { proposals: [], missing }
   const byId = new Map(sel.wardrobe.map(g => [g.id, g]))
-  return { proposals: pickVaried(scoreCombinations(sel, choices, opts), opts.count ?? 5, ids => ids.map(id => byId.get(id)!)), missing: [] }
+  return { proposals: pickVaried(scoreCombinations(sel, choices, opts), opts.count ?? 5, ids => ids.map(id => byId.get(id)!), sel.held), missing: [] }
 }
 
 /** Every valid outfit, best first, unpicked: for counting what a garment would add ("Acquisti"). */
@@ -202,10 +202,14 @@ export function allOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: 
 const REUSE_PENALTY = 1.25
 const VARIETY_POOL = 500
 const SAME_PALETTE_MAX = 2 // a colour combination's bonus would otherwise fill every card with the same look
+// The same visible garment on more cards than this reads as one outfit shown again (the owner's boots on 3 of 5).
+const SAME_GARMENT_MAX = 2
+const SHOWS = 0.3 // visible weight from which a repeat is noticed: shoes count, a tee under two layers does not
 
 // Greedy: the best proposal first, then each next one trades a little score for garments not shown yet,
-// and no colour combination on more than two cards while others are left.
-function pickVaried(sorted: Proposal[], count: number, garmentsOf: (ids: string[]) => OutfitGarment[]): Proposal[] {
+// and no colour combination or visible garment on more than two cards while others are left. Held garments
+// (pins, the rest of a look being swapped) are on every card by design.
+function pickVaried(sorted: Proposal[], count: number, garmentsOf: (ids: string[]) => OutfitGarment[], held: ReadonlySet<string> = new Set()): Proposal[] {
   const pool = sorted.slice(0, VARIETY_POOL).map((p) => {
     const gs = garmentsOf(p.garmentIds)
     return { p, palette: matchPalette(gs)?.name ?? null, weights: gs.map(g => [g.id, visibleWeight(g, gs)] as const) }
@@ -217,8 +221,10 @@ function pickVaried(sorted: Proposal[], count: number, garmentsOf: (ids: string[
     let best = 0, bestValue = -Infinity
     pool.forEach(({ p, palette, weights }, i) => {
       const full = palette !== null && (palettes.get(palette) ?? 0) >= SAME_PALETTE_MAX
+      // Counted per garment, so when every card left repeats something, the one repeating least wins.
+      const worn = weights.filter(([id, w]) => w >= SHOWS && !held.has(id) && (used.get(id) ?? 0) >= SAME_GARMENT_MAX).length
       const reuse = weights.reduce((s, [id, w]) => s + (used.get(id) ?? 0) * w, 0)
-      const value = p.score - REUSE_PENALTY * reuse - (full ? 1000 : 0)
+      const value = p.score - REUSE_PENALTY * reuse - (full ? 1000 : 0) - 1000 * worn
       if (value > bestValue) { best = i; bestValue = value }
     })
     const [{ p, palette }] = pool.splice(best, 1) as [typeof pool[number]]

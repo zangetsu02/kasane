@@ -176,6 +176,15 @@ describe('statement pieces and fit', () => {
   it('lets a graphic tee hide under a sweatshirt without counting as a second statement', () => {
     expect(look({ layer: { pattern: 'camo' }, top: { pattern: 'graphic' } })).toBe(look({ layer: { pattern: 'camo' } }))
   })
+  it('counts a check shirt under a knit and a coat: collar, hem and cuffs still show the pattern', () => {
+    const coated = (top: Partial<OutfitGarment>) => scoreOutfit([
+      g('outerwear', BLACK), { ...g('layer', BLACK), pattern: 'graphic' }, { ...g('top', WHITE), ...top }, g('bottom', GREY), g('feet', BLACK)
+    ])
+    expect(coated({ pattern: 'check' })).toBeLessThanOrEqual(coated({}) - 3)
+  })
+  it('marks two statements down by more than a tried colour combination adds', () => {
+    expect(look({ layer: { pattern: 'camo' }, bottom: { pattern: 'check' } })).toBeLessThanOrEqual(look({ layer: { pattern: 'camo' } }) - 3)
+  })
   it('prefers wide trousers, the way the owner wears them', () => {
     expect(look({ bottom: { fit: 'wide' } })).toBeGreaterThan(look({ bottom: { fit: 'slim' } }))
     expect(look({ bottom: { fit: 'slim' } })).toBe(look({}))

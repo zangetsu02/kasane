@@ -117,6 +117,28 @@ describe('generateOutfits', () => {
     expect(new Set(tops).size).toBe(3)
   })
 
+  it('puts the same shoes on at most two of five cards while other shoes are left', () => {
+    // The owner's Timberland: leather boots win every tie, so without a cap they end up on most cards.
+    const st = { styles: ['streetwear'] as Style[] }
+    const boots = g('feet', '#86561f', { ...st, typeId: 'boots' })
+    const w = [
+      g('top', '#f5f5f5', st), g('top', '#111111', st), g('top', '#808080', st),
+      g('bottom', '#1f2a44', { ...st, typeId: 'jeans' }), g('bottom', '#111111', st), g('bottom', '#8fa8c8', { ...st, typeId: 'jeans' }),
+      boots, g('feet', '#f5f5f5', { ...st, typeId: 'sneakers' }), g('feet', '#c3b9b0', { ...st, typeId: 'sneakers' })
+    ]
+    // A clear edge for the boots, as a liked colour pair gives them: every card would want them.
+    const taste = { pairs: [{ a: 'brown', b: 'black', kind: 'always' }, { a: 'brown', b: 'white', kind: 'always' }, { a: 'brown', b: 'grey', kind: 'always' }] } as const
+    const r = generateOutfits(w, { style: 'streetwear', season: 'mild' }, { count: 5, taste: { pairs: [...taste.pairs] } })
+    expect(r.proposals.filter(p => p.garmentIds.includes(boots.id)).length).toBeLessThanOrEqual(2)
+  })
+
+  it('keeps a pinned garment on every card despite the cap', () => {
+    const w = basics()
+    const pin = w.find(x => x.slot === 'feet')!
+    const r = generateOutfits(w, { style: 'casual', season: 'mild' }, { count: 5, pinned: [pin.id] })
+    for (const p of r.proposals) expect(p.garmentIds).toContain(pin.id)
+  })
+
   it('spreads the jackets across the cards and lets a tee hidden under two layers repeat', () => {
     // The owner's cold wardrobe, by dominant colour: the same jacket came up on 3 of 5 cards.
     const half = (a: string, b: string) => ({ colors: [{ hex: a, weight: 0.5 }, { hex: b, weight: 0.5 }] })
