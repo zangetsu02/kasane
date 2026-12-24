@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import app
+from app import app, cut
 
 FIXTURE = str(Path(__file__).parent / 'fixtures' / 'shirt_on_bed.jpg')
 
@@ -33,4 +33,26 @@ def test_remove_rejects_non_image():
 
 def test_health_reports_model():
     with TestClient(app) as client:
-        assert client.get('/health').json() == {'ok': True, 'model': 'isnet-general-use'}
+        assert client.get('/health').json() == {'ok': True, 'model': 'isnet-general-use', 'clothes': 'u2net_cloth_seg'}
+
+
+def _mask(fill: float) -> Image.Image:
+    """A 100x100 cutout whose top `fill` share is opaque."""
+    out = Image.new('RGBA', (100, 100), (0, 0, 0, 0))
+    out.paste((0, 0, 0, 255), (0, 0, 100, round(100 * fill)))
+    return out
+
+
+def test_cut_keeps_the_clothes_model_when_it_finds_a_garment():
+    calls = []
+    out = cut(lambda model: calls.append(model) or _mask(0.3))
+    assert calls == ['clothes']
+    assert out.getpixel((50, 10))[3] == 255
+
+
+def test_cut_falls_back_to_the_general_model_when_the_clothes_model_finds_nothing():
+    # Shoes, bags and jewellery are not clothes to that model: it returns an empty mask.
+    calls = []
+    out = cut(lambda model: calls.append(model) or (_mask(0) if model == 'clothes' else _mask(0.5)))
+    assert calls == ['clothes', 'general']
+    assert out.getpixel((50, 40))[3] == 255
