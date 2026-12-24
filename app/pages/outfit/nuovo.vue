@@ -15,7 +15,7 @@ async function save(body: { name: string | null, items: unknown[] }) {
   busy.value = true
   error.value = ''
   try {
-    const o = await $fetch<{ id: string }>('/api/outfits', { method: 'POST', body: { ...body, origin: route.query.from === 'generated' ? 'generated' : 'manual', formality: route.query.formality || null, season: route.query.season || null } })
+    const o = await $fetch<{ id: string }>('/api/outfits', { method: 'POST', body: { ...body, origin: route.query.from === 'generated' ? 'generated' : 'manual', style: route.query.style || null, season: route.query.season || null } })
     await navigateTo(`/outfit/${o.id}`)
   } catch (e: any) {
     error.value = e?.data?.message ?? 'Salvataggio non riuscito'

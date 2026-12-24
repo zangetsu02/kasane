@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
 import { FAMILY_LABELS, type ColorFamily } from '~~/shared/color'
-import { FORMALITIES, FORMALITY_LABELS, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, type Formality, type Season } from '~~/shared/domain'
+import { STYLES, STYLE_LABELS, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, type Style, type Season } from '~~/shared/domain'
 
-export type Filters = { typeId?: string, family?: ColorFamily, formality?: Formality, season?: Season }
+export type Filters = { typeId?: string, family?: ColorFamily, style?: Style, season?: Season }
 const model = defineModel<Filters>({ required: true })
 const set = (k: keyof Filters, v: string) => (model.value = { ...model.value, [k]: v || undefined })
 const active = computed(() => Object.values(model.value).some(Boolean))
@@ -14,7 +14,7 @@ const categoryGroups = computed(() => SECTIONS.map(s => ({ label: SECTION_LABELS
 const categoryLabel = computed(() => types.value.find(t => t.id === model.value.typeId)?.label)
 const filters = [
   { key: 'family', label: 'Colore', options: Object.entries(FAMILY_LABELS) },
-  { key: 'formality', label: 'Formalità', options: FORMALITIES.map(v => [v, FORMALITY_LABELS[v]]) },
+  { key: 'style', label: 'Stile', options: STYLES.map(v => [v, STYLE_LABELS[v]]) },
   { key: 'season', label: 'Stagione', options: SEASONS.map(v => [v, SEASON_LABELS[v]]) }
 ] as const
 </script>

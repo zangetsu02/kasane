@@ -4,12 +4,12 @@ import type { GarmentDTO } from '~~/server/utils/garments'
 import { outfitRule } from '~~/shared/outfit/score'
 import { clashes } from '~~/shared/outfit/validate'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
-import { FORMALITIES, FORMALITY_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
+import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 
 useHead({ title: 'Per un’occasione · Armadio' })
 type Result = { missing: Slot[], proposals: { key: string, score: number, garments: GarmentDTO[] }[] }
 
-const formality = ref<Formality[]>([])
+const formality = ref<Style[]>([])
 const season = ref<Season[]>([])
 const pinned = ref<GarmentDTO[]>([])
 const result = ref<Result | null>(null)
@@ -18,7 +18,7 @@ const busy = ref(false)
 const savedKeys = ref<string[]>([])
 const pinning = ref<Slot | null>(null)
 
-const formalityOptions = FORMALITIES.map(value => ({ value, label: FORMALITY_LABELS[value] }))
+const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
 const ready = computed(() => formality.value.length === 1 && season.value.length === 1)
 const { settings } = useSettings()
@@ -62,7 +62,7 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
     <h1 class="title">Cosa mi metto</h1>
 
     <div class="grid gap-4 md:grid-cols-[auto_auto_1fr] md:gap-12">
-      <ChipGroup v-model="formality" :options="formalityOptions" label="Formalità" />
+      <ChipGroup v-model="formality" :options="styleOptions" label="Stile" />
       <ChipGroup v-model="season" :options="seasonOptions" label="Stagione" />
       <div>
         <p class="label pb-2 text-mute">Parti da un capo</p>
@@ -84,7 +84,7 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
 
     <p v-if="!ready" class="label py-16 text-center text-mute">Scegli formalità e stagione</p>
     <div v-else-if="result?.missing.length" class="space-y-4 border-l border-ink pl-4">
-      <p>Nessun capo per {{ missingText }} adatto a {{ FORMALITY_LABELS[formality[0]!] }} · {{ SEASON_LABELS[season[0]!] }}.</p>
+      <p>Nessun capo per {{ missingText }} adatto a {{ STYLE_LABELS[formality[0]!] }} · {{ SEASON_LABELS[season[0]!] }}.</p>
       <p class="text-mute">Prova un’altra stagione o formalità, oppure carica i capi che mancano.</p>
       <NuxtLink to="/carica" class="btn">Carica capi</NuxtLink>
     </div>

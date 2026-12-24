@@ -1,7 +1,8 @@
-import type { Formality, Season } from '~~/shared/domain'
+import type { Season } from '~~/shared/domain'
 
-type Defaults = { formality: Formality[], seasons: Season[] }
-const KEY = 'armadio:last-confirmed'
+// Styles come from the category instead (defaultStyles), so only seasons are remembered.
+type Defaults = { seasons: Season[] }
+const KEY = 'armadio:last-confirmed-v2'
 
 export function useLocalStorageDefaults() {
   const value = ref<Defaults | undefined>()

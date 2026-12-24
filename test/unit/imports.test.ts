@@ -58,6 +58,7 @@ describe('confirmImport', () => {
     const p = await createPreview(LINK, reader(), publicDns)
     const { id } = await confirmImport({ previewId: p.previewId, image: 1 })
     expect(row(id)).toMatchObject({ status: 'processing', name: 'CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', brand: 'ZARA', sourceUrl: LINK, typeId: 'camicie', slot: 'sopra_base' })
+    expect(row(id).styles).toEqual(['casual']) // starting styles of Camicie
     expect(existsSync(join(env.dir, 'images', row(id).originalPath))).toBe(true)
     expect(existsSync(previewDir(p.previewId))).toBe(false)
   })

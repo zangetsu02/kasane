@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { colorFamily, type ColorFamily } from '../../shared/color'
-import { sectionForSlot, type Formality, type GarmentStatus, type Season, type Slot } from '../../shared/domain'
+import { defaultStyles, sectionForSlot, type Style, type GarmentStatus, type Season, type Slot } from '../../shared/domain'
 import { garmentPatchSchema, garmentTypeSchema } from '../../shared/schemas'
 import { garments, garmentTypes } from '../database/schema'
 import { useDb } from './db'
@@ -22,7 +22,7 @@ export function toDTO(g: Row, labels = typeLabels()): GarmentDTO {
   return { ...g, cutoutUrl: url(g.cutoutPath), thumbUrl: url(g.thumbPath), originalUrl: url(g.originalPath)!, typeLabel: g.typeId ? labels.get(g.typeId) ?? null : null }
 }
 
-export type GarmentQuery = { status?: GarmentStatus, slot?: Slot, typeId?: string, family?: ColorFamily, formality?: Formality, season?: Season }
+export type GarmentQuery = { status?: GarmentStatus, slot?: Slot, typeId?: string, family?: ColorFamily, style?: Style, season?: Season }
 
 export function listGarments(q: GarmentQuery): GarmentDTO[] {
   const status = q.status ?? 'ready'
@@ -31,7 +31,7 @@ export function listGarments(q: GarmentQuery): GarmentDTO[] {
     status === 'review' ? inArray(garments.status, ['processing', 'review', 'error']) : eq(garments.status, status),
     q.slot && eq(garments.slot, q.slot),
     q.typeId && eq(garments.typeId, q.typeId),
-    q.formality && sql`exists (select 1 from json_each(${garments.formality}) where value = ${q.formality})`,
+    q.style && sql`exists (select 1 from json_each(${garments.styles}) where value = ${q.style})`,
     q.season && sql`exists (select 1 from json_each(${garments.seasons}) where value = ${q.season})`
   ].filter(Boolean)
   const rows = useDb().select().from(garments).where(and(...where as any[]))
@@ -69,20 +69,22 @@ export function patchGarment(id: string, body: unknown): GarmentDTO {
     throw new HttpError(422, 'Dati non validi', { fields })
   }
   const { confirm, ...patch } = parsed.data
-  const next = { ...g, ...patch }
 
   let slot = g.slot
   if (patch.typeId !== undefined) {
     const type = useDb().select().from(garmentTypes).where(eq(garmentTypes.id, patch.typeId)).get()
     if (!type) throw new HttpError(422, 'Dati non validi', { fields: { typeId: 'Tipo sconosciuto' } })
     slot = type.slot
+    // A garment that has no styles yet starts from its category's; the owner's own choice is kept.
+    if (!patch.styles && !g.styles.length) patch.styles = defaultStyles(type.id)
   }
+  const next = { ...g, ...patch }
   const extra: Partial<Row> = {}
   if (confirm) {
     if (g.status !== 'review' && g.status !== 'ready') throw new HttpError(409, 'Il capo non è pronto da confermare')
     const missing: Record<string, string> = {}
     if (!next.typeId) missing.typeId = 'Scegli il tipo'
-    if (!next.formality.length) missing.formality = 'Scegli almeno una formalità'
+    if (!next.styles.length) missing.styles = 'Scegli almeno uno stile'
     if (!next.seasons.length) missing.seasons = 'Scegli almeno una stagione'
     if (!next.colors.length) missing.colors = 'Serve almeno un colore'
     if (Object.keys(missing).length) throw new HttpError(422, 'Dati mancanti', { fields: missing })

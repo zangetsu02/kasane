@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { GarmentDTO } from '~~/server/utils/garments'
-import { BODY_ORDER, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
+import { BODY_ORDER, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 import { clashes, validateOutfit } from '~~/shared/outfit/validate'
 
-const props = defineProps<{ initial?: GarmentDTO[], name?: string | null, formality?: Formality | null, season?: Season | null, busy?: boolean }>()
+const props = defineProps<{ initial?: GarmentDTO[], name?: string | null, style?: Style | null, season?: Season | null, busy?: boolean }>()
 const emit = defineEmits<{ save: [body: { name: string | null, items: { slot: Slot, garmentId: string }[] }] }>()
 
 const picked = ref<GarmentDTO[]>([...(props.initial ?? [])])

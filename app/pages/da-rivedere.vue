@@ -2,7 +2,7 @@
 import { Loader2 } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import type { GarmentPatch } from '~~/shared/schemas'
-import type { Formality, Season } from '~~/shared/domain'
+import type { Style, Season } from '~~/shared/domain'
 
 useHead({ title: 'Da rivedere · Armadio' })
 const { data: queue, refresh: refreshQueue } = await useFetch<GarmentDTO[]>('/api/garments', { query: { status: 'review' }, default: () => [] })
@@ -37,7 +37,7 @@ async function act(fn: () => Promise<unknown>) {
 
 const confirm = (patch: GarmentPatch) => act(async () => {
   await $fetch(`/api/garments/${current.value!.id}`, { method: 'PATCH', body: { ...patch, useOriginal: showOriginal.value, confirm: true } })
-  defaults.save({ formality: patch.formality as Formality[], seasons: patch.seasons as Season[] })
+  defaults.save({ seasons: patch.seasons as Season[] })
 })
 const retry = () => act(() => $fetch(`/api/garments/${current.value!.id}/retry`, { method: 'POST' }))
 const discard = () => act(() => $fetch(`/api/garments/${current.value!.id}`, { method: 'DELETE' }))

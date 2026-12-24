@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join, normalize, sep } from 'node:path'
 import { z } from 'zod'
+import { defaultStyles } from '../../shared/domain'
 import { garments, garmentTypes } from '../database/schema'
 import { readProductPage, type ReadResult } from './browser'
 import { dataDir, useDb } from './db'
@@ -95,7 +96,7 @@ export async function confirmImport(body: unknown): Promise<{ id: string }> {
   await copyFile(importPath(`${previewId}/${file}`), imagePath(originalPath))
   useDb().insert(garments).values({
     id, status: 'processing', originalPath, createdAt: Date.now(),
-    name: finalName, brand: meta.brand, sourceUrl: meta.url,
+    name: finalName, brand: meta.brand, sourceUrl: meta.url, styles: defaultStyles(typeId),
     typeId, slot: typeId ? types.find(t => t.id === typeId)!.slot : null
   }).run()
   await rm(importPath(previewId), { recursive: true, force: true })

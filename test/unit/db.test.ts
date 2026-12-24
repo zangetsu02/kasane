@@ -21,7 +21,7 @@ afterEach(() => {
 
 const garment = (id: string) => ({
   id, status: 'review' as const, originalPath: `${id}/original.jpg`,
-  colors: [{ hex: '#112233', weight: 1 }], formality: [], seasons: [], createdAt: Date.now()
+  colors: [{ hex: '#112233', weight: 1 }], styles: [], seasons: [], createdAt: Date.now()
 })
 
 describe('db', () => {
@@ -59,6 +59,28 @@ describe('db', () => {
     expect(types.find(t => t.id === 'mio')).toMatchObject({ section: 'scarpe', gender: 'tutti' })
     expect(types.some(t => t.id === 'capospalla-piumino')).toBe(false)
     expect(types.some(t => t.id === 'doppio')).toBe(false)
+  })
+
+  it('turns the old formality into styles, adding streetwear where the category suggests it', () => {
+    closeDB(db)
+    rmSync(join(dir, 'armadio.db'), { force: true })
+    db = createDB(join(dir, 'armadio.db'))
+    const old = join(dir, 'old-migrations')
+    cpSync(join(process.cwd(), 'server/database/migrations'), old, { recursive: true })
+    const journal = JSON.parse(readFileSync(join(old, 'meta/_journal.json'), 'utf8'))
+    journal.entries = journal.entries.slice(0, 4) // up to the shop catalogue
+    writeFileSync(join(old, 'meta/_journal.json'), JSON.stringify(journal))
+    migrateDB(db, old)
+    db.$client.prepare(`INSERT INTO garments (id, status, original_path, created_at, type_id, slot, formality) VALUES
+      ('f', 'ready', 'f/o.jpg', 1, 'felpe', 'sopra_strato', '["casual","smart"]'),
+      ('b', 'ready', 'b/o.jpg', 1, 'blazer', 'capospalla', '["elegante"]'),
+      ('n', 'review', 'n/o.jpg', 1, NULL, NULL, '[]')`).run()
+    db.$client.prepare("INSERT INTO outfits (id, origin, created_at, formality, season) VALUES ('o', 'generated', 1, 'smart', 'mezza')").run()
+
+    migrateDB(db)
+    const styles = Object.fromEntries(db.select().from(garments).all().map(g => [g.id, [...g.styles].sort()]))
+    expect(styles).toEqual({ f: ['casual', 'minimal', 'streetwear'], b: ['elegante'], n: [] })
+    expect(db.select().from(outfits).get()?.style).toBe('minimal')
   })
 
   it('stores settings as json values', () => {

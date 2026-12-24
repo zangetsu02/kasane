@@ -17,7 +17,7 @@ async function seed(id: string, slot: Slot, hex = '#808080', status: 'ready' | '
   const originalPath = await writeImage(id, 'original.jpg', Buffer.from('x'))
   useDb().insert(garments).values({
     id, status, slot, typeId: TYPE[slot], originalPath, colors: [{ hex, weight: 1 }],
-    formality: ['casual'], seasons: ['mezza'], createdAt: Date.now()
+    styles: ['casual'], seasons: ['mezza'], createdAt: Date.now()
   }).run()
 }
 const basic = async () => {
@@ -49,7 +49,7 @@ describe('outfits', () => {
 
   it('saves and lists an outfit with its garments', async () => {
     await basic()
-    const o = createOutfit({ origin: 'generated', formality: 'casual', season: 'mezza', items: items(['sopra_base', 't'], ['sotto', 'p'], ['piedi', 's']) })
+    const o = createOutfit({ origin: 'generated', style: 'casual', season: 'mezza', items: items(['sopra_base', 't'], ['sotto', 'p'], ['piedi', 's']) })
     const [listed] = listOutfits()
     expect(listed).toMatchObject({ id: o.id, origin: 'generated', incomplete: false })
     expect(listed!.garments.map(g => g.id).sort()).toEqual(['p', 's', 't'])
@@ -76,13 +76,13 @@ describe('outfits', () => {
 
 describe('generate', () => {
   it('reports missing required slots on an empty wardrobe', () => {
-    expect(generate({ formality: 'casual', season: 'mezza' })).toMatchObject({ proposals: [], missing: ['sopra_base', 'sotto', 'piedi'] })
+    expect(generate({ style: 'casual', season: 'mezza' })).toMatchObject({ proposals: [], missing: ['sopra_base', 'sotto', 'piedi'] })
   })
 
   it('returns proposals with garment dtos and keys, ignoring drafts', async () => {
     await basic()
     await seed('draft', 'sopra_base', '#d62828', 'review')
-    const r = generate({ formality: 'casual', season: 'mezza' })
+    const r = generate({ style: 'casual', season: 'mezza' })
     expect(r.proposals[0]!.garments.map(g => g.id).sort()).toEqual(['p', 's', 't'])
     expect(r.proposals[0]!.key).toBe('p,s,t')
   })

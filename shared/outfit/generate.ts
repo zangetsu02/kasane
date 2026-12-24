@@ -1,15 +1,15 @@
-import { SLOTS, type Formality, type GarmentColor, type Season, type Slot } from '../domain'
+import { SLOTS, type Style, type GarmentColor, type Season, type Slot } from '../domain'
 import { scoreOutfit } from './score'
 
-export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], formality: Formality[], seasons: Season[], typeId: string }
-export type Occasion = { formality: Formality, season: Season }
+export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], styles: Style[], seasons: Season[], typeId: string }
+export type Occasion = { style: Style, season: Season }
 export type GenerateOptions = { pinned?: string[], exclude?: string[], count?: number, seed?: number, blazerTypeIds?: string[] }
 export type Proposal = { garmentIds: string[], score: number }
 
 const MAX_COMBINATIONS = 20_000
 
 type Rule = 'required' | 'optional' | 'never' | 'pinned-only'
-function slotRules({ formality, season }: Occasion): Record<Slot, Rule> {
+function slotRules({ style, season }: Occasion): Record<Slot, Rule> {
   return {
     testa: 'pinned-only',
     accessori: 'pinned-only',
@@ -18,7 +18,7 @@ function slotRules({ formality, season }: Occasion): Record<Slot, Rule> {
     sotto: 'required',
     piedi: 'required',
     sopra_strato: season === 'caldo' ? 'never' : 'optional',
-    capospalla: season === 'freddo' ? 'required' : season === 'mezza' || formality === 'elegante' ? 'optional' : 'never'
+    capospalla: season === 'freddo' ? 'required' : season === 'mezza' || style === 'elegante' ? 'optional' : 'never'
   }
 }
 
@@ -36,7 +36,7 @@ function mulberry32(seed: number) {
 export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOptions): { proposals: Proposal[], missing: Slot[] } {
   const pinned = new Set(opts.pinned ?? [])
   const rules = slotRules(occasion)
-  const fits = (g: OutfitGarment) => g.formality.includes(occasion.formality) && g.seasons.includes(occasion.season)
+  const fits = (g: OutfitGarment) => g.styles.includes(occasion.style) && g.seasons.includes(occasion.season)
   const blazers = new Set(opts.blazerTypeIds ?? [])
 
   // Accessories are 0–n: every pinned one is a fixed extra, never a choice.

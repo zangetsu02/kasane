@@ -2,9 +2,9 @@
 import { Plus } from '@lucide/vue'
 import type { GarmentDTO } from '~~/server/utils/garments'
 import type { GarmentPatch } from '~~/shared/schemas'
-import { FORMALITIES, FORMALITY_LABELS, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Formality, type Season, type Slot } from '~~/shared/domain'
+import { STYLES, STYLE_LABELS, defaultStyles, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 
-const props = defineProps<{ garment: GarmentDTO, defaults?: { formality: Formality[], seasons: Season[] }, submitLabel: string, busy?: boolean, errors?: Record<string, string> }>()
+const props = defineProps<{ garment: GarmentDTO, defaults?: { seasons: Season[] }, submitLabel: string, busy?: boolean, errors?: Record<string, string> }>()
 const emit = defineEmits<{ save: [patch: GarmentPatch] }>()
 
 const { bySection, create } = useGarmentTypes()
@@ -15,11 +15,17 @@ const form = reactive({
   name: props.garment.name ?? '',
   notes: props.garment.notes ?? '',
   colors: props.garment.colors.length ? props.garment.colors : [{ hex: '#808080', weight: 1 }],
-  formality: props.garment.formality.length ? props.garment.formality : props.defaults?.formality ?? [],
+  styles: props.garment.styles.length ? props.garment.styles : defaultStyles(props.garment.typeId),
   seasons: props.garment.seasons.length ? props.garment.seasons : props.defaults?.seasons ?? []
 })
 
-const formalityOptions = FORMALITIES.map(value => ({ value, label: FORMALITY_LABELS[value] }))
+// Picking a category fills its starting styles, unless the owner already changed them.
+watch(() => form.typeId, (id, old) => {
+  const untouched = !form.styles.length || [...form.styles].sort().join() === defaultStyles(old).sort().join()
+  if (untouched) form.styles = defaultStyles(id)
+})
+
+const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
 
 // The other gender's categories are hidden, but never the one this garment already has.
@@ -42,7 +48,7 @@ function submit() {
     name: form.name.trim() || null,
     notes: form.notes.trim() || null,
     colors: form.colors,
-    formality: form.formality,
+    styles: form.styles,
     seasons: form.seasons
   })
 }
@@ -80,8 +86,8 @@ function submit() {
       <p v-if="errors?.colors" class="pt-1.5 text-alert">{{ errors.colors }}</p>
     </div>
     <div>
-      <ChipGroup v-model="form.formality" :options="formalityOptions" label="Formalità" multiple />
-      <p v-if="errors?.formality" class="pt-1.5 text-alert">{{ errors.formality }}</p>
+      <ChipGroup v-model="form.styles" :options="styleOptions" label="Stile" multiple />
+      <p v-if="errors?.styles" class="pt-1.5 text-alert">{{ errors.styles }}</p>
     </div>
     <div>
       <ChipGroup v-model="form.seasons" :options="seasonOptions" label="Stagione" multiple />

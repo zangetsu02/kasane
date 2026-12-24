@@ -40,7 +40,7 @@ export function createOutfit(body: unknown): OutfitDTO {
   const input = parseOutfit(body)
   const id = randomUUID()
   useDb().transaction(() => {
-    useDb().insert(outfits).values({ id, name: input.name ?? null, formality: input.formality ?? null, season: input.season ?? null, origin: input.origin, createdAt: Date.now() }).run()
+    useDb().insert(outfits).values({ id, name: input.name ?? null, style: input.style ?? null, season: input.season ?? null, origin: input.origin, createdAt: Date.now() }).run()
     writeItems(id, input.items)
   })
   return getOutfit(id)
@@ -50,7 +50,7 @@ export function updateOutfit(id: string, body: unknown): OutfitDTO {
   findOrThrow(id)
   const input = parseOutfit(body)
   useDb().transaction(() => {
-    useDb().update(outfits).set({ name: input.name ?? null, formality: input.formality ?? null, season: input.season ?? null, origin: input.origin }).where(eq(outfits.id, id)).run()
+    useDb().update(outfits).set({ name: input.name ?? null, style: input.style ?? null, season: input.season ?? null, origin: input.origin }).where(eq(outfits.id, id)).run()
     writeItems(id, input.items)
   })
   return getOutfit(id)
@@ -93,10 +93,10 @@ const BLAZER_TYPE_IDS = ['blazer', 'giacche']
 export function generate(body: unknown) {
   const parsed = generateSchema.safeParse(body)
   if (!parsed.success) throw new HttpError(422, 'Scegli formalità e stagione')
-  const { formality, season, ...opts } = parsed.data
+  const { style, season, ...opts } = parsed.data
   const ready = useDb().select().from(garments).where(eq(garments.status, 'ready')).all()
   const wardrobe = ready.filter(g => g.slot && g.typeId).map(g => ({ ...g, slot: g.slot!, typeId: g.typeId! }))
-  const r = generateOutfits(wardrobe, { formality, season }, { ...opts, blazerTypeIds: BLAZER_TYPE_IDS })
+  const r = generateOutfits(wardrobe, { style, season }, { ...opts, blazerTypeIds: BLAZER_TYPE_IDS })
   const byId = new Map(ready.map(g => [g.id, g]))
   const labels = typeLabels()
   return {

@@ -5,7 +5,7 @@ import type { OutfitGarment } from '../../shared/outfit/generate'
 
 let n = 0
 const g = (slot: Slot, hex: string): OutfitGarment =>
-  ({ id: `g${n++}`, slot, typeId: 'x', colors: [{ hex, weight: 1 }], formality: ['casual'], seasons: ['mezza'] })
+  ({ id: `g${n++}`, slot, typeId: 'x', colors: [{ hex, weight: 1 }], styles: ['casual'], seasons: ['mezza'] })
 const outfit = (...items: [Slot, string][]) => scoreOutfit(items.map(([s, h]) => g(s, h)))
 
 const NAVY = '#1f2a44', GREY = '#808080', BLACK = '#111111', WHITE = '#f5f5f5', BEIGE = '#d2b48c'

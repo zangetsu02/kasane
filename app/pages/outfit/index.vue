@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OutfitDTO } from '~~/server/utils/outfits'
-import { BODY_ORDER, FORMALITY_LABELS, SEASON_LABELS } from '~~/shared/domain'
+import { BODY_ORDER, STYLE_LABELS, SEASON_LABELS } from '~~/shared/domain'
 
 useHead({ title: 'Outfit · Armadio' })
 const { data } = await useFetch<OutfitDTO[]>('/api/outfits', { default: () => [] })
@@ -24,7 +24,7 @@ const types = (o: OutfitDTO) => [...o.garments].sort((a, b) => BODY_ORDER.indexO
         <OutfitStack :garments="o.garments" compact class="transition-opacity group-hover:opacity-85" />
         <div class="px-2 pb-3 pt-2">
           <p class="label line-clamp-2">{{ o.name || types(o) }}</p>
-          <p v-if="o.formality && o.season" class="label text-mute">{{ FORMALITY_LABELS[o.formality] }} · {{ SEASON_LABELS[o.season] }}</p>
+          <p v-if="o.style && o.season" class="label text-mute">{{ STYLE_LABELS[o.style] }} · {{ SEASON_LABELS[o.season] }}</p>
           <p v-if="o.incomplete" class="label text-warn">Incompleto</p>
         </div>
       </NuxtLink>

@@ -14,7 +14,7 @@ async function save(body: { name: string | null, items: unknown[] }) {
   error.value = ''
   try {
     const o = outfit.value!
-    await $fetch(`/api/outfits/${id}`, { method: 'PATCH', body: { ...body, origin: o.origin, formality: o.formality, season: o.season } })
+    await $fetch(`/api/outfits/${id}`, { method: 'PATCH', body: { ...body, origin: o.origin, style: o.style, season: o.season } })
     await refresh()
     saved.value = true
     setTimeout(() => (saved.value = false), 2000)

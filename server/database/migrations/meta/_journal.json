@@ -29,6 +29,13 @@
       "when": 1798036774862,
       "tag": "0003_far_sleeper",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798038473198,
+      "tag": "0004_styles",
+      "breakpoints": true
     }
   ]
 }

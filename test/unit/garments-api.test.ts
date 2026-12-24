@@ -28,26 +28,26 @@ const httpError = (fn: () => unknown) => { try { fn() } catch (e) { return e as 
 describe('patchGarment', () => {
   it('refuses to confirm without seasons', async () => {
     await seed('g1')
-    const e = httpError(() => patchGarment('g1', { typeId: 'jeans', formality: ['casual'], confirm: true }))
+    const e = httpError(() => patchGarment('g1', { typeId: 'jeans', styles: ['casual'], confirm: true }))
     expect(e.statusCode).toBe(422)
     expect(e.data.fields.seasons).toBe('Scegli almeno una stagione')
   })
 
   it('reports every missing field at once when confirming an empty form', async () => {
     await seed('g1')
-    const e = httpError(() => patchGarment('g1', { formality: [], seasons: [], confirm: true }))
-    expect(Object.keys(e.data.fields).sort()).toEqual(['formality', 'seasons', 'typeId'])
+    const e = httpError(() => patchGarment('g1', { styles: [], seasons: [], confirm: true }))
+    expect(Object.keys(e.data.fields).sort()).toEqual(['seasons', 'styles', 'typeId'])
   })
 
   it('confirms with the slot taken from the type', async () => {
     await seed('g1')
-    patchGarment('g1', { typeId: 'jeans', formality: ['casual', 'smart'], seasons: ['mezza'], confirm: true })
-    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'sotto', formality: ['casual', 'smart'] })
+    patchGarment('g1', { typeId: 'jeans', styles: ['casual', 'minimal'], seasons: ['mezza'], confirm: true })
+    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'sotto', styles: ['casual', 'minimal'] })
     expect(row('g1').confirmedAt).toBeTypeOf('number')
   })
 
   it('updates the slot when the type of a ready garment changes', async () => {
-    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'sotto', formality: ['casual'], seasons: ['caldo'] })
+    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'sotto', styles: ['casual'], seasons: ['caldo'] })
     patchGarment('g1', { typeId: 'sneakers' })
     expect(row('g1')).toMatchObject({ status: 'ready', slot: 'piedi' })
   })
@@ -73,6 +73,21 @@ describe('listGarments', () => {
     await seed('navy2', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
     await seed('red', { status: 'ready', typeId: 'jeans', slot: 'sotto', colors: [{ hex: '#d62828', weight: 1 }] })
     expect(listGarments({ family: 'blu_scuro' }).map(g => g.id)).toEqual(['navy2'])
+  })
+
+  it('gives a garment the starting styles of its category when it has none yet', async () => {
+    await seed('g1')
+    patchGarment('g1', { typeId: 'tute-sport' })
+    expect(row('g1').styles).toEqual(['sport', 'streetwear'])
+    patchGarment('g1', { styles: ['casual'] })
+    patchGarment('g1', { typeId: 'felpe' })
+    expect(row('g1').styles).toEqual(['casual']) // chosen by the owner: kept
+  })
+
+  it('confirms with the starting styles when the owner picks only the category', async () => {
+    await seed('g2')
+    patchGarment('g2', { typeId: 'felpe', seasons: ['mezza'], confirm: true })
+    expect(row('g2')).toMatchObject({ status: 'ready', styles: ['streetwear', 'casual'] })
   })
 
   it('filters by category', async () => {

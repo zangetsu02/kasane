@@ -7,8 +7,8 @@ export const REQUIRED_SLOTS = ['sopra_base', 'sotto', 'piedi'] as const satisfie
 export const BODY_ORDER: Slot[] = ['testa', 'capospalla', 'sopra_strato', 'sopra_base', 'sotto', 'intero', 'piedi', 'accessori']
 export const SINGLE_SLOTS = SLOTS.filter(s => s !== 'accessori') as Exclude<Slot, 'accessori'>[]
 
-export const FORMALITIES = ['casual', 'smart', 'elegante'] as const
-export type Formality = typeof FORMALITIES[number]
+export const STYLES = ['streetwear', 'casual', 'sport', 'minimal', 'elegante'] as const
+export type Style = typeof STYLES[number]
 export const SEASONS = ['caldo', 'mezza', 'freddo'] as const
 export type Season = typeof SEASONS[number]
 export const STATUSES = ['processing', 'review', 'ready', 'error'] as const
@@ -20,7 +20,15 @@ export const SLOT_LABELS: Record<Slot, string> = {
   testa: 'Testa', sopra_base: 'Sopra', sopra_strato: 'Secondo strato', capospalla: 'Giacca o cappotto',
   sotto: 'Sotto', intero: 'Vestito o tuta', piedi: 'Scarpe', accessori: 'Accessori'
 }
-export const FORMALITY_LABELS: Record<Formality, string> = { casual: 'Casual', smart: 'Smart', elegante: 'Elegante' }
+export const STYLE_LABELS: Record<Style, string> = { streetwear: 'Streetwear', casual: 'Casual', sport: 'Sport', minimal: 'Minimal', elegante: 'Elegante' }
+// Styles that can share an outfit. Sport and Elegante never meet.
+export const NEAR_STYLES: Record<Style, Style[]> = {
+  streetwear: ['casual', 'sport'], casual: ['streetwear', 'sport', 'minimal'], sport: ['streetwear', 'casual'],
+  minimal: ['casual', 'elegante'], elegante: ['minimal']
+}
+export const nearStyle = (a: Style, b: Style) => a === b || NEAR_STYLES[a].includes(b)
+/** Two garments go together when some style of one is the same as, or near, some style of the other. */
+export const stylesMeet = (a: Style[], b: Style[]) => a.some(x => b.some(y => nearStyle(x, y)))
 export const SEASON_LABELS: Record<Season, string> = { caldo: 'Caldo', mezza: 'Mezza stagione', freddo: 'Freddo' }
 
 export const SECTIONS = ['abbigliamento', 'scarpe', 'accessori'] as const
@@ -79,3 +87,16 @@ export const OLD_TYPE_MAP: Record<string, string> = {
   'accessori-cintura': 'cinture', 'accessori-borsa': 'borse-zaini', 'accessori-orologio': 'orologi-gioielli',
   'accessori-sciarpa': 'sciarpe-guanti', 'accessori-occhiali': 'occhiali'
 }
+
+// Starting styles per catalogue category; the owner corrects the exceptions.
+const CATEGORY_STYLES: Record<string, Style[]> = {
+  't-shirt-top': ['streetwear', 'casual'], 'felpe': ['streetwear', 'casual'], 'sneakers': ['streetwear', 'casual'], 'cappelli': ['streetwear', 'casual'],
+  'giacche': ['streetwear', 'casual'], 'tute-sport': ['sport', 'streetwear'],
+  'camicie': ['casual'], 'polo': ['casual'], 'maglioni-cardigan': ['casual'], 'gilet': ['casual'], 'pantaloni': ['casual'], 'jeans': ['casual'],
+  'shorts': ['casual'], 'stivali': ['casual'], 'sandali-ciabatte': ['casual'],
+  'cappotti': ['casual', 'minimal'], 'gonne': ['casual', 'minimal'], 'vestiti': ['casual', 'minimal'], 'tute-intere': ['casual', 'minimal'], 'ballerine': ['casual', 'minimal'],
+  'blazer': ['elegante', 'minimal'], 'scarpe-eleganti': ['elegante', 'minimal'], 'mocassini': ['elegante', 'minimal'], 'scarpe-tacco': ['elegante', 'minimal'],
+  'borse-zaini': ['casual', 'minimal', 'streetwear'], 'cinture': ['casual', 'minimal', 'streetwear'], 'occhiali': ['casual', 'minimal', 'streetwear'],
+  'orologi-gioielli': ['casual', 'minimal', 'streetwear'], 'sciarpe-guanti': ['casual', 'minimal', 'streetwear']
+}
+export const defaultStyles = (typeId: string | null | undefined): Style[] => [...(typeId ? CATEGORY_STYLES[typeId] ?? [] : [])]
