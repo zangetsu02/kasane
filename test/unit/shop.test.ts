@@ -39,6 +39,7 @@ describe('shop helpers', () => {
   it('asks for large images', () => {
     expect(bestImageUrl('https://static.zara.net/a/p.jpg?ts=1&w=560')).toBe('https://static.zara.net/a/p.jpg?ts=1&w=1920')
     expect(bestImageUrl('https://img01.ztat.net/a/b.jpg?imwidth=200&filter=packshot')).toBe('https://img01.ztat.net/a/b.jpg?imwidth=1800&filter=packshot')
+    expect(bestImageUrl('https://images.asos-media.com/products/x/208985714-1-cashmereeblue')).toBe('https://images.asos-media.com/products/x/208985714-1-cashmereeblue?wid=1400')
   })
   it('suggests the garment-only photo', () => {
     expect(suggestedIndex(extractProduct(zara)!.images)).toBe(1)

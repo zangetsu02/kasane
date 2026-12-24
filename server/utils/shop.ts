@@ -60,16 +60,18 @@ export function stripBrand(name: string, brand: string | null): string {
 }
 
 // Shops expose the photo size as a query parameter; ask for the large one.
-const SIZE_PARAM: [RegExp, string, string][] = [
-  [/(^|\.)zara\.net$/, 'w', '1920'],
-  [/(^|\.)ztat\.net$/, 'imwidth', '1800']
+// The last flag: add the parameter even when the URL lacks it (ASOS serves a tiny default).
+const SIZE_PARAM: [RegExp, string, string, boolean][] = [
+  [/(^|\.)zara\.net$/, 'w', '1920', false],
+  [/(^|\.)ztat\.net$/, 'imwidth', '1800', false],
+  [/(^|\.)asos-media\.com$/, 'wid', '1400', true]
 ]
 
 export function bestImageUrl(u: string): string {
   try {
     const url = new URL(u)
     const rule = SIZE_PARAM.find(([host]) => host.test(url.hostname))
-    if (!rule || !url.searchParams.has(rule[1])) return u
+    if (!rule || (!rule[3] && !url.searchParams.has(rule[1]))) return u
     url.searchParams.set(rule[1], rule[2])
     return url.href
   } catch {

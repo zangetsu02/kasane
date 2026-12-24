@@ -10,7 +10,8 @@ export default defineNuxtConfig({
   vite: { plugins: [tailwindcss()] },
   runtimeConfig: {
     dataDir: './data', // NUXT_DATA_DIR
-    rembgUrl: 'http://localhost:8000' // NUXT_REMBG_URL
+    rembgUrl: 'http://localhost:8000', // NUXT_REMBG_URL
+    browserWs: 'ws://localhost:3333' // NUXT_BROWSER_WS
   },
   app: {
     head: {
