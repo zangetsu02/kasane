@@ -43,7 +43,8 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   const swap = opts.swapSlot
   const rules = slotRules(occasion)
   // The chosen style or a near one; the exact style is preferred in the score.
-  const fits = (g: OutfitGarment) => !avoid.has(g.id) && g.styles.some(s => nearStyle(occasion.style, s)) && g.seasons.includes(occasion.season)
+  const fitsStyle = (g: OutfitGarment) => !avoid.has(g.id) && g.styles.some(s => nearStyle(occasion.style, s))
+  const fits = (g: OutfitGarment) => fitsStyle(g) && g.seasons.includes(occasion.season)
   const blazers = new Set(opts.blazerTypeIds ?? [])
 
   // Accessories are 0–n: every pinned one is a fixed extra, never a choice.
@@ -53,6 +54,10 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   const missing: Slot[] = []
   const pinOf = (slot: Slot) => wardrobe.find(g => g.slot === slot && held.has(g.id))
   const candidatesOf = (slot: Slot) => wardrobe.filter(g => g.slot === slot && fits(g))
+  // In the cold a summer top still works under a sweater: offered only when there is a layer to cover it.
+  const cold = occasion.season === 'freddo'
+  const canLayer = cold && (!!pinOf('sopra_strato') || (!swap && candidatesOf('sopra_strato').length > 0))
+  const needsLayer = (g: OutfitGarment) => cold && g.slot === 'sopra_base' && !g.seasons.includes('freddo') && !held.has(g.id)
 
   // The body: a top with a bottom, or a dress/jumpsuit on its own.
   const dressPin = pinOf('intero')
@@ -61,7 +66,7 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   } else {
     const topPin = pinOf('sopra_base')
     const bottomPin = pinOf('sotto')
-    const tops = topPin ? [topPin] : candidatesOf('sopra_base')
+    const tops = topPin ? [topPin] : canLayer ? wardrobe.filter(g => g.slot === 'sopra_base' && fitsStyle(g)) : candidatesOf('sopra_base')
     const bottoms = bottomPin ? [bottomPin] : candidatesOf('sotto')
     const dresses = topPin || bottomPin ? [] : candidatesOf('intero')
     // Swapping a dress offers only dresses; swapping a top or bottom keeps the other half.
@@ -117,6 +122,7 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
     const gs = pick(index)
     const key = proposalKey(gs.map(g => g.id))
     if (seen.has(key) || exclude.has(key) || !meet(gs)) return
+    if (gs.some(needsLayer) && !gs.some(g => g.slot === 'sopra_strato')) return
     seen.add(key)
     const share = gs.filter(g => g.styles.includes(occasion.style)).length / gs.length
     proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: occasion.season, pinned }) + EXACT_STYLE_BONUS * share })

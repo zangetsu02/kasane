@@ -205,4 +205,17 @@ describe('generateOutfits', () => {
     expect(r.proposals).toHaveLength(2)
     expect(bonus(r.proposals[0]!)).toBeCloseTo(bonus(r.proposals[1]!), 5)
   })
+  it('in the cold, a summer top is fine under a sweater, never on its own', () => {
+    const summer: Season[] = ['caldo', 'mezza']
+    const w = [g('sopra_base', '#f5f5f5', { id: 'tee', seasons: summer }), g('sotto', '#111111'), g('piedi', '#808080'),
+      g('capospalla', '#1f2a44'), g('sopra_strato', '#808080', { id: 'sweater' })]
+    const r = generateOutfits(w, { style: 'casual', season: 'freddo' }, {})
+    expect(r.missing).toEqual([])
+    expect(r.proposals.length).toBeGreaterThan(0)
+    for (const p of r.proposals) expect(p.garmentIds).toContain('sweater')
+  })
+  it('in the cold, a summer top with no sweater to cover it still counts as missing', () => {
+    const w = [g('sopra_base', '#f5f5f5', { seasons: ['caldo'] }), g('sotto', '#111111'), g('piedi', '#808080'), g('capospalla', '#1f2a44')]
+    expect(generateOutfits(w, { style: 'casual', season: 'freddo' }, {}).missing).toEqual(['sopra_base'])
+  })
 })
