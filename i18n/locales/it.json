@@ -211,7 +211,8 @@
     "delete": "Elimina outfit",
     "incompleteNote": "Un capo di questo outfit è stato eliminato: scegline un altro per completarlo.",
     "notFound": "Outfit non trovato",
-    "back": "Torna agli outfit"
+    "back": "Torna agli outfit",
+    "viewLarge": "Vedi l’outfit a schermo intero"
   },
   "outfits": {
     "whatToWear": "Cosa mi metto?",

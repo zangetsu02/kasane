@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Maximize2 } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 import { BODY_ORDER, type Style, type Season, type Slot } from '~~/shared/domain'
 import { addGarment, validateOutfit } from '~~/shared/outfit/validate'
@@ -23,6 +24,7 @@ const reason = computed(() => check.value.missing.length ? t('builder.missing', 
 const pick = (g: GarmentDTO) => (picked.value = addGarment(picked.value, g))
 const removeGarment = (id: string) => (picked.value = picked.value.filter(g => g.id !== id))
 const save = () => emit('save', { name: name.value.trim() || null, items: picked.value.map(g => ({ slot: g.slot!, garmentId: g.id })) })
+const viewing = ref(false)
 </script>
 
 <template>
@@ -40,12 +42,18 @@ const save = () => emit('save', { name: name.value.trim() || null, items: picked
       </li>
     </ul>
     <aside class="space-y-5 md:sticky md:top-6 md:self-start">
-      <OutfitStack v-if="picked.length" :garments="picked" />
+      <div v-if="picked.length" class="relative isolate">
+        <OutfitStack :garments="picked" />
+        <button type="button" class="absolute bottom-1 right-1 z-[70] grid size-11 place-items-center text-mute hover:text-ink" :aria-label="$t('outfit.viewLarge')" @click="viewing = true">
+          <Maximize2 class="size-4" aria-hidden="true" />
+        </button>
+      </div>
       <div v-else class="grid aspect-[3/4] place-items-center bg-studio"><span class="label text-mute">{{ $t('builder.empty') }}</span></div>
       <input v-model="name" class="field" :placeholder="$t('common.optionalName')" :aria-label="$t('builder.name')">
       <button class="btn btn-primary w-full" :disabled="!check.ok || busy" @click="save">{{ $t('builder.save') }}</button>
       <p v-if="reason" class="label text-mute">{{ reason }}</p>
     </aside>
+    <OutfitViewer v-if="viewing && picked.length" :garments="picked" :title="name || $t('common.outfit')" @close="viewing = false" />
     <SlotPicker v-if="picking" :garment-slot="picking" :selected="picked.map(g => g.id)" @pick="pick" @close="picking = null" />
   </div>
 </template>

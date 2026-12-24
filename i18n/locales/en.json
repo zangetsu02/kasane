@@ -211,7 +211,8 @@
     "delete": "Delete outfit",
     "incompleteNote": "A garment in this outfit was deleted: choose another one to complete it.",
     "notFound": "Outfit not found",
-    "back": "Back to outfits"
+    "back": "Back to outfits",
+    "viewLarge": "See the outfit full screen"
   },
   "outfits": {
     "whatToWear": "What to wear?",
