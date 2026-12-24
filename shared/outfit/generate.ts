@@ -13,6 +13,7 @@ function slotRules({ formality, season }: Occasion): Record<Slot, Rule> {
   return {
     testa: 'pinned-only',
     accessori: 'pinned-only',
+    intero: 'pinned-only', // handled with top and bottom as the body, see generateOutfits
     sopra_base: 'required',
     sotto: 'required',
     piedi: 'required',
@@ -40,23 +41,46 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
 
   // Accessories are 0–n: every pinned one is a fixed extra, never a choice.
   const fixed = wardrobe.filter(g => g.slot === 'accessori' && pinned.has(g.id))
-  const choices: (OutfitGarment | null)[][] = []
+  // Each choice is a list of options; an option is the garments it adds (empty = skip the slot).
+  const choices: OutfitGarment[][][] = []
   const missing: Slot[] = []
-  for (const slot of SLOTS.filter(s => s !== 'accessori')) {
-    const pin = wardrobe.find(g => g.slot === slot && pinned.has(g.id))
-    if (pin) { choices.push([pin]); continue }
+  const pinOf = (slot: Slot) => wardrobe.find(g => g.slot === slot && pinned.has(g.id))
+  const candidatesOf = (slot: Slot) => wardrobe.filter(g => g.slot === slot && fits(g))
+
+  // The body: a top with a bottom, or a dress/jumpsuit on its own.
+  const dressPin = pinOf('intero')
+  if (dressPin) {
+    choices.push([[dressPin]])
+  } else {
+    const topPin = pinOf('sopra_base')
+    const bottomPin = pinOf('sotto')
+    const tops = topPin ? [topPin] : candidatesOf('sopra_base')
+    const bottoms = bottomPin ? [bottomPin] : candidatesOf('sotto')
+    const dresses = topPin || bottomPin ? [] : candidatesOf('intero')
+    const body = [...tops.flatMap(t => bottoms.map(b => [t, b])), ...dresses.map(d => [d])]
+    if (!body.length) {
+      if (!tops.length) missing.push('sopra_base')
+      if (!bottoms.length) missing.push('sotto')
+    }
+    choices.push(body)
+  }
+
+  for (const slot of SLOTS.filter(s => !['accessori', 'sopra_base', 'sotto', 'intero'].includes(s))) {
+    const pin = pinOf(slot)
+    if (pin) { choices.push([[pin]]); continue }
     const rule = rules[slot]
     if (rule === 'never' || rule === 'pinned-only') continue
-    let candidates = wardrobe.filter(g => g.slot === slot && fits(g))
+    let candidates = candidatesOf(slot)
     // In the heat, outerwear only makes sense as a blazer for an elegant occasion.
     if (slot === 'capospalla' && occasion.season === 'caldo') candidates = candidates.filter(g => blazers.has(g.typeId))
     if (rule === 'required') {
       if (!candidates.length) missing.push(slot)
-      choices.push(candidates)
+      choices.push(candidates.map(c => [c]))
     } else if (candidates.length) {
-      choices.push([null, ...candidates])
+      choices.push([[], ...candidates.map(c => [c])])
     }
   }
+  missing.sort((a, b) => SLOTS.indexOf(a) - SLOTS.indexOf(b))
   if (missing.length) return { proposals: [], missing }
 
   const total = choices.reduce((p, c) => p * c.length, 1)
@@ -66,9 +90,8 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   const pick = (index: number) => {
     const ids: OutfitGarment[] = [...fixed]
     for (const c of choices) {
-      const g = c[index % c.length]
+      ids.push(...c[index % c.length]!)
       index = Math.floor(index / c.length)
-      if (g) ids.push(g)
     }
     return ids
   }

@@ -17,4 +17,13 @@ describe('validateOutfit', () => {
     const acc = ['a', 'b', 'c'].map(garmentId => ({ slot: 'accessori' as const, garmentId }))
     expect(validateOutfit([...base, ...acc]).ok).toBe(true)
   })
+  it('accepts a dress or jumpsuit in place of top and bottom', () => {
+    expect(validateOutfit([{ slot: 'intero', garmentId: 'v' }, { slot: 'piedi', garmentId: 's' }])).toEqual({ ok: true, missing: [], duplicates: [] })
+  })
+  it('still asks for the bottom when there is only a top and no dress', () => {
+    expect(validateOutfit([{ slot: 'sopra_base', garmentId: 't' }, { slot: 'piedi', garmentId: 's' }])).toMatchObject({ ok: false, missing: ['sotto'] })
+  })
+  it('refuses a dress together with a top or a bottom', () => {
+    expect(validateOutfit([...base, { slot: 'intero', garmentId: 'v' }])).toMatchObject({ ok: false, duplicates: ['sopra_base', 'sotto'] })
+  })
 })

@@ -106,4 +106,29 @@ describe('generateOutfits', () => {
     const scores = r.proposals.map(p => p.score)
     expect([...scores].sort((a, b) => b - a)).toEqual(scores)
   })
+  it('proposes dresses with shoes when there are no tops and bottoms', () => {
+    const w = [g('intero', '#1f2a44'), g('intero', '#d62828'), g('piedi', '#f5f5f5')]
+    const r = generateOutfits(w, { formality: 'casual', season: 'caldo' }, {})
+    expect(r.missing).toEqual([])
+    expect(r.proposals).toHaveLength(2)
+    for (const p of r.proposals) expect(slotsOf(w, p.garmentIds).sort()).toEqual(['intero', 'piedi'])
+  })
+  it('mixes dresses and top-plus-bottom outfits, never both at once', () => {
+    const w = [...basics(), g('intero', '#1f2a44')]
+    const r = generateOutfits(w, { formality: 'casual', season: 'caldo' }, { count: 20 })
+    const kinds = r.proposals.map(p => slotsOf(w, p.garmentIds))
+    expect(kinds.some(k => k.includes('intero'))).toBe(true)
+    expect(kinds.some(k => k.includes('sopra_base'))).toBe(true)
+    for (const k of kinds) expect(k.includes('intero') && (k.includes('sopra_base') || k.includes('sotto'))).toBe(false)
+  })
+  it('builds around a pinned dress, and leaves dresses out around a pinned top', () => {
+    const w = [...basics(), g('intero', '#1f2a44')]
+    const dress = w.at(-1)!
+    for (const p of generateOutfits(w, { formality: 'casual', season: 'caldo' }, { pinned: [dress.id] }).proposals) expect(slotsOf(w, p.garmentIds).sort()).toEqual(['intero', 'piedi'])
+    for (const p of generateOutfits(w, { formality: 'casual', season: 'caldo' }, { pinned: [w[0]!.id], count: 20 }).proposals) expect(p.garmentIds).not.toContain(dress.id)
+  })
+  it('reports top and bottom as missing only when there is no dress either', () => {
+    const r = generateOutfits([g('sopra_base', '#f5f5f5'), g('piedi', '#f5f5f5')], { formality: 'casual', season: 'caldo' }, {})
+    expect(r.missing).toEqual(['sotto'])
+  })
 })
