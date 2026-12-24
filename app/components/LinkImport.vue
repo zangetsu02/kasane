@@ -61,7 +61,7 @@ defineExpose({ read })
 
     <form v-if="state === 'idle' || state === 'reading'" class="flex items-end gap-3" @submit.prevent="read">
       <input v-model="url" type="url" inputmode="url" class="field" :placeholder="$t('import.placeholder')" :aria-label="$t('import.url')" :disabled="state === 'reading'">
-      <button type="submit" class="btn btn-primary shrink-0" :disabled="state === 'reading' || !url.trim()">{{ $t('import.submit') }}</button>
+      <button type="submit" class="btn shrink-0" :disabled="state === 'reading' || !url.trim()">{{ $t('import.submit') }}</button>
     </form>
     <p v-if="state === 'reading'" class="label flex items-center gap-2 text-mute" role="status">
       <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />{{ $t('import.reading') }}

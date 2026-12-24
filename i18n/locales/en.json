@@ -183,12 +183,14 @@
   "wardrobe": {
     "count": "{n} garment | {n} garments",
     "settings": "Settings",
-    "filtered": "Filtered",
     "all": "All",
     "perRowGroup": "Garments per row",
     "perRow": "{n} per row",
     "noMatch": "No garments match these filters",
-    "clearFilters": "Clear the filters"
+    "clearFilters": "Clear the filters",
+    "today": "Today · {season} · {style}",
+    "seeProposals": "See the proposals",
+    "removeFilter": "Remove the {value} filter"
   },
   "garment": {
     "seeInShop": "See in the shop",
@@ -197,7 +199,14 @@
     "confirmDelete": "Delete this garment? It will also be removed from saved outfits.",
     "delete": "Delete the garment",
     "notFound": "Garment not found",
-    "back": "Back to the wardrobe"
+    "back": "Back to the wardrobe",
+    "colours": "Colours",
+    "notSet": "Not set",
+    "aiPicked": "1 field suggested by the AI | {n} fields suggested by the AI",
+    "aiOk": "They are right",
+    "inOutfits": "In 1 outfit | In {n} outfits",
+    "outfitOf": "Outfit of {n} garments",
+    "edit": "Edit"
   },
   "outfit": {
     "confirmDelete": "Delete this outfit?",
@@ -207,12 +216,12 @@
     "back": "Back to outfits"
   },
   "outfits": {
-    "count": "{n} saved",
     "whatToWear": "What to wear?",
     "compose": "Put one together",
     "empty": "No saved outfits",
     "emptyHint": "Save a proposal from “What to wear”, or put one together by choosing the garments one by one.",
-    "incomplete": "Incomplete"
+    "incomplete": "Incomplete",
+    "all": "All {n}"
   },
   "compose": {
     "title": "Compose"
@@ -228,7 +237,7 @@
     "openWardrobe": "Open the wardrobe",
     "uploadNew": "Upload new garments",
     "seenAll": "You have seen every combination",
-    "count": "{n} proposal · tap a garment to keep or change it | {n} proposals · tap a garment to keep or change it",
+    "count": "1 proposal | {n} proposals",
     "proposalOf": "Proposal {i} of {n}",
     "viewLarge": "View proposal {n} large",
     "swapping": "Changing the garment",
@@ -241,7 +250,9 @@
     "noOtherChoice": "No other choice for {slot} with this style and this season",
     "loadFailed": "Could not prepare the proposals.",
     "swapFailed": "Could not change the garment.",
-    "saveFailed": "Could not save the outfit."
+    "saveFailed": "Could not save the outfit.",
+    "change": "Change",
+    "garmentsOf": "Garments of proposal {i}"
   },
   "needs": {
     "head": "a hat",
@@ -255,23 +266,21 @@
   },
   "purchases": {
     "title": "Shopping",
-    "intro": "What to buy to complete your outfits, tried with the garments you own and with the same colour rules as “What to wear”.",
+    "intro": "The pieces that would give you the most outfits with what you already own, tried with the same colour rules as “What to wear”.",
     "loading": "Looking for what you are missing",
     "failed": "Could not work out the suggestions.",
     "emptyHint": "Suggestions start from the garments you own: upload your wardrobe first.",
-    "gaps": "You are missing",
-    "noGaps": "You have at least one outfit for every style and season.",
-    "items": "1 purchase | {n} purchases together",
     "outfits": "1 outfit | {n} outfits",
-    "more": "Would give you more outfits",
-    "noMore": "No single garment would add new outfits.",
     "what": "{colour} {type}",
     "completes": "Completes {combinations} · {outfits}",
-    "basic": "A basic: up to 1 new outfit | A basic: up to {n} new outfits",
-    "goesWith": "Goes with",
     "yours": "your “{name}”",
     "pair": "{a} and {b}",
-    "pairAndMore": "{a}, {b} and 1 other combination | {a}, {b} and {n} other combinations"
+    "pairAndMore": "{a}, {b} and 1 other combination | {a}, {b} and {n} other combinations",
+    "gains": "+1 outfit | +{n} outfits",
+    "opens": "You have no outfit for {occasions} yet: this unlocks it. | You have no outfit for {occasions} yet: this unlocks them.",
+    "together": "Together with {items}.",
+    "search": "Search the shops",
+    "nothing": "You already have an outfit for every occasion, and no single piece would add more."
   },
   "review": {
     "title": "To review",
@@ -313,16 +322,21 @@
     "unsure": "It was not sure enough about 1 garment and left it empty for you. | It was not sure enough about {n} garments and left them empty for you."
   },
   "upload": {
-    "intro": "Paste the link of a garment bought online, or choose one or more photos: the background is removed automatically. Then you confirm them in “To review”.",
+    "intro": "Choose one or more photos: the background is removed automatically, then you confirm them below. For something bought online, just paste the link.",
     "waiting": "1 garment to confirm | {n} garments to confirm",
-    "fromPhotos": "From photos",
     "choose": "Choose photos",
-    "chooseHint": "Many at once too, from the gallery or the computer",
+    "chooseHint": "Several at once",
     "camera": "Take a photo",
     "progress": "Uploaded {done} of {total}",
     "failedCount": "{n} failed",
-    "goToReview": "Go to “To review”",
-    "failed": "Upload failed"
+    "failed": "Upload failed",
+    "cameraHint": "From the camera",
+    "queueState": "{ready} ready · {cutting} being cut out",
+    "nothingWaiting": "Nothing waiting: the garments you upload show up here.",
+    "cutting": "Cutting out…",
+    "cutFailed": "Failed",
+    "reviewReady": "Review 1 garment | Review the {n} ready garments",
+    "chooseHintPc": "Several at once, or drop them here"
   },
   "errors": {
     "saveFailed": "Could not save",
@@ -369,5 +383,17 @@
     "wide": "Wide",
     "straight": "Straight",
     "slim": "Slim"
+  },
+  "rulesWhy": {
+    "neutrals": "No colours fighting: the shapes do the work.",
+    "toneOnTone": "One colour at different lightness: tidy and never flat.",
+    "darkAccent": "A dark base and one colour that stands out.",
+    "oneAccent": "Neutrals around one colour that sets the point.",
+    "complementary": "Two opposite colours that light each other up.",
+    "twoAccents": "Two neighbouring colours, kept calm by neutrals.",
+    "splitComplementary": "A colour and the two beside its opposite: lively but balanced.",
+    "triad": "Three evenly spaced colours: bold, to wear with confidence.",
+    "manyAccents": "Many colours together: a look that gets noticed.",
+    "own": "One of the combinations you like."
   }
 }

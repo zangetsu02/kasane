@@ -1,14 +1,25 @@
 <script setup lang="ts">
-import { Settings } from '@lucide/vue'
+import { Settings, X } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 import type { Filters } from '~/components/GarmentFilters.vue'
 
 const { t } = useI18n()
 const { category } = useLabels()
+// What each set filter says, so it shows as a chip that removes it.
+const activeFilters = computed(() => {
+  const f = filters.value
+  const type = types.value.find(x => x.id === f.typeId)
+  return [
+    type && { key: 'typeId' as const, label: category(type.id, type.label)! },
+    f.family && { key: 'family' as const, label: t(`families.${f.family}`) },
+    f.style && { key: 'style' as const, label: t(`styles.${f.style}`) },
+    f.season && { key: 'season' as const, label: t(`seasons.${f.season}`) }
+  ].filter(x => !!x)
+})
 useHead({ title: () => t('nav.wardrobe') })
 const filters = ref<Filters>({})
-const { data, status } = await useFetch<GarmentDTO[]>('/api/garments', { query: filters, default: () => [] })
 const { types } = useGarmentTypes()
+const { data, status } = await useFetch<GarmentDTO[]>('/api/garments', { query: filters, default: () => [] })
 // One group per category, in shop order.
 const groups = computed(() => {
   const known = new Set(types.value.map(x => x.id))
@@ -54,16 +65,22 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
 
 <template>
   <section>
-    <header class="flex items-end justify-between gap-4 pb-4 md:pb-8">
+    <header class="grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-5 pb-4 md:grid-cols-[1fr_auto_auto] md:gap-x-8 md:pb-8">
       <h1 class="title">Kasane</h1>
-      <div class="flex items-center gap-2">
+      <TodayOutfit class="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1" />
+      <div class="flex items-center gap-2 md:border-l md:border-line md:pl-6">
         <span class="label text-mute">{{ $t('wardrobe.count', data.length) }}</span>
         <NuxtLink to="/impostazioni" class="grid size-11 place-items-center" :aria-label="$t('wardrobe.settings')"><Settings class="size-4" aria-hidden="true" /></NuxtLink>
       </div>
     </header>
     <GarmentFilters v-model="filters" />
     <div class="flex items-center justify-between">
-      <span class="label text-mute">{{ Object.values(filters).some(Boolean) ? $t('wardrobe.filtered') : $t('wardrobe.all') }}</span>
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <span v-if="!activeFilters.length" class="label text-mute">{{ $t('wardrobe.all') }}</span>
+        <button v-for="f in activeFilters" :key="f.key" type="button" class="label flex min-h-11 items-center gap-1.5 border border-ink px-3 hover:bg-ground" :aria-label="$t('wardrobe.removeFilter', { value: f.label })" @click="filters = { ...filters, [f.key]: undefined }">
+          {{ f.label }}<X class="size-3" aria-hidden="true" />
+        </button>
+      </div>
       <div class="flex" role="group" :aria-label="$t('wardrobe.perRowGroup')">
         <template v-for="(set, k) in { m: MOBILE, d: DESKTOP }" :key="k">
           <button

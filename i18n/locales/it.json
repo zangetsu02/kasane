@@ -183,12 +183,14 @@
   "wardrobe": {
     "count": "{n} capi",
     "settings": "Impostazioni",
-    "filtered": "Filtrati",
     "all": "Tutti",
     "perRowGroup": "Capi per riga",
     "perRow": "{n} per riga",
     "noMatch": "Nessun capo con questi filtri",
-    "clearFilters": "Togli i filtri"
+    "clearFilters": "Togli i filtri",
+    "today": "Oggi · {season} · {style}",
+    "seeProposals": "Vedi le proposte",
+    "removeFilter": "Togli il filtro {value}"
   },
   "garment": {
     "seeInShop": "Vedi nel negozio",
@@ -197,7 +199,14 @@
     "confirmDelete": "Eliminare questo capo? Verrà tolto anche dagli outfit salvati.",
     "delete": "Elimina il capo",
     "notFound": "Capo non trovato",
-    "back": "Torna all’armadio"
+    "back": "Torna all’armadio",
+    "colours": "Colori",
+    "notSet": "Non indicato",
+    "aiPicked": "1 voce proposta dall’AI | {n} voci proposte dall’AI",
+    "aiOk": "Vanno bene",
+    "inOutfits": "In 1 outfit | In {n} outfit",
+    "outfitOf": "Outfit di {n} capi",
+    "edit": "Modifica"
   },
   "outfit": {
     "confirmDelete": "Eliminare questo outfit?",
@@ -207,12 +216,12 @@
     "back": "Torna agli outfit"
   },
   "outfits": {
-    "count": "{n} salvati",
     "whatToWear": "Cosa mi metto?",
     "compose": "Componi a mano",
     "empty": "Nessun outfit salvato",
     "emptyHint": "Salva una proposta da “Cosa mi metto”, oppure componine uno scegliendo i capi uno per uno.",
-    "incomplete": "Incompleto"
+    "incomplete": "Incompleto",
+    "all": "Tutti {n}"
   },
   "compose": {
     "title": "Componi"
@@ -228,7 +237,7 @@
     "openWardrobe": "Apri l’armadio",
     "uploadNew": "Carica capi nuovi",
     "seenAll": "Hai visto tutte le combinazioni",
-    "count": "{n} proposte · tocca un capo per tenerlo o cambiarlo",
+    "count": "1 proposta | {n} proposte",
     "proposalOf": "Proposta {i} di {n}",
     "viewLarge": "Vedi in grande la proposta {n}",
     "swapping": "Cambio il capo",
@@ -241,7 +250,9 @@
     "noOtherChoice": "Nessun’altra scelta per {slot} con questo stile e questa stagione",
     "loadFailed": "Non sono riuscito a preparare le proposte.",
     "swapFailed": "Non sono riuscito a cambiare il capo.",
-    "saveFailed": "Non sono riuscito a salvare l’outfit."
+    "saveFailed": "Non sono riuscito a salvare l’outfit.",
+    "change": "Cambia",
+    "garmentsOf": "Capi della proposta {i}"
   },
   "needs": {
     "head": "un cappello",
@@ -255,23 +266,21 @@
   },
   "purchases": {
     "title": "Acquisti",
-    "intro": "Cosa comprare per completare gli outfit, provato con i capi che hai e con le stesse regole dei colori di “Cosa mi metto”.",
+    "intro": "I pezzi che ti darebbero più outfit con i capi che hai già, provati con le stesse regole dei colori di “Cosa mi metto”.",
     "loading": "Cerco cosa ti manca",
     "failed": "Non sono riuscito a calcolare i consigli.",
     "emptyHint": "I consigli partono dai capi che hai: carica prima il tuo armadio.",
-    "gaps": "Ti mancano",
-    "noGaps": "Hai almeno un outfit per ogni stile e stagione.",
-    "items": "1 acquisto | {n} acquisti insieme",
     "outfits": "1 outfit | {n} outfit",
-    "more": "Ti darebbero più outfit",
-    "noMore": "Nessun capo singolo aggiungerebbe outfit nuovi.",
     "what": "{type} {colour}",
     "completes": "Completa {combinations} · {outfits}",
-    "basic": "Un capo base: fino a 1 outfit nuovi | Un capo base: fino a {n} outfit nuovi",
-    "goesWith": "Ci sta con",
     "yours": "la tua “{name}”",
     "pair": "{a} e {b}",
-    "pairAndMore": "{a} e {b} e altre {n} combinazioni"
+    "pairAndMore": "{a} e {b} e altre {n} combinazioni",
+    "gains": "+1 outfit | +{n} outfit",
+    "opens": "Per {occasions} non hai ancora un outfit: questo lo sblocca. | Per {occasions} non hai ancora un outfit: questo li sblocca.",
+    "together": "Insieme a {items}.",
+    "search": "Cerca nei negozi",
+    "nothing": "Hai già un outfit per ogni occasione, e nessun capo singolo ne aggiungerebbe altri."
   },
   "review": {
     "title": "Da rivedere",
@@ -313,16 +322,21 @@
     "unsure": "Su 1 capo non era abbastanza sicuro: l’ha lasciato vuoto, completalo tu. | Su {n} capi non era abbastanza sicuro: li ha lasciati vuoti, completali tu."
   },
   "upload": {
-    "intro": "Incolla il link di un capo comprato online, oppure scegli una o più foto: lo sfondo viene tolto in automatico. Poi le confermi in “Da rivedere”.",
+    "intro": "Scegli una o più foto: lo sfondo viene tolto in automatico e poi le confermi qui sotto. Per un capo comprato online basta incollare il link.",
     "waiting": "1 capo da confermare | {n} capi da confermare",
-    "fromPhotos": "Dalle foto",
     "choose": "Scegli foto",
-    "chooseHint": "Anche tante insieme, dalla galleria o dal PC",
+    "chooseHint": "Anche tante insieme",
     "camera": "Scatta foto",
     "progress": "Caricate {done} di {total}",
     "failedCount": "{n} non riuscite",
-    "goToReview": "Vai a “Da rivedere”",
-    "failed": "Caricamento non riuscito"
+    "failed": "Caricamento non riuscito",
+    "cameraHint": "Dalla fotocamera",
+    "queueState": "{ready} pronti · {cutting} in scontorno",
+    "nothingWaiting": "Niente in attesa: i capi che carichi compaiono qui.",
+    "cutting": "Scontorno…",
+    "cutFailed": "Non riuscito",
+    "reviewReady": "Rivedi 1 capo | Rivedi i {n} capi pronti",
+    "chooseHintPc": "Anche tante insieme, o trascinale qui"
   },
   "errors": {
     "saveFailed": "Salvataggio non riuscito",
@@ -369,5 +383,17 @@
     "wide": "Ampio",
     "straight": "Dritto",
     "slim": "Stretto"
+  },
+  "rulesWhy": {
+    "neutrals": "Nessun colore che litighi: conta la forma.",
+    "toneOnTone": "Un solo colore a chiarezze diverse: ordinato e mai piatto.",
+    "darkAccent": "Una base scura e un solo colore che si fa notare.",
+    "oneAccent": "Neutri intorno a un solo colore che fa da punto.",
+    "complementary": "Due colori opposti che si accendono a vicenda.",
+    "twoAccents": "Due colori vicini, tenuti calmi dai neutri.",
+    "splitComplementary": "Un colore e i due vicini al suo opposto: vivace ma equilibrato.",
+    "triad": "Tre colori a distanza uguale: audace, da indossare con sicurezza.",
+    "manyAccents": "Tanti colori insieme: un look che si fa vedere.",
+    "own": "Una delle combinazioni che ti piacciono."
   }
 }

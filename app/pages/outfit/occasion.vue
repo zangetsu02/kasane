@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Loader2, Maximize2, Plus, RefreshCw, X } from '@lucide/vue'
+import { Loader2, Maximize2, Plus, RefreshCw, X } from '@lucide/vue'
 import type { ProposalDTO } from '~~/shared/types'
 import { outfitRule } from '~~/shared/outfit/score'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
@@ -22,11 +22,15 @@ const occasion = () => ({ style: style.value[0]!, season: season.value[0]! })
 const { pinned, result, busy, selected, swapNote, swapping, error, savedKeys, more, keep, unpin, swap, save, selectedIn, toggleSelected } = useOutfitProposals(occasion)
 const pinning = ref<Slot | null>(null)
 const viewing = ref<ProposalDTO | null>(null)
-// "Solo neutri" would repeat on almost every card: only a rule worth reading is shown.
-const ruleOf = (p: ProposalDTO) => { const r = outfitRule(p.garments as unknown as OutfitGarment[]); return r.rule === 'neutrals' && !r.palette ? '' : labels.rule(r) }
+// Each card says which colour rule it follows and, in a sentence, why that works.
+const ruleFor = (p: ProposalDTO) => outfitRule(p.garments as unknown as OutfitGarment[])
+const ruleOf = (p: ProposalDTO) => labels.rule(ruleFor(p))
+const whyOf = (p: ProposalDTO) => t(`rulesWhy.${ruleFor(p).rule}`)
+const nameOf = (g: { name: string | null, typeId: string | null, typeLabel: string | null }) => g.name || labels.typeName(g)
 
-// The tapped garment's name while one is chosen, the colour rule otherwise.
-const captionOf = (p: ProposalDTO) => { const g = selectedIn(p); return (g && (g.name || labels.typeName(g))) || ruleOf(p) }
+// On the phone style and season fold into one line, so the proposals get the screen; on the PC they stay open.
+const choosing = ref(false)
+const occasionLine = computed(() => `${t(`styles.${style.value[0]!}`)} · ${t(`seasons.${season.value[0]!}`)}`)
 
 const styleOptions = computed(() => STYLES.map(value => ({ value, label: t(`styles.${value}`) })))
 const seasonOptions = computed(() => SEASONS.map(value => ({ value, label: t(`seasons.${value}`) })))
@@ -47,10 +51,13 @@ const missingText = computed(() => {
 
 <template>
   <section class="space-y-6">
-    <NuxtLink to="/outfit" class="link -mt-3"><ArrowLeft class="size-3.5" aria-hidden="true" />{{ $t('nav.outfits') }}</NuxtLink>
     <h1 class="title">{{ $t('nav.occasion') }}</h1>
 
-    <div class="grid gap-4 md:grid-cols-[auto_auto_1fr] md:gap-12">
+    <div class="flex items-center justify-between border-b border-line md:hidden">
+      <p class="label">{{ occasionLine }}</p>
+      <button type="button" class="link" :aria-expanded="choosing" aria-controls="occasion-choice" @click="choosing = !choosing">{{ choosing ? $t('common.close') : $t('occasion.change') }}</button>
+    </div>
+    <div id="occasion-choice" class="grid gap-4 md:grid-cols-[auto_auto_1fr] md:gap-12" :class="!choosing && 'max-md:hidden'">
       <ChipGroup v-model="style" :options="styleOptions" :label="$t('common.style')" />
       <ChipGroup v-model="season" :options="seasonOptions" :label="$t('common.season')" />
       <div>
@@ -109,20 +116,32 @@ const missingText = computed(() => {
               <Loader2 class="size-5 animate-spin stroke-[1.25]" aria-hidden="true" />
             </div>
           </div>
-          <!-- Always there, empty or not: the buttons below line up across the cards. -->
-          <div class="flex min-h-11 items-center px-2">
-            <p class="label truncate">{{ captionOf(p) }}</p>
+          <div class="space-y-3 pt-3">
+            <div class="min-h-14 px-1">
+              <p class="label">{{ ruleOf(p) }}</p>
+              <p class="text-mute">{{ whyOf(p) }}</p>
+            </div>
+            <!-- The garments as small tiles: tap one to keep it or change it. -->
+            <div class="flex gap-0.5" role="group" :aria-label="$t('occasion.garmentsOf', { i: i + 1 })">
+              <button
+                v-for="g in p.garments" :key="g.id" type="button" class="min-w-0 flex-1 outline-offset-[-1px]"
+                :class="selectedIn(p)?.id === g.id && 'outline outline-1 outline-ink'" :aria-pressed="selectedIn(p)?.id === g.id"
+                :aria-label="nameOf(g) ?? ''" @click="toggleSelected(p, g.id)"
+              >
+                <GarmentImage :garment="g" thumb class="aspect-square" />
+              </button>
+            </div>
+            <div v-if="selected && selectedIn(p)" class="flex min-h-11 items-center gap-4 px-1">
+              <p class="label min-w-0 flex-1 truncate">{{ nameOf(selected.garment) }}</p>
+              <button type="button" class="link" :disabled="busy" @click="keep(selected.garment, p)">{{ $t('occasion.keep') }}</button>
+              <button type="button" class="link" :disabled="busy" @click="swap(p, selected.garment)">{{ $t('occasion.swap') }}</button>
+            </div>
+            <div v-else class="flex items-center gap-6">
+              <button type="button" class="btn btn-primary flex-1" :disabled="savedKeys.includes(p.key)" @click="save(p)">{{ savedKeys.includes(p.key) ? $t('common.saved') : $t('common.save') }}</button>
+              <NuxtLink :to="changeLink(p)" class="link">{{ $t('occasion.edit') }}</NuxtLink>
+            </div>
+            <NuxtLink v-if="savedKeys.includes(p.key)" to="/outfit" class="link px-1 text-mute">{{ $t('occasion.seeSaved') }}</NuxtLink>
           </div>
-          <div v-if="selected && selectedIn(p)" class="flex gap-6 px-2">
-            <button type="button" class="link" :disabled="busy" @click="keep(selected.garment, p)">{{ $t('occasion.keep') }}</button>
-            <button type="button" class="link" :disabled="busy" @click="swap(p, selected.garment)">{{ $t('occasion.swap') }}</button>
-            <button type="button" class="link ml-auto text-mute" @click="selected = null">{{ $t('common.cancel') }}</button>
-          </div>
-          <div v-else class="flex items-center gap-6 px-2">
-            <button type="button" class="btn flex-1" :disabled="savedKeys.includes(p.key)" @click="save(p)">{{ savedKeys.includes(p.key) ? $t('common.saved') : $t('common.save') }}</button>
-            <NuxtLink :to="changeLink(p)" class="link">{{ $t('occasion.edit') }}</NuxtLink>
-          </div>
-          <NuxtLink v-if="savedKeys.includes(p.key)" to="/outfit" class="link px-2 text-mute">{{ $t('occasion.seeSaved') }}</NuxtLink>
         </article>
       </div>
       <button v-if="result.proposals.length" class="btn w-full sm:w-auto" :disabled="busy" @click="more">
