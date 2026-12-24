@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Settings, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 import type { Filters } from '~/components/GarmentFilters.vue'
 
@@ -65,14 +65,19 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
 
 <template>
   <section>
-    <header class="flex items-end justify-between gap-4 pb-4 md:pb-8">
-      <h1 class="title">Kasane</h1>
-      <div class="flex items-center gap-2">
-        <span class="label text-mute">{{ $t('wardrobe.count', data.length) }}</span>
-        <NuxtLink to="/impostazioni" class="flex size-11 items-center justify-end" :aria-label="$t('wardrobe.settings')"><Settings class="size-4" aria-hidden="true" /></NuxtLink>
+    <!-- The name sits in the menu bar on the PC; the count and settings close the filter line. -->
+    <header class="flex items-end justify-between gap-4 pb-4 md:pb-0">
+      <h1 class="title md:sr-only">Kasane</h1>
+      <div class="flex items-center gap-2 md:hidden">
+        <WardrobeTools :count="data.length" />
       </div>
     </header>
-    <GarmentFilters v-model="filters" />
+    <div class="flex items-center gap-6">
+      <GarmentFilters v-model="filters" class="flex-1" />
+      <div class="hidden items-center gap-2 md:flex">
+        <WardrobeTools :count="data.length" />
+      </div>
+    </div>
     <div class="flex items-center justify-between">
       <div class="flex min-w-0 flex-wrap items-center gap-2">
         <span v-if="!activeFilters.length" class="label text-mute">{{ $t('wardrobe.all') }}</span>

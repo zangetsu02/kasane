@@ -20,6 +20,8 @@ const route = useRoute()
     :aria-label="$t('nav.label')"
   >
     <div class="mx-auto flex max-w-[90rem] items-center md:px-10 md:pt-8">
+      <!-- On the PC the name heads every page, on the same line as the menu. -->
+      <NuxtLink to="/" class="title hidden md:block" :aria-label="$t('nav.wardrobe')">Kasane</NuxtLink>
       <ul class="flex flex-1 justify-around md:justify-end md:gap-8">
         <li v-for="l in links" :key="l.to">
           <NuxtLink
