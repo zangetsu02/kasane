@@ -1,0 +1,9 @@
+node_modules/
+.output/
+.nuxt/
+.data/
+data/
+.superpowers/
+__pycache__/
+.venv/
+*.pyc
