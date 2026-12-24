@@ -14,7 +14,7 @@ export type GarmentDTO = Row & { cutoutUrl: string | null, thumbUrl: string | nu
 
 const url = (p: string | null) => p ? `/images/${p}` : null
 
-function typeLabels(): Map<string, string> {
+export function typeLabels(): Map<string, string> {
   return new Map(useDb().select().from(garmentTypes).all().map(t => [t.id, t.label]))
 }
 

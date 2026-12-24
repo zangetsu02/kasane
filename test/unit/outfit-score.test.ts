@@ -27,6 +27,10 @@ describe('scoreOutfit', () => {
     expect(outfit(['sopra_base', BLUE], ['sotto', ORANGE], ['piedi', WHITE]))
       .toBeGreaterThan(outfit(['sopra_base', BLUE], ['sotto', ORANGE], ['piedi', ORANGE], ['capospalla', BLUE]))
   })
+  it('scores all neutrals the same as neutrals with one accent', () => {
+    expect(outfit(['sopra_base', NAVY], ['sotto', GREY], ['piedi', WHITE]))
+      .toBe(outfit(['sopra_base', NAVY], ['sotto', GREY], ['piedi', WHITE], ['accessori', RED]))
+  })
   it('prefers contrast over everything at the same lightness', () => {
     expect(outfit(['sopra_base', BLACK], ['sopra_strato', GREY], ['sotto', WHITE], ['piedi', BEIGE], ['accessori', BLACK]))
       .toBeGreaterThan(outfit(['sopra_base', GREY], ['sopra_strato', GREY], ['sotto', GREY], ['piedi', GREY], ['accessori', GREY]))

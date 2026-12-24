@@ -88,5 +88,26 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   }
 
   proposals.sort((a, b) => b.score - a.score || proposalKey(a.garmentIds).localeCompare(proposalKey(b.garmentIds)))
-  return { proposals: proposals.slice(0, opts.count ?? 5), missing: [] }
+  return { proposals: pickVaried(proposals, opts.count ?? 5), missing: [] }
+}
+
+const REUSE_PENALTY = 0.75 // per garment already shown in an earlier proposal
+const VARIETY_POOL = 500
+
+// Greedy: the best proposal first, then each next one trades a little score for garments not shown yet.
+function pickVaried(sorted: Proposal[], count: number): Proposal[] {
+  const pool = sorted.slice(0, VARIETY_POOL)
+  const used = new Set<string>()
+  const picked: Proposal[] = []
+  while (picked.length < count && pool.length) {
+    let best = 0, bestValue = -Infinity
+    pool.forEach((p, i) => {
+      const value = p.score - REUSE_PENALTY * p.garmentIds.filter(id => used.has(id)).length
+      if (value > bestValue) { best = i; bestValue = value }
+    })
+    const [p] = pool.splice(best, 1)
+    p!.garmentIds.forEach(id => used.add(id))
+    picked.push(p!)
+  }
+  return picked.sort((a, b) => b.score - a.score)
 }

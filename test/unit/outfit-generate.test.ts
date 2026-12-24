@@ -69,6 +69,18 @@ describe('generateOutfits', () => {
     for (const p of second.proposals) expect(keys).not.toContain([...p.garmentIds].sort().join(','))
   })
 
+  it('varies the garments across proposals instead of repeating the best one', () => {
+    // All neutral: every combination scores the same, so variety must come from the selection.
+    const w = [
+      g('sopra_base', '#f5f5f5'), g('sopra_base', '#1f2a44'), g('sopra_base', '#808080'),
+      g('sotto', '#111111'), g('sotto', '#d2b48c'), g('sotto', '#5c4033'),
+      g('piedi', '#f5f5f5'), g('piedi', '#111111'), g('piedi', '#5c4033')
+    ]
+    const r = generateOutfits(w, { formality: 'casual', season: 'caldo' }, { count: 3 })
+    const tops = r.proposals.map(p => p.garmentIds.find(id => id.startsWith('sopra_base')))
+    expect(new Set(tops).size).toBe(3)
+  })
+
   it('is deterministic for a given seed', () => {
     const w = basics()
     const a = generateOutfits(w, { formality: 'casual', season: 'mezza' }, { seed: 7 })

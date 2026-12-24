@@ -29,8 +29,9 @@ export function scoreOutfit(garments: OutfitGarment[]): number {
   const hues = clusters.filter(c => c.weight >= ACCENT_MIN_WEIGHT)
 
   let score = 0
+  // Spec: "neutri + al massimo un colore d'accento" — zero accents is as good as one.
   if (hues.length === 0) {
-    score += 2
+    score += 3
   } else if (hues.length === 1) {
     score += 3
     const ls = hues[0]!.lightness

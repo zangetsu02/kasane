@@ -18,3 +18,20 @@ export const garmentPatchSchema = z.object({
 export type GarmentPatch = z.infer<typeof garmentPatchSchema>
 
 export const garmentTypeSchema = z.object({ slot: z.enum(SLOTS), label: z.string().trim().min(1).max(40) })
+
+export const outfitSchema = z.object({
+  name: z.string().trim().max(80).nullable().optional(),
+  formality: z.enum(FORMALITIES).nullable().optional(),
+  season: z.enum(SEASONS).nullable().optional(),
+  origin: z.enum(['manual', 'generated']),
+  items: z.array(z.object({ slot: z.enum(SLOTS), garmentId: z.string().min(1) })).min(1)
+})
+export type OutfitInput = z.infer<typeof outfitSchema>
+
+export const generateSchema = z.object({
+  formality: z.enum(FORMALITIES),
+  season: z.enum(SEASONS),
+  pinned: z.array(z.string()).optional(),
+  exclude: z.array(z.string()).optional(),
+  seed: z.number().int().optional()
+})
