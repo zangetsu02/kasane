@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    volumes:
+      - armadio_data:/data
+    environment:
+      NUXT_DATA_DIR: /data
+      NUXT_REMBG_URL: http://rembg:8000
+    depends_on:
+      - rembg
+    restart: unless-stopped
+
+  rembg:
+    build: ./rembg
+    environment:
+      REMBG_MODEL: isnet-general-use
+    mem_limit: 1536m
+    restart: unless-stopped
+
+volumes:
+  armadio_data:

@@ -1,0 +1,43 @@
+import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import type { Formality, GarmentColor, GarmentStatus, Season, Slot } from '../../shared/domain'
+
+export const garmentTypes = sqliteTable('garment_types', {
+  id: text('id').primaryKey(),
+  slot: text('slot').$type<Slot>().notNull(),
+  label: text('label').notNull(),
+  builtin: integer('builtin', { mode: 'boolean' }).notNull().default(false)
+})
+
+export const garments = sqliteTable('garments', {
+  id: text('id').primaryKey(),
+  status: text('status').$type<GarmentStatus>().notNull(),
+  typeId: text('type_id').references(() => garmentTypes.id),
+  slot: text('slot').$type<Slot>(),
+  name: text('name'),
+  colors: text('colors', { mode: 'json' }).$type<GarmentColor[]>().notNull().default([]),
+  formality: text('formality', { mode: 'json' }).$type<Formality[]>().notNull().default([]),
+  seasons: text('seasons', { mode: 'json' }).$type<Season[]>().notNull().default([]),
+  notes: text('notes'),
+  originalPath: text('original_path').notNull(),
+  cutoutPath: text('cutout_path'),
+  thumbPath: text('thumb_path'),
+  useOriginal: integer('use_original', { mode: 'boolean' }).notNull().default(false),
+  error: text('error'),
+  createdAt: integer('created_at').notNull(),
+  confirmedAt: integer('confirmed_at')
+})
+
+export const outfits = sqliteTable('outfits', {
+  id: text('id').primaryKey(),
+  name: text('name'),
+  formality: text('formality').$type<Formality>(),
+  season: text('season').$type<Season>(),
+  origin: text('origin').$type<'manual' | 'generated'>().notNull(),
+  createdAt: integer('created_at').notNull()
+})
+
+export const outfitItems = sqliteTable('outfit_items', {
+  outfitId: text('outfit_id').notNull().references(() => outfits.id, { onDelete: 'cascade' }),
+  garmentId: text('garment_id').notNull().references(() => garments.id, { onDelete: 'cascade' }),
+  slot: text('slot').$type<Slot>().notNull()
+}, t => [primaryKey({ columns: [t.outfitId, t.garmentId] })])

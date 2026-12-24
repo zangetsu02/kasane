@@ -1,0 +1,22 @@
+import { cpSync } from 'node:fs'
+import { join } from 'node:path'
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineNuxtConfig({
+  modules: ['@nuxt/eslint', '@ui-sdk/vue'],
+  css: ['~/assets/css/main.css'],
+  vite: { plugins: [tailwindcss()] },
+  runtimeConfig: {
+    dataDir: './data', // NUXT_DATA_DIR
+    rembgUrl: 'http://localhost:8000' // NUXT_REMBG_URL
+  },
+  app: { head: { htmlAttrs: { lang: 'it' }, title: 'Armadio', meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }] } },
+  hooks: {
+    // The migrator needs a real folder: ship it next to .output/server/index.mjs.
+    'nitro:build:public-assets': (nitro) => {
+      cpSync('server/database/migrations', join(nitro.options.output.serverDir, 'migrations'), { recursive: true })
+    }
+  },
+  compatibilityDate: '2025-07-15',
+  devtools: { enabled: false }
+})
