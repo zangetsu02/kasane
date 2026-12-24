@@ -80,7 +80,12 @@ function withGarments(rows: OutfitRow[]): OutfitDTO[] {
   })
 }
 
-export const listOutfits = () => withGarments(useDb().select().from(outfits).orderBy(desc(outfits.createdAt)).all())
+/** Saved outfits, newest first; with `garmentId`, only those that wear that garment. */
+export function listOutfits(garmentId?: string): OutfitDTO[] {
+  const db = useDb()
+  const wearing = garmentId && db.select({ id: outfitItems.outfitId }).from(outfitItems).where(eq(outfitItems.garmentId, garmentId))
+  return withGarments(db.select().from(outfits).where(wearing ? inArray(outfits.id, wearing) : undefined).orderBy(desc(outfits.createdAt)).all())
+}
 export const getOutfit = (id: string) => withGarments([findOrThrow(id)])[0]!
 
 export function deleteOutfit(id: string): void {

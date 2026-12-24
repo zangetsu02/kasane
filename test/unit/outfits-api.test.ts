@@ -55,6 +55,15 @@ describe('outfits', () => {
     expect(listed!.garments.map(g => g.id).sort()).toEqual(['p', 's', 't'])
   })
 
+  it('lists only the outfits that wear a given garment', async () => {
+    await basic()
+    await seed('t2', 'top', '#000000')
+    const withT = createOutfit({ origin: 'manual', items: items(['top', 't'], ['bottom', 'p'], ['feet', 's']) })
+    createOutfit({ origin: 'manual', items: items(['top', 't2'], ['bottom', 'p'], ['feet', 's']) })
+    expect(listOutfits('t').map(o => o.id)).toEqual([withT.id])
+    expect(listOutfits('p')).toHaveLength(2)
+  })
+
   it('marks an outfit incomplete after one of its garments is deleted', async () => {
     await basic()
     createOutfit({ origin: 'manual', items: items(['top', 't'], ['bottom', 'p'], ['feet', 's']) })
