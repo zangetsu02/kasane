@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, Loader2 } from '@lucide/vue'
-import { GENDER_SETTINGS, type GenderSetting } from '~~/shared/domain'
+import { GENDER_SETTINGS, OUTFIT_RULES, type GenderSetting, type OutfitRuleId } from '~~/shared/domain'
 import type { Settings } from '~~/shared/types'
 
 // Italian URL kept for the owner's links and bookmarks.
@@ -29,6 +29,9 @@ const gender = computed<GenderSetting[]>({
   get: () => [settings.value.gender],
   set: ([g]) => g && store({ gender: g })
 })
+
+const ruleOn = (r: OutfitRuleId) => !settings.value.rulesOff.includes(r)
+const toggleRule = (r: OutfitRuleId) => store({ rulesOff: ruleOn(r) ? [...settings.value.rulesOff, r] : settings.value.rulesOff.filter(x => x !== r) })
 
 type AiChoice = 'off' | 'on'
 const aiOptions = computed(() => (['off', 'on'] as const).map(value => ({ value, label: t(`settings.aiChoice.${value}`) })))
@@ -99,6 +102,23 @@ async function describeWardrobe() {
         <p v-if="described" class="text-mute" role="status">{{ described }}</p>
       </div>
     </div>
+    <section class="space-y-4 border-t border-line pt-8" aria-labelledby="outfit-rules">
+      <div class="space-y-2">
+        <h2 id="outfit-rules" class="label">{{ $t('settings.rules') }}</h2>
+        <p class="text-mute">{{ $t('settings.rulesHint') }}</p>
+      </div>
+      <ul class="divide-y divide-line border-y border-line">
+        <li v-for="r in OUTFIT_RULES" :key="r">
+          <button type="button" role="switch" :aria-checked="ruleOn(r)" class="flex w-full items-start justify-between gap-6 py-4 text-left" @click="toggleRule(r)">
+            <span class="space-y-1">
+              <span class="block" :class="!ruleOn(r) && 'text-mute'">{{ $t(`outfitRules.${r}.name`) }}</span>
+              <span class="block text-mute">{{ $t(`outfitRules.${r}.what`) }}</span>
+            </span>
+            <span class="label shrink-0 pt-0.5 underline-offset-[5px]" :class="ruleOn(r) ? 'underline' : 'text-mute'">{{ ruleOn(r) ? $t('settings.ruleOn') : $t('settings.ruleOff') }}</span>
+          </button>
+        </li>
+      </ul>
+    </section>
     <div class="border-t border-line pt-8">
       <ChipGroup v-model="language" :options="languages" :label="$t('settings.language')" />
     </div>

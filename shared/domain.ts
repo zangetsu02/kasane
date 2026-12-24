@@ -48,6 +48,10 @@ export const sectionForSlot = (slot: Slot): Section => slot === 'feet' ? 'shoes'
 
 export const GENDERS = ['all', 'men', 'women'] as const
 export type Gender = typeof GENDERS[number]
+// Taste rules of the outfit generator the owner can turn off in the settings.
+export const OUTFIT_RULES = ['nearBlackBrown', 'redGreen', 'twoLoudBig', 'flatLightness', 'seasonLightness', 'twoStatements', 'wideBottom', 'leatherShoes'] as const
+export type OutfitRuleId = typeof OUTFIT_RULES[number]
+
 export const GENDER_SETTINGS = ['men', 'women', 'both'] as const
 export type GenderSetting = typeof GENDER_SETTINGS[number]
 export const showsGender = (setting: GenderSetting, g: Gender) => g === 'all' || setting === 'both' || g === setting

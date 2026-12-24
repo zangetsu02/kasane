@@ -316,7 +316,11 @@
     "modelDownloading": "Scarico il modello · {mb} MB di circa 800",
     "modelReady": "Modello pronto",
     "describingProgress": "Guardo i capi · {done} di {total}",
-    "unsure": "Su 1 capo non era abbastanza sicuro: l’ha lasciato vuoto, completalo tu. | Su {n} capi non era abbastanza sicuro: li ha lasciati vuoti, completali tu."
+    "unsure": "Su 1 capo non era abbastanza sicuro: l’ha lasciato vuoto, completalo tu. | Su {n} capi non era abbastanza sicuro: li ha lasciati vuoti, completali tu.",
+    "rules": "Regole degli outfit",
+    "rulesHint": "Le regole che “Cosa mi metto” e Acquisti seguono oltre alla teoria dei colori. Spegni quelle che non ti somigliano.",
+    "ruleOn": "Accesa",
+    "ruleOff": "Spenta"
   },
   "upload": {
     "intro": "Scegli una o più foto: lo sfondo viene tolto in automatico e poi le confermi qui sotto. Per un capo comprato online basta incollare il link.",
@@ -392,5 +396,39 @@
     "triad": "Tre colori a distanza uguale: audace, da indossare con sicurezza.",
     "manyAccents": "Tanti colori insieme: un look che si fa vedere.",
     "own": "Una delle combinazioni che ti piacciono."
+  },
+  "outfitRules": {
+    "nearBlackBrown": {
+      "name": "Niente marrone quasi nero accanto al nero",
+      "what": "Un marrone scuro quasi come il nero vicino sembra un nero sbagliato, a meno che un altro marrone o beige caldo non lo leghi."
+    },
+    "redGreen": {
+      "name": "Niente rosso acceso con verde acceso",
+      "what": "Insieme gridano e ricordano il Natale, a meno che la coppia non venga da una combinazione provata."
+    },
+    "twoLoudBig": {
+      "name": "Un solo colore forte su un capo grande",
+      "what": "Con due colori accesi, uno va su scarpe o cappello invece che su giacca e pantaloni."
+    },
+    "flatLightness": {
+      "name": "Contrasto di chiarezza",
+      "what": "Tutto alla stessa chiarezza sembra piatto. Il total black resta sempre permesso."
+    },
+    "seasonLightness": {
+      "name": "Chiaro d’estate, scuro d’inverno",
+      "what": "Una preferenza leggera per i toni della stagione, mai un divieto."
+    },
+    "twoStatements": {
+      "name": "Una sola fantasia in vista",
+      "what": "Due capi con fantasia ben visibili si fanno concorrenza."
+    },
+    "wideBottom": {
+      "name": "Preferisci i pantaloni ampi",
+      "what": "A parità di colori, vince l’outfit con il pantalone ampio."
+    },
+    "leatherShoes": {
+      "name": "Preferisci pelle e stivali",
+      "what": "Con streetwear e casual, scarpe in pelle e stivali vincono sulle sneakers a parità di tutto il resto."
+    }
   }
 }

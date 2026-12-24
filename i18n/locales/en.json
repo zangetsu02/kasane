@@ -316,7 +316,11 @@
     "modelDownloading": "Downloading the model · {mb} MB of about 800",
     "modelReady": "Model ready",
     "describingProgress": "Looking at your garments · {done} of {total}",
-    "unsure": "It was not sure enough about 1 garment and left it empty for you. | It was not sure enough about {n} garments and left them empty for you."
+    "unsure": "It was not sure enough about 1 garment and left it empty for you. | It was not sure enough about {n} garments and left them empty for you.",
+    "rules": "Outfit rules",
+    "rulesHint": "The rules “What to wear” and Shopping follow on top of colour theory. Turn off the ones that are not you.",
+    "ruleOn": "On",
+    "ruleOff": "Off"
   },
   "upload": {
     "intro": "Choose one or more photos: the background is removed automatically, then you confirm them below. For something bought online, just paste the link.",
@@ -392,5 +396,39 @@
     "triad": "Three evenly spaced colours: bold, to wear with confidence.",
     "manyAccents": "Many colours together: a look that gets noticed.",
     "own": "One of the combinations you like."
+  },
+  "outfitRules": {
+    "nearBlackBrown": {
+      "name": "No near-black brown beside black",
+      "what": "A brown almost as dark as the black next to it looks like a black that does not match, unless another warm brown or beige ties it in."
+    },
+    "redGreen": {
+      "name": "No loud red with loud green",
+      "what": "Together they shout and look like Christmas, unless the pair comes from a tried combination."
+    },
+    "twoLoudBig": {
+      "name": "One loud colour on a big garment",
+      "what": "With two bright colours, one goes on the shoes or the cap rather than the jacket and trousers."
+    },
+    "flatLightness": {
+      "name": "Contrast in lightness",
+      "what": "Everything at one lightness looks flat. Total black is always allowed."
+    },
+    "seasonLightness": {
+      "name": "Light in summer, dark in winter",
+      "what": "A slight preference for the season’s tones, never a ban."
+    },
+    "twoStatements": {
+      "name": "One visible pattern",
+      "what": "Two clearly patterned garments compete with each other."
+    },
+    "wideBottom": {
+      "name": "Prefer wide trousers",
+      "what": "With equal colours, the outfit with wide trousers wins."
+    },
+    "leatherShoes": {
+      "name": "Prefer leather and boots",
+      "what": "With streetwear and casual, leather shoes and boots win over sneakers when all else is equal."
+    }
   }
 }

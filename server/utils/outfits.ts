@@ -9,6 +9,7 @@ import { garments, outfitItems, outfits } from '../database/schema'
 import { useDb } from './db'
 import { toDTO, typeLabels } from './garments'
 import { HttpError } from './http'
+import { getSettings } from './settings'
 
 type OutfitRow = typeof outfits.$inferSelect
 
@@ -99,7 +100,7 @@ export function generate(body: unknown): GenerateResult {
   const { style, season, ...opts } = parsed.data
   const ready = useDb().select().from(garments).where(eq(garments.status, 'ready')).all()
   const wardrobe = ready.filter(g => g.slot && g.typeId).map(g => ({ ...g, slot: g.slot!, typeId: g.typeId! }))
-  const r = generateOutfits(wardrobe, { style, season }, { ...opts, blazerTypeIds: HEAT_OUTERWEAR_TYPE_IDS })
+  const r = generateOutfits(wardrobe, { style, season }, { ...opts, blazerTypeIds: HEAT_OUTERWEAR_TYPE_IDS, rulesOff: getSettings().rulesOff })
   const byId = new Map(ready.map(g => [g.id, g]))
   const labels = typeLabels()
   return {

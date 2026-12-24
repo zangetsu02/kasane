@@ -1,5 +1,5 @@
 import { colorFamily, isNeutral, toOklch, type ColorFamily } from '../color'
-import type { Season } from '../domain'
+import type { OutfitRuleId, Season } from '../domain'
 import type { OutfitGarment } from './generate'
 import { matchPalette, type Palette } from './palettes'
 import { SLOT_WEIGHT, visibleWeight } from './visibility'
@@ -33,7 +33,7 @@ const STATEMENT_VISIBLE = 0.5 // a tee under a sweatshirt (0.36) is a hem, not a
 const TWO_STATEMENTS = 1.5
 const WIDE_BOTTOM = 0.25 // wide or baggy trousers in ten of the owner's eleven liked outfits
 
-export type ScoreContext = { season?: Season, pinned?: Set<string> }
+export type ScoreContext = { season?: Season, pinned?: Set<string>, rulesOff?: ReadonlySet<OutfitRuleId> }
 type Cluster = { h: number, hex: string, weight: number, garments: Set<string>, lightness: number[], chroma: number[], big: Set<string> }
 
 // Jeans are neutral whatever their blue (denim goes with everything); a blue shirt stays a colour.
@@ -168,6 +168,7 @@ function colourRule(garments: OutfitGarment[]): { rule: ColourRule, colours: Col
 export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): number {
   const hues = accentHues(garments)
   const palette = matchPalette(garments)
+  const on = (rule: OutfitRuleId) => !ctx.rulesOff?.has(rule)
 
   let score = 0
   // Spec: "neutrals plus at most one accent colour", so zero accents is as good as one.
@@ -196,9 +197,9 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   if (palette) score = Math.max(score, 3) + (palette.own ? PALETTE_BONUS.own : PALETTE_BONUS[palette.colors.length] ?? 0)
 
   // Two loud colours each on a big garment shout; one of them belongs on the shoes or the cap.
-  if (hues.length >= 2 && new Set(hues.flatMap(c => [...c.big])).size >= 2) score -= 1
-  if (!palette && hues.some(c => isRed(c.h) && isVivid(c)) && hues.some(c => isGreen(c.h) && isVivid(c))) score -= 3
-  if (!palette?.own && nearBlackBrownClash(garments)) score -= NEAR_BLACK_BROWN
+  if (on('twoLoudBig') && hues.length >= 2 && new Set(hues.flatMap(c => [...c.big])).size >= 2) score -= 1
+  if (on('redGreen') && !palette && hues.some(c => isRed(c.h) && isVivid(c)) && hues.some(c => isGreen(c.h) && isVivid(c))) score -= 3
+  if (on('nearBlackBrown') && !palette?.own && nearBlackBrownClash(garments)) score -= NEAR_BLACK_BROWN
 
   const pinnedAccessories = garments.filter(g => g.slot === 'accessories' && ctx.pinned?.has(g.id))
   if (pinnedAccessories.length) {
@@ -208,14 +209,14 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
 
   const dominant = garments.map(g => g.colors[0] ? info(g.colors[0].hex).l : 0.5)
   // Everything at one lightness looks flat, except total black, which the owner wears on purpose.
-  if (Math.max(...dominant) - Math.min(...dominant) < 0.1 && Math.max(...dominant) >= DARK) score -= 0.5
+  if (on('flatLightness') && Math.max(...dominant) - Math.min(...dominant) < 0.1 && Math.max(...dominant) >= DARK) score -= 0.5
   // Summer leans light, winter dark: a preference, never a ban.
   const area = garments.reduce((s, g) => s + SLOT_WEIGHT[g.slot], 0)
   const lightness = garments.reduce((s, g, i) => s + dominant[i]! * SLOT_WEIGHT[g.slot], 0) / (area || 1)
-  if ((ctx.season === 'hot' && lightness >= 0.65) || (ctx.season === 'cold' && lightness <= 0.45)) score += 0.5
+  if (on('seasonLightness') && ((ctx.season === 'hot' && lightness >= 0.65) || (ctx.season === 'cold' && lightness <= 0.45))) score += 0.5
 
   const statements = garments.filter(g => g.pattern && g.pattern !== 'solid' && visibleWeight(g, garments) >= STATEMENT_VISIBLE)
-  if (statements.length >= 2) score -= TWO_STATEMENTS
-  if (garments.some(g => g.slot === 'bottom' && g.fit === 'wide')) score += WIDE_BOTTOM
+  if (on('twoStatements') && statements.length >= 2) score -= TWO_STATEMENTS
+  if (on('wideBottom') && garments.some(g => g.slot === 'bottom' && g.fit === 'wide')) score += WIDE_BOTTOM
   return score
 }

@@ -26,6 +26,10 @@ describe('scoreOutfit', () => {
     expect(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', DARK_BROWN], ['feet', BOOT_BROWN]))
       .toBeGreaterThan(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', DARK_BROWN], ['feet', GREIGE]) + 2)
   })
+  it('skips a rule the owner turned off', () => {
+    const look = [g('outerwear', JACKET_BLACK), g('top', WHITE), g('bottom', DARK_BROWN), g('feet', GREIGE)]
+    expect(scoreOutfit(look, { rulesOff: new Set(['nearBlackBrown']) }) - scoreOutfit(look)).toBe(3)
+  })
   it('leaves a clearly lighter brown next to black alone', () => {
     expect(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', BOOT_BROWN], ['feet', GREIGE]))
       .toBeGreaterThan(outfit(['outerwear', JACKET_BLACK], ['top', WHITE], ['bottom', DARK_BROWN], ['feet', GREIGE]) + 2)
