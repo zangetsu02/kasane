@@ -107,7 +107,7 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
     if (seen.has(key) || exclude.has(key) || !meet(gs)) return
     seen.add(key)
     const exact = gs.filter(g => g.styles.includes(occasion.style)).length
-    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs) + EXACT_STYLE_BONUS * exact })
+    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: occasion.season, pinned }) + EXACT_STYLE_BONUS * exact })
   }
   if (total <= MAX_COMBINATIONS) {
     for (let i = 0; i < total; i++) consider(i)

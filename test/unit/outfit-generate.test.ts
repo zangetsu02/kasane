@@ -162,4 +162,9 @@ describe('generateOutfits', () => {
     const w = basics()
     for (const p of generateOutfits(w, { style: 'casual', season: 'mezza' }, { avoid: [w[0]!.id], count: 20 }).proposals) expect(p.garmentIds).not.toContain(w[0]!.id)
   })
+  it('passes the season to the colour score: light first in the heat, dark first in the cold', () => {
+    const w = [g('sopra_base', '#f5f5f5', { id: 'light-top' }), g('sopra_base', '#111111', { id: 'dark-top' }), g('sotto', '#d2b48c', { id: 'light-bottom' }), g('sotto', '#1f2a44', { id: 'dark-bottom' }), g('piedi', '#808080'), g('capospalla', '#3a3a3a')]
+    expect(generateOutfits(w, { style: 'casual', season: 'caldo' }, {}).proposals[0]!.garmentIds).toContain('light-top')
+    expect(generateOutfits(w, { style: 'casual', season: 'freddo' }, {}).proposals[0]!.garmentIds).toContain('dark-top')
+  })
 })

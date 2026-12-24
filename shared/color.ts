@@ -20,9 +20,13 @@ const isNavy = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 230, 275) &
 const isBeige = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 40, 100) && c < 0.09 && l >= 0.6
 const isBrown = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 20, 90) && c < 0.12 && l < 0.5
 
+// Cream and olive go with almost anything (Italmoda Pisani's colour guide); denim is handled by category in score.ts.
+const isCream = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 60, 100) && c < 0.07 && l > 0.85
+const isOlive = ({ l, c, h }: ReturnType<typeof toOklch>) => inHue(h, 95, 135) && c < 0.1 && l < 0.6
+
 export function isNeutral(hex: string): boolean {
   const o = toOklch(hex)
-  return o.c < 0.04 || isNavy(o) || isBeige(o) || isBrown(o)
+  return o.c < 0.04 || isNavy(o) || isBeige(o) || isBrown(o) || isCream(o) || isOlive(o)
 }
 
 const HUES: [number, ColorFamily][] = [[40, 'rosso'], [70, 'arancione'], [110, 'giallo'], [180, 'verde'],

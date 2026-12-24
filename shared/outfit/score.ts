@@ -1,4 +1,5 @@
 import { colorFamily, FAMILY_LABELS, isNeutral, toOklch } from '../color'
+import type { Season, Slot } from '../domain'
 import type { OutfitGarment } from './generate'
 
 // The generator scores thousands of combinations built from the same few hex values.
@@ -10,43 +11,95 @@ function info(hex: string) {
 }
 
 const hueDist = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d }
+const circularMid = (a: number, b: number) => { const d = ((b - a + 540) % 360) - 180; return (a + d / 2 + 360) % 360 }
 
 const SAME_FAMILY_DEG = 30 // tone-on-tone and analogous hues count as one accent
 const ACCENT_MIN_WEIGHT = 0.3 // a small trim doesn't count as an accent of its own
 const COMPLEMENT_TOLERANCE_DEG = 20
+const TRIAD_TOLERANCE_DEG = 25
+const VIVID = 0.11 // OKLCH chroma from which a colour reads as bright (acceso) rather than muted (spento)
+const BIG = 0.8 // visual weight from which a garment is a big surface
+// How much of the outfit a garment covers: a loud colour belongs on a small one (Goethe's light/area rule).
+const SLOT_WEIGHT: Record<Slot, number> = { intero: 1.4, capospalla: 1, sopra_strato: 0.9, sopra_base: 0.8, sotto: 0.8, piedi: 0.3, testa: 0.25, accessori: 0.15 }
+const isRed = (h: number) => h >= 15 && h <= 45
+const isGreen = (h: number) => h >= 125 && h <= 165
 
-type Cluster = { h: number, hex: string, weight: number, garments: Set<string>, lightness: number[] }
+export type ScoreContext = { season?: Season, pinned?: Set<string> }
+type Cluster = { h: number, hex: string, weight: number, garments: Set<string>, lightness: number[], chroma: number[], big: Set<string> }
+
+// Jeans are neutral whatever their blue (denim goes with everything); a blue shirt stays a colour.
+const neutralIn = (g: OutfitGarment, hex: string) => g.typeId === 'jeans' || info(hex).neutral
 
 // The accent hues that count: non-neutral colours grouped by family, heaviest first.
 function accentHues(garments: OutfitGarment[]): Cluster[] {
   const clusters: Cluster[] = []
-  const accents = garments.flatMap(g => g.colors.map(c => ({ g: g.id, w: c.weight, hex: c.hex, ...info(c.hex) })))
-    .filter(a => !a.neutral).sort((a, b) => b.w - a.w)
+  const accents = garments.flatMap(g => g.colors.filter(c => !neutralIn(g, c.hex)).map(c => ({ g, w: c.weight, hex: c.hex, ...info(c.hex) })))
+    .sort((a, b) => b.w - a.w)
   for (const a of accents) {
-    const c = clusters.find(c => hueDist(c.h, a.h) <= SAME_FAMILY_DEG)
-    if (c) { c.weight += a.w; c.garments.add(a.g); c.lightness.push(a.l) } else clusters.push({ h: a.h, hex: a.hex, weight: a.w, garments: new Set([a.g]), lightness: [a.l] })
+    let c = clusters.find(c => hueDist(c.h, a.h) <= SAME_FAMILY_DEG)
+    if (!c) clusters.push(c = { h: a.h, hex: a.hex, weight: 0, garments: new Set(), lightness: [], chroma: [], big: new Set() })
+    c.weight += a.w; c.garments.add(a.g.id); c.lightness.push(a.l); c.chroma.push(a.c)
+    if (a.c >= VIVID && a.w >= ACCENT_MIN_WEIGHT && SLOT_WEIGHT[a.g.slot] >= BIG) c.big.add(a.g.id)
   }
   return clusters.filter(c => c.weight >= ACCENT_MIN_WEIGHT)
 }
 
 const isToneOnTone = (c: Cluster) => c.garments.size >= 2 && Math.max(...c.lightness) - Math.min(...c.lightness) >= 0.15
 const isComplementary = (a: Cluster, b: Cluster) => Math.abs(hueDist(a.h, b.h) - 180) <= COMPLEMENT_TOLERANCE_DEG
+const isVivid = (c: Cluster) => Math.max(...c.chroma) >= VIVID
+const sameIntensity = (cs: Cluster[]) => cs.every(isVivid) || !cs.some(isVivid)
 const family = (c: Cluster) => FAMILY_LABELS[colorFamily(c.hex)].toLowerCase()
+const names = (cs: Cluster[]) => `${cs.slice(0, -1).map(family).join(', ')} e ${family(cs.at(-1)!)}`
+
+const isTriad = (cs: Cluster[]) => cs.length === 3 && cs.every((a, i) => cs.slice(i + 1).every(b => Math.abs(hueDist(a.h, b.h) - 120) <= TRIAD_TOLERANCE_DEG))
+/** Base colour first, then the two either side of its complement; null when the trio is not split-complementary. */
+function splitComplementary(cs: Cluster[]): Cluster[] | null {
+  if (cs.length !== 3) return null
+  for (const base of cs) {
+    const [b, c] = cs.filter(x => x !== base) as [Cluster, Cluster]
+    const spread = hueDist(b.h, c.h)
+    if (spread >= 30 && spread <= 100 && hueDist(circularMid(b.h, c.h), base.h) >= 155) return [base, b, c]
+  }
+  return null
+}
+
+// Area-weighted lightness of the neutral surfaces: low means a dark outfit.
+function neutralLightness(garments: OutfitGarment[]): number | null {
+  let sum = 0, area = 0
+  for (const g of garments) for (const c of g.colors) {
+    if (!neutralIn(g, c.hex)) continue
+    const w = c.weight * SLOT_WEIGHT[g.slot]
+    sum += info(c.hex).l * w; area += w
+  }
+  return area ? sum / area : null
+}
+const isDarkWithAccent = (garments: OutfitGarment[], hues: Cluster[]) =>
+  hues.length === 1 && isVivid(hues[0]!) && (neutralLightness(garments) ?? 1) < 0.4
 
 /** The colour rule behind an outfit, in words, so a proposal explains itself. */
 export function outfitRule(garments: OutfitGarment[]): string {
   const hues = accentHues(garments)
   if (hues.length === 0) return 'Solo neutri'
-  if (hues.length === 1) return isToneOnTone(hues[0]!) ? `Tono su tono ${family(hues[0]!)}` : `Neutri e un accento ${family(hues[0]!)}`
+  if (hues.length === 1) {
+    if (isToneOnTone(hues[0]!)) return `Tono su tono ${family(hues[0]!)}`
+    return isDarkWithAccent(garments, hues) ? `Scuro con accento ${family(hues[0]!)}` : `Neutri e un accento ${family(hues[0]!)}`
+  }
   if (hues.length === 2) {
     const [a, b] = hues as [Cluster, Cluster]
     return isComplementary(a, b) ? `Complementari: ${family(a)} e ${family(b)}` : `Due accenti: ${family(a)} e ${family(b)}`
   }
+  const split = splitComplementary(hues)
+  if (split) return `Complementari divergenti: ${names(split)}`
+  if (isTriad(hues)) return `Triade: ${names(hues)}`
   return 'Più accenti'
 }
 
-/** Higher is better. Rules from the spec: neutrals + one accent, tone-on-tone, analogous, one complementary pair. */
-export function scoreOutfit(garments: OutfitGarment[]): number {
+/**
+ * Higher is better. Neutrals + at most one accent, tone-on-tone and analogous hues, one complementary pair,
+ * and from the colour guide: split complementary and triads at equal intensity, loud colours on small garments,
+ * dark + one strong accent, a pinned accessory that stands out, never loud red with loud green, season lightness.
+ */
+export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): number {
   const hues = accentHues(garments)
 
   let score = 0
@@ -56,6 +109,7 @@ export function scoreOutfit(garments: OutfitGarment[]): number {
   } else if (hues.length === 1) {
     score += 3
     if (isToneOnTone(hues[0]!)) score += 1
+    if (isDarkWithAccent(garments, hues)) score += 1
   } else if (hues.length === 2) {
     const [a, b] = hues as [Cluster, Cluster]
     if (isComplementary(a, b)) {
@@ -64,11 +118,28 @@ export function scoreOutfit(garments: OutfitGarment[]): number {
     } else {
       score += 0.5
     }
+  } else if (hues.length === 3 && (splitComplementary(hues) || isTriad(hues))) {
+    score += 1.5
+    if (!sameIntensity(hues)) score -= 1
   } else {
     score -= 2 * (hues.length - 2)
   }
 
+  // Two loud colours each on a big garment shout; one of them belongs on the shoes or the cap.
+  if (hues.length >= 2 && new Set(hues.flatMap(c => [...c.big])).size >= 2) score -= 1
+  if (hues.some(c => isRed(c.h) && isVivid(c)) && hues.some(c => isGreen(c.h) && isVivid(c))) score -= 3
+
+  const pinnedAccessories = garments.filter(g => g.slot === 'accessori' && ctx.pinned?.has(g.id))
+  if (pinnedAccessories.length) {
+    const chroma = (gs: OutfitGarment[]) => Math.max(0, ...gs.flatMap(g => g.colors.map(c => info(c.hex).c)))
+    if (chroma(pinnedAccessories) > chroma(garments.filter(g => g.slot !== 'accessori')) + 0.05) score += 0.5
+  }
+
   const dominant = garments.map(g => g.colors[0] ? info(g.colors[0].hex).l : 0.5)
   if (Math.max(...dominant) - Math.min(...dominant) < 0.1) score -= 0.5
+  // Summer leans light, winter dark: a preference, never a ban.
+  const area = garments.reduce((s, g) => s + SLOT_WEIGHT[g.slot], 0)
+  const lightness = garments.reduce((s, g, i) => s + dominant[i]! * SLOT_WEIGHT[g.slot], 0) / (area || 1)
+  if ((ctx.season === 'caldo' && lightness >= 0.65) || (ctx.season === 'freddo' && lightness <= 0.45)) score += 0.5
   return score
 }
