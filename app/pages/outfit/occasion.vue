@@ -3,19 +3,13 @@ import { ArrowLeft, Loader2, Plus, RefreshCw, X } from '@lucide/vue'
 import type { ProposalDTO } from '~~/shared/types'
 import { outfitRule } from '~~/shared/outfit/score'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
-import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
+import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, seasonOfMonth, type Style, type Season, type Slot } from '~~/shared/domain'
 
 // Italian URL kept for the owner's links and bookmarks.
 definePageMeta({ path: '/outfit/occasione' })
 
 useHead({ title: 'Cosa mi metto · Armadio' })
 
-// Italy: June–September hot, December–February cold, the rest in between.
-function seasonOfMonth(m = new Date().getMonth() + 1): Season {
-  if (m >= 6 && m <= 9) return 'hot'
-  if (m === 12 || m <= 2) return 'cold'
-  return 'mild'
-}
 
 // Read on setup, so the first request already uses the saved style.
 const savedStyle = useStoredRef<Style>('armadio:style', 'streetwear', v => STYLES.find(s => s === currentId(v)))

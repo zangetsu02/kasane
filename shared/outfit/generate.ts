@@ -173,6 +173,13 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   return { proposals: pickVaried(scoreCombinations(sel, choices, opts), opts.count ?? 5), missing: [] }
 }
 
+/** Every valid outfit, best first, unpicked: for counting what a garment would add ("Acquisti"). */
+export function allOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOptions): { proposals: Proposal[], missing: Slot[] } {
+  const sel = select(wardrobe, occasion, opts)
+  const { choices, missing } = choicesFor(sel)
+  return missing.length ? { proposals: [], missing } : { proposals: scoreCombinations(sel, choices, opts), missing: [] }
+}
+
 const REUSE_PENALTY = 0.75 // per garment already shown in an earlier proposal
 const VARIETY_POOL = 500
 

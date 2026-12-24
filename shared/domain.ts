@@ -29,6 +29,12 @@ export const NEAR_STYLES: Record<Style, Style[]> = {
 export const nearStyle = (a: Style, b: Style) => a === b || NEAR_STYLES[a].includes(b)
 /** Two garments go together when some style of one is the same as, or near, some style of the other. */
 export const stylesMeet = (a: Style[], b: Style[]) => a.some(x => b.some(y => nearStyle(x, y)))
+/** Italy: June–September hot, December–February cold, the rest in between. */
+export function seasonOfMonth(m = new Date().getMonth() + 1): Season {
+  if (m >= 6 && m <= 9) return 'hot'
+  if (m === 12 || m <= 2) return 'cold'
+  return 'mild'
+}
 export const SEASON_LABELS: Record<Season, string> = { hot: 'Caldo', mild: 'Mezza stagione', cold: 'Freddo' }
 
 export const SECTIONS = ['clothing', 'shoes', 'accessories'] as const

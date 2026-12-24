@@ -6,7 +6,8 @@ const links = [
   { to: '/', label: 'Armadio' },
   { to: '/carica', label: 'Carica' },
   { to: '/da-rivedere', label: 'Da rivedere', badge: true },
-  { to: '/outfit', label: 'Outfit' }
+  { to: '/outfit', label: 'Outfit' },
+  { to: '/acquisti', label: 'Acquisti' }
 ]
 const on = 'underline'
 </script>
@@ -22,12 +23,12 @@ const on = 'underline'
         <li v-for="l in links" :key="l.to">
           <NuxtLink
             :to="l.to"
-            class="label flex h-14 items-center gap-1 px-2 underline-offset-[6px] hover:underline md:h-auto md:px-0"
+            class="label flex h-14 items-center gap-1 px-1.5 underline-offset-[6px] hover:underline md:h-auto md:px-0"
             :active-class="l.to === '/' ? undefined : on"
             :exact-active-class="l.to === '/' ? on : undefined"
           >
             {{ l.label }}
-            <sup v-if="l.badge && badge > 0" class="text-[10px] tracking-normal" :aria-label="`${badge} da rivedere`">{{ badge }}</sup>
+            <sup v-if="l.badge && badge > 0" class="text-[11px] tracking-normal" :aria-label="`${badge} da rivedere`">{{ badge }}</sup>
           </NuxtLink>
         </li>
       </ul>

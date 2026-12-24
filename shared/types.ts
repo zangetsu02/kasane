@@ -38,3 +38,8 @@ export type GenerateResult = { missing: Slot[], proposals: ProposalDTO[] }
 export type Preview = { previewId: string, name: string, brand: string | null, images: string[], suggested: number }
 
 export type Settings = { gender: GenderSetting }
+
+/** "Acquisti": a garment worth buying, labelled for the page; example = the owner's garments it would be worn with. */
+export type PurchaseDTO = { typeId: string, typeLabel: string, slot: Slot, hex: string, colorLabel: string, styles: Style[], seasons: Season[], unlocks: number, example: GarmentDTO[] }
+export type GapDTO = { style: Style, season: Season, items: PurchaseDTO[], unlocks: number }
+export type PurchasesResult = { garments: number, gaps: GapDTO[], more: PurchaseDTO[] }
