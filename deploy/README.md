@@ -4,6 +4,10 @@ Stato del nodo al 2026-12-23 (`free -m` sull'host): 31,9 GB totali, ~28,8 GB dis
 
 Misurato sulla workstation: picco del container rembg ~1,13 GiB su una foto 640×640 con `isnet-general-use`, ~0,4 s a scontorno a modello caldo. Sul nodo (i7-7700, senza GPU) va rimisurato.
 
+## Import da link
+
+Il container `browser` (browserless/chromium) legge le pagine dei negozi per l'import da link. Misurato sulla workstation: ~300 MB in uso, tetto a 1,5 GB, 3–4 s per pagina (Zara, Zalando, ASOS). I negozi possono cambiare le protezioni anti-robot: se succede, l'app risponde "Non sono riuscito a leggere la pagina" e resta il caricamento a mano delle foto. Il browser non può raggiungere la rete di casa: ogni sua richiesta viene controllata.
+
 ## Passi
 
 1. CT Debian con Docker (nesting attivo). Rete: IP statico + host route `/32` su `vmbr0`, gateway `192.168.178.165`, **niente DHCP** (vedi le note sul Proxmox solo Wi-Fi).
@@ -14,4 +18,5 @@ Misurato sulla workstation: picco del container rembg ~1,13 GiB su una foto 640�
 ## Sviluppo locale
 
 - `rembg/.venv/bin/uvicorn app:app --port 8000` (da `rembg/`) e `pnpm dev`: in dev l'app cerca rembg su `localhost:8000`.
+- Import da link in dev: `docker run -d --rm --name armadio-browser -p 3333:3000 ghcr.io/browserless/chromium`: l'app lo cerca su `ws://localhost:3333`.
 - Test: `pnpm test` e `rembg/.venv/bin/pytest -q -c rembg/pytest.ini --rootdir rembg rembg/tests`.
