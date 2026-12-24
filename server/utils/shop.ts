@@ -112,16 +112,34 @@ export function suggestedIndex(images: string[]): number {
 }
 
 // Shop wording → builtin type id; used only when that type exists.
+// Words in shop product names → catalogue id (shared/domain.ts). Labels are matched too; the longest match wins.
 const SYNONYMS: Record<string, string> = {
-  'maglietta': 'sopra_base-t-shirt', 't shirt': 'sopra_base-t-shirt', 'tshirt': 'sopra_base-t-shirt', 'tee': 'sopra_base-t-shirt',
-  'camicetta': 'sopra_base-camicia', 'top': 'sopra_base-canotta',
-  'maglioncino': 'sopra_strato-maglione', 'pullover': 'sopra_strato-maglione', 'hoodie': 'sopra_strato-felpa', 'felpa con cappuccio': 'sopra_strato-felpa',
-  'giubbotto': 'capospalla-giacca', 'giubbino': 'capospalla-giacca', 'bomber': 'capospalla-giacca', 'parka': 'capospalla-cappotto', 'trench': 'capospalla-cappotto',
-  'pantalone': 'sotto-pantaloni', 'chino': 'sotto-pantaloni', 'chinos': 'sotto-pantaloni', 'jogger': 'sotto-pantaloni',
-  'pantaloncini': 'sotto-shorts', 'bermuda': 'sotto-shorts',
-  'scarpe da ginnastica': 'piedi-sneakers', 'sneaker': 'piedi-sneakers', 'mocassini': 'piedi-scarpe', 'stringate': 'piedi-scarpe', 'derby': 'piedi-scarpe',
-  'stivaletti': 'piedi-stivali', 'anfibi': 'piedi-stivali', 'cap': 'testa-cappellino', 'cappello da baseball': 'testa-cappellino', 'beanie': 'testa-berretto',
-  'zaino': 'accessori-borsa', 'occhiali da sole': 'accessori-occhiali'
+  't shirt': 't-shirt-top', 'tshirt': 't-shirt-top', 'maglietta': 't-shirt-top', 'tee': 't-shirt-top', 'top': 't-shirt-top', 'canotta': 't-shirt-top', 'blusa': 't-shirt-top', 'body': 't-shirt-top',
+  'camicia': 'camicie', 'camicetta': 'camicie', 'shirt': 'camicie',
+  'felpa': 'felpe', 'hoodie': 'felpe', 'sweatshirt': 'felpe',
+  'maglione': 'maglioni-cardigan', 'maglioncino': 'maglioni-cardigan', 'pullover': 'maglioni-cardigan', 'cardigan': 'maglioni-cardigan', 'maglia': 'maglioni-cardigan', 'dolcevita': 'maglioni-cardigan',
+  'smanicato': 'gilet',
+  'giacca': 'giacche', 'giubbotto': 'giacche', 'giubbino': 'giacche', 'bomber': 'giacche', 'piumino': 'giacche', 'jacket': 'giacche', 'overshirt': 'giacche',
+  'cappotto': 'cappotti', 'parka': 'cappotti', 'trench': 'cappotti', 'coat': 'cappotti',
+  'pantalone': 'pantaloni', 'chino': 'pantaloni', 'chinos': 'pantaloni', 'cargo': 'pantaloni', 'trousers': 'pantaloni',
+  'pantaloncini': 'shorts', 'bermuda': 'shorts',
+  'tuta': 'tute-sport', 'jogger': 'tute-sport', 'joggers': 'tute-sport', 'sweatpants': 'tute-sport', 'leggings': 'tute-sport', 'pantaloni sportivi': 'tute-sport',
+  'gonna': 'gonne', 'minigonna': 'gonne', 'skirt': 'gonne',
+  'vestito': 'vestiti', 'abito': 'vestiti', 'dress': 'vestiti',
+  'tuta intera': 'tute-intere', 'salopette': 'tute-intere', 'jumpsuit': 'tute-intere',
+  'sneaker': 'sneakers', 'scarpe da ginnastica': 'sneakers', 'trainers': 'sneakers',
+  'stivale': 'stivali', 'stivaletti': 'stivali', 'stivaletto': 'stivali', 'anfibi': 'stivali', 'boot': 'stivali', 'boots': 'stivali', 'chelsea': 'stivali',
+  'stringate': 'scarpe-eleganti', 'derby': 'scarpe-eleganti', 'oxford': 'scarpe-eleganti', 'brogue': 'scarpe-eleganti',
+  'mocassino': 'mocassini', 'loafer': 'mocassini', 'loafers': 'mocassini',
+  'sandalo': 'sandali-ciabatte', 'sandali': 'sandali-ciabatte', 'ciabatte': 'sandali-ciabatte', 'infradito': 'sandali-ciabatte', 'slides': 'sandali-ciabatte',
+  'decollete': 'scarpe-tacco', 'tacco': 'scarpe-tacco', 'tacchi': 'scarpe-tacco', 'slingback': 'scarpe-tacco',
+  'ballerina': 'ballerine', 'mary jane': 'ballerine',
+  'cappello': 'cappelli', 'berretto': 'cappelli', 'cappellino': 'cappelli', 'cap': 'cappelli', 'beanie': 'cappelli', 'cuffia': 'cappelli', 'bucket hat': 'cappelli',
+  'borsa': 'borse-zaini', 'zaino': 'borse-zaini', 'marsupio': 'borse-zaini', 'tote': 'borse-zaini', 'pochette': 'borse-zaini',
+  'cintura': 'cinture', 'belt': 'cinture',
+  'occhiali da sole': 'occhiali', 'sunglasses': 'occhiali',
+  'orologio': 'orologi-gioielli', 'collana': 'orologi-gioielli', 'bracciale': 'orologi-gioielli', 'anello': 'orologi-gioielli', 'orecchini': 'orologi-gioielli',
+  'sciarpa': 'sciarpe-guanti', 'guanti': 'sciarpe-guanti', 'foulard': 'sciarpe-guanti', 'scaldacollo': 'sciarpe-guanti'
 }
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()

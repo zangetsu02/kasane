@@ -12,7 +12,7 @@ let env: Awaited<ReturnType<typeof useTempData>>
 beforeEach(async () => { env = await useTempData() })
 afterEach(() => env.cleanup())
 
-const TYPE: Partial<Record<Slot, string>> = { sopra_base: 'sopra_base-t-shirt', sotto: 'sotto-jeans', piedi: 'piedi-sneakers', capospalla: 'capospalla-blazer' }
+const TYPE: Partial<Record<Slot, string>> = { sopra_base: 't-shirt-top', sotto: 'jeans', piedi: 'sneakers', capospalla: 'blazer' }
 async function seed(id: string, slot: Slot, hex = '#808080', status: 'ready' | 'review' = 'ready') {
   const originalPath = await writeImage(id, 'original.jpg', Buffer.from('x'))
   useDb().insert(garments).values({

@@ -23,8 +23,8 @@ export function createDB(file: string): Database {
 
 export const closeDB = (db: Database) => db.$client.close()
 
-export function migrateDB(db: Database): void {
-  const migrationsFolder = migrationsCandidates().find(d => existsSync(join(d, 'meta/_journal.json')))
+export function migrateDB(db: Database, folder?: string): void {
+  const migrationsFolder = folder ?? migrationsCandidates().find(d => existsSync(join(d, 'meta/_journal.json')))
   if (!migrationsFolder) throw new Error(`Migrations not found in: ${migrationsCandidates().join(', ')}`)
   migrate(db, { migrationsFolder })
 }

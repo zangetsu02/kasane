@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bestImageUrl, extractProduct, guessTypeId, stripBrand, suggestedIndex, type PageData } from '../../server/utils/shop'
+import { CATALOGUE } from '../../shared/domain'
 
 const zara: PageData = {
   url: 'https://www.zara.com/it/it/camicia-a-quadri-effetto-sovrapposizione-p07200308.html',
@@ -58,10 +59,22 @@ describe('shop helpers', () => {
     expect(suggestedIndex(['https://img01.ztat.net/a.jpg?imwidth=200', 'https://img01.ztat.net/b.jpg?imwidth=200&filter=packshot'])).toBe(1)
     expect(suggestedIndex(['https://images.asos-media.com/p/1'])).toBe(0)
   })
-  it('guesses the type from the name', () => {
-    const types = [{ id: 'sopra_base-camicia', label: 'Camicia' }, { id: 'piedi-sneakers', label: 'Sneakers' }, { id: 'sotto-jeans', label: 'Jeans' }]
-    expect(guessTypeId('CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', types)).toBe('sopra_base-camicia')
-    expect(guessTypeId('GEL-NYC UNISEX - Sneakers basse - white/feather grey', types)).toBe('piedi-sneakers')
-    expect(guessTypeId('Cappotto in lana', types)).toBeNull()
+  it('guesses the shop category from the name', () => {
+    const types = CATALOGUE
+    const cases: [string, string | null][] = [
+      ['CAMICIA A QUADRI EFFETTO SOVRAPPOSIZIONE', 'camicie'],
+      ['GEL-NYC UNISEX - Sneakers basse - white/feather grey', 'sneakers'],
+      ['Vestito midi in raso', 'vestiti'],
+      ['Gonna a pieghe', 'gonne'],
+      ['Felpa con cappuccio oversize', 'felpe'],
+      ['Décolleté in pelle', 'scarpe-tacco'],
+      ['Bershka bomber in misto lana nero', 'giacche'],
+      ['Timberland PREMIUM 6-INCH BOOT', 'stivali'],
+      ['Cloud Stepper Sweatpants', 'tute-sport'],
+      ['Pantaloni ampi neri a pieghe', 'pantaloni'],
+      ['Tuta intera in denim', 'tute-intere'],
+      ['Profumo 50 ml', null]
+    ]
+    for (const [name, id] of cases) expect(guessTypeId(name, types), name).toBe(id)
   })
 })

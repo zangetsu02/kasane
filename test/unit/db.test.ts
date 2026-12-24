@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { garments, garmentTypes, outfitItems, outfits } from '../../server/database/schema'
+import { garments, garmentTypes, outfitItems, outfits, settings } from '../../server/database/schema'
+import { CATALOGUE } from '../../shared/domain'
 import { closeDB, createDB, migrateDB, type Database } from '../../server/utils/db'
 
 let dir: string
@@ -24,10 +25,42 @@ const garment = (id: string) => ({
 })
 
 describe('db', () => {
-  it('seeds 27 builtin garment types with stable ids', () => {
-    const rows = db.select().from(garmentTypes).all()
-    expect(rows.filter(r => r.builtin)).toHaveLength(27)
-    expect(rows.find(r => r.id === 'capospalla-blazer')?.slot).toBe('capospalla')
+  it('seeds the shop catalogue in order, each category with its section, gender and outfit slot', () => {
+    const rows = db.select().from(garmentTypes).orderBy(garmentTypes.position).all().filter(r => r.builtin)
+    expect(rows).toHaveLength(CATALOGUE.length)
+    expect(rows.map(r => r.label).slice(0, 3)).toEqual(['T-shirt e top', 'Camicie', 'Polo'])
+    expect(rows.find(r => r.id === 'vestiti')).toMatchObject({ section: 'abbigliamento', gender: 'donna', slot: 'intero' })
+    expect(rows.find(r => r.id === 'mocassini')).toMatchObject({ section: 'scarpe', gender: 'uomo', slot: 'piedi' })
+    expect(rows.find(r => r.id === 'cappelli')).toMatchObject({ section: 'accessori', gender: 'tutti', slot: 'testa' })
+  })
+
+  it('moves existing garments to the new categories and keeps custom ones', () => {
+    closeDB(db)
+    rmSync(join(dir, 'armadio.db'), { force: true })
+    db = createDB(join(dir, 'armadio.db'))
+    // The database as it was before the catalogue change.
+    const old = join(dir, 'old-migrations')
+    cpSync(join(process.cwd(), 'server/database/migrations'), old, { recursive: true })
+    const journal = JSON.parse(readFileSync(join(old, 'meta/_journal.json'), 'utf8'))
+    journal.entries = journal.entries.slice(0, 3)
+    writeFileSync(join(old, 'meta/_journal.json'), JSON.stringify(journal))
+    migrateDB(db, old)
+    db.$client.prepare("INSERT INTO garment_types (id, slot, label, builtin) VALUES ('mio', 'piedi', 'Scarpe da trekking', 0)").run()
+    db.$client.prepare("INSERT INTO garments (id, status, original_path, created_at, type_id, slot) VALUES ('a', 'ready', 'a/o.jpg', 1, 'capospalla-piumino', 'capospalla'), ('b', 'ready', 'b/o.jpg', 1, 'sotto-gonna', 'sotto'), ('c', 'ready', 'c/o.jpg', 1, 'mio', 'piedi')").run()
+
+    migrateDB(db)
+    const byId = Object.fromEntries(db.select().from(garments).all().map(g => [g.id, g]))
+    expect(byId.a).toMatchObject({ typeId: 'giacche', slot: 'capospalla' })
+    expect(byId.b).toMatchObject({ typeId: 'gonne', slot: 'sotto' })
+    expect(byId.c).toMatchObject({ typeId: 'mio', slot: 'piedi' })
+    const types = db.select().from(garmentTypes).all()
+    expect(types.find(t => t.id === 'mio')).toMatchObject({ section: 'scarpe', gender: 'tutti' })
+    expect(types.some(t => t.id === 'capospalla-piumino')).toBe(false)
+  })
+
+  it('stores settings as json values', () => {
+    db.insert(settings).values({ key: 'gender', value: 'donna' }).run()
+    expect(db.select().from(settings).get()).toEqual({ key: 'gender', value: 'donna' })
   })
 
   it('stores brand and source url on a garment', () => {

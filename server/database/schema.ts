@@ -1,11 +1,14 @@
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import type { Formality, GarmentColor, GarmentStatus, Season, Slot } from '../../shared/domain'
+import type { Formality, Gender, GarmentColor, GarmentStatus, Season, Section, Slot } from '../../shared/domain'
 
 export const garmentTypes = sqliteTable('garment_types', {
   id: text('id').primaryKey(),
   slot: text('slot').$type<Slot>().notNull(),
   label: text('label').notNull(),
-  builtin: integer('builtin', { mode: 'boolean' }).notNull().default(false)
+  builtin: integer('builtin', { mode: 'boolean' }).notNull().default(false),
+  section: text('section').$type<Section>().notNull().default('abbigliamento'),
+  gender: text('gender').$type<Gender>().notNull().default('tutti'),
+  position: integer('position').notNull().default(1000)
 })
 
 export const garments = sqliteTable('garments', {
@@ -43,3 +46,8 @@ export const outfitItems = sqliteTable('outfit_items', {
   garmentId: text('garment_id').notNull().references(() => garments.id, { onDelete: 'cascade' }),
   slot: text('slot').$type<Slot>().notNull()
 }, t => [primaryKey({ columns: [t.outfitId, t.garmentId] })])
+
+export const settings = sqliteTable('settings', {
+  key: text('key').primaryKey(),
+  value: text('value', { mode: 'json' }).notNull()
+})

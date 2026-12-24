@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { colorFamily, type ColorFamily } from '../../shared/color'
-import type { Formality, GarmentStatus, Season, Slot } from '../../shared/domain'
+import { sectionForSlot, type Formality, type GarmentStatus, type Season, type Slot } from '../../shared/domain'
 import { garmentPatchSchema, garmentTypeSchema } from '../../shared/schemas'
 import { garments, garmentTypes } from '../database/schema'
 import { useDb } from './db'
@@ -105,16 +105,17 @@ export function retryGarment(id: string, deps?: QueueDeps): Promise<void> {
   return enqueue(id, deps)
 }
 
-export const listTypes = () => useDb().select().from(garmentTypes).orderBy(asc(garmentTypes.label)).all()
+// Shop order: section, then catalogue position (custom categories sit at 1000, by name).
+const SECTION_ORDER = sql`CASE ${garmentTypes.section} WHEN 'abbigliamento' THEN 0 WHEN 'scarpe' THEN 1 ELSE 2 END`
+export const listTypes = () => useDb().select().from(garmentTypes).orderBy(SECTION_ORDER, asc(garmentTypes.position), asc(garmentTypes.label)).all()
 
 export function createType(body: unknown) {
   const parsed = garmentTypeSchema.safeParse(body)
   if (!parsed.success) throw new HttpError(422, 'Dati non validi', { fields: fieldErrors(parsed.error.issues) })
   const { slot, label } = parsed.data
-  const dup = useDb().select().from(garmentTypes)
-    .where(and(eq(garmentTypes.slot, slot), sql`lower(${garmentTypes.label}) = lower(${label})`)).get()
-  if (dup) throw new HttpError(409, 'Esiste già un tipo con questo nome')
-  const row = { id: randomUUID(), slot, label, builtin: false }
+  const dup = useDb().select().from(garmentTypes).where(sql`lower(${garmentTypes.label}) = lower(${label})`).get()
+  if (dup) throw new HttpError(409, 'Esiste già una categoria con questo nome')
+  const row = { id: randomUUID(), slot, label, builtin: false, section: sectionForSlot(slot), gender: 'tutti' as const, position: 1000 }
   useDb().insert(garmentTypes).values(row).run()
   return row
 }

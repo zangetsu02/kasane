@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { desc, eq, inArray } from 'drizzle-orm'
-import { builtinTypeId, type Slot } from '../../shared/domain'
+import type { Slot } from '../../shared/domain'
 import { generateOutfits, proposalKey } from '../../shared/outfit/generate'
 import { validateOutfit } from '../../shared/outfit/validate'
 import { generateSchema, outfitSchema } from '../../shared/schemas'
@@ -87,7 +87,8 @@ export function deleteOutfit(id: string): void {
   useDb().delete(outfits).where(eq(outfits.id, id)).run()
 }
 
-const BLAZER_TYPE_IDS = [builtinTypeId('capospalla', 'Giacca'), builtinTypeId('capospalla', 'Blazer')]
+// Categories that count as a blazer: allowed over an elegant outfit even in the heat.
+const BLAZER_TYPE_IDS = ['blazer', 'giacche']
 
 export function generate(body: unknown) {
   const parsed = generateSchema.safeParse(body)

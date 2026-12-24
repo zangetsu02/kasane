@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { garments } from '../../server/database/schema'
 import { useDb } from '../../server/utils/db'
-import { countGarments, createType, deleteGarment, listGarments, patchGarment, retryGarment } from '../../server/utils/garments'
+import { countGarments, createType, deleteGarment, listGarments, listTypes, patchGarment, retryGarment } from '../../server/utils/garments'
+import { CATALOGUE } from '../../shared/domain'
 import { HttpError } from '../../server/utils/http'
 import { writeImage } from '../../server/utils/storage'
 import { useTempData } from './helpers'
@@ -27,7 +28,7 @@ const httpError = (fn: () => unknown) => { try { fn() } catch (e) { return e as 
 describe('patchGarment', () => {
   it('refuses to confirm without seasons', async () => {
     await seed('g1')
-    const e = httpError(() => patchGarment('g1', { typeId: 'sotto-jeans', formality: ['casual'], confirm: true }))
+    const e = httpError(() => patchGarment('g1', { typeId: 'jeans', formality: ['casual'], confirm: true }))
     expect(e.statusCode).toBe(422)
     expect(e.data.fields.seasons).toBe('Scegli almeno una stagione')
   })
@@ -40,14 +41,14 @@ describe('patchGarment', () => {
 
   it('confirms with the slot taken from the type', async () => {
     await seed('g1')
-    patchGarment('g1', { typeId: 'sotto-jeans', formality: ['casual', 'smart'], seasons: ['mezza'], confirm: true })
+    patchGarment('g1', { typeId: 'jeans', formality: ['casual', 'smart'], seasons: ['mezza'], confirm: true })
     expect(row('g1')).toMatchObject({ status: 'ready', slot: 'sotto', formality: ['casual', 'smart'] })
     expect(row('g1').confirmedAt).toBeTypeOf('number')
   })
 
   it('updates the slot when the type of a ready garment changes', async () => {
-    await seed('g1', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto', formality: ['casual'], seasons: ['caldo'] })
-    patchGarment('g1', { typeId: 'piedi-sneakers' })
+    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'sotto', formality: ['casual'], seasons: ['caldo'] })
+    patchGarment('g1', { typeId: 'sneakers' })
     expect(row('g1')).toMatchObject({ status: 'ready', slot: 'piedi' })
   })
 
@@ -63,19 +64,19 @@ describe('patchGarment', () => {
 
 describe('listGarments', () => {
   it('returns only ready garments by default', async () => {
-    await seed('r', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
+    await seed('r', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
     await seed('v')
     expect(listGarments({}).map(g => g.id)).toEqual(['r'])
   })
 
   it('filters by colour family on any colour', async () => {
-    await seed('navy2', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
-    await seed('red', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto', colors: [{ hex: '#d62828', weight: 1 }] })
+    await seed('navy2', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
+    await seed('red', { status: 'ready', typeId: 'jeans', slot: 'sotto', colors: [{ hex: '#d62828', weight: 1 }] })
     expect(listGarments({ family: 'blu_scuro' }).map(g => g.id)).toEqual(['navy2'])
   })
 
   it('exposes urls and the type label', async () => {
-    await seed('r', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
+    await seed('r', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
     expect(listGarments({})[0]).toMatchObject({ cutoutUrl: '/images/r/cutout.webp', typeLabel: 'Jeans' })
   })
 
@@ -102,7 +103,7 @@ describe('deleteGarment / retryGarment / counts', () => {
   })
 
   it('refuses to re-cut a garment that is already in the wardrobe', async () => {
-    await seed('g1', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
+    await seed('g1', { status: 'ready', typeId: 'jeans', slot: 'sotto' })
     expect(httpError(() => retryGarment('g1', noQueue)).statusCode).toBe(409)
     expect(row('g1').status).toBe('ready')
   })
@@ -117,8 +118,15 @@ describe('deleteGarment / retryGarment / counts', () => {
 })
 
 describe('createType', () => {
-  it('adds a custom type and refuses duplicates in the same slot', () => {
-    expect(createType({ slot: 'piedi', label: 'Mocassini' })).toMatchObject({ slot: 'piedi', builtin: false })
-    expect(httpError(() => createType({ slot: 'piedi', label: 'mocassini' })).statusCode).toBe(409)
+  it('adds a custom category in the section of its slot and refuses an existing name', () => {
+    expect(createType({ slot: 'piedi', label: 'Scarpe da trekking' })).toMatchObject({ slot: 'piedi', section: 'scarpe', gender: 'tutti', builtin: false })
+    expect(httpError(() => createType({ slot: 'sotto', label: 'mocassini' })).statusCode).toBe(409)
+  })
+  it('lists categories in shop order, custom ones last in their section', () => {
+    createType({ slot: 'piedi', label: 'Scarpe da trekking' })
+    const ids = listTypes().map(t => t.id)
+    expect(ids.slice(0, 2)).toEqual(['t-shirt-top', 'camicie'])
+    expect(ids.indexOf('ballerine')).toBeLessThan(ids.findIndex(id => !CATALOGUE.some(c => c.id === id)))
+    expect(ids.findIndex(id => !CATALOGUE.some(c => c.id === id))).toBeLessThan(ids.indexOf('cappelli'))
   })
 })
