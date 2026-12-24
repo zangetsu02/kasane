@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { garments } from '../../server/database/schema'
 import { useDb } from '../../server/utils/db'
-import { processGarment, startQueue } from '../../server/utils/queue'
+import { processGarment, retrimCutouts, startQueue } from '../../server/utils/queue'
 import { writeImage } from '../../server/utils/storage'
 import { solid, transparentBorderPng, useTempData } from './helpers'
 
@@ -100,5 +100,21 @@ describe('startQueue', () => {
     expect(row('newer').status).toBe('review')
     expect(row('older').confirmedAt).toBeNull()
     expect(seen).toEqual([50, 60])
+  })
+})
+
+describe('retrimCutouts', () => {
+  it('trims the cutouts saved before trimming existed, under a new name', async () => {
+    const cutoutPath = await writeImage('g1', 'cutout-old.webp', await sharp(await transparentBorderPng()).webp().toBuffer())
+    const thumbPath = await writeImage('g1', 'thumb-old.webp', await sharp(await transparentBorderPng()).webp().toBuffer())
+    useDb().insert(garments).values({ id: 'g1', status: 'ready', originalPath: cutoutPath, cutoutPath, thumbPath, createdAt: 1 }).run()
+    await retrimCutouts()
+    const g = row('g1')
+    expect(g.cutoutPath).not.toBe(cutoutPath)
+    expect((await sharp(join(env.dir, 'images', g.cutoutPath!)).metadata()).width).toBe(60)
+    expect(existsSync(join(env.dir, 'images', g.thumbPath!))).toBe(true)
+    expect(existsSync(join(env.dir, 'images', thumbPath))).toBe(false)
+    await retrimCutouts()
+    expect(row('g1').cutoutPath).toBe(g.cutoutPath) // already trimmed: left alone
   })
 })

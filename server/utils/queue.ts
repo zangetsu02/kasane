@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { garments } from '../database/schema'
 import { useDb } from './db'
-import { extractColors, hasUsableAlpha, thumbnail, toWebp } from './image'
+import { extractColors, hasUsableAlpha, thumbnail, toWebp, trimTransparent } from './image'
 import { readImage, removeImage, writeImage } from './storage'
 
 export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer> }
@@ -48,18 +48,40 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
   const g = db.select().from(garments).where(eq(garments.id, id)).get()
   if (!g || g.status !== 'processing') return
   try {
-    const cutout = await toWebp(await cutOut(await readImage(g.originalPath), deps))
-    // Versioned names: images are served as immutable, so a re-cut must get a new URL.
-    const v = Date.now().toString(36)
-    const cutoutPath = await writeImage(id, `cutout-${v}.webp`, cutout)
-    const thumbPath = await writeImage(id, `thumb-${v}.webp`, await thumbnail(cutout))
-    await Promise.all([g.cutoutPath, g.thumbPath].filter(p => p && p !== cutoutPath && p !== thumbPath).map(p => removeImage(p!)))
+    const cutout = await trimTransparent(await toWebp(await cutOut(await readImage(g.originalPath), deps)))
+    const paths = await saveCutout(g, cutout)
     const colors = await extractColors(cutout)
-    db.update(garments).set({ status: 'review', cutoutPath, thumbPath, colors, error: null }).where(eq(garments.id, id)).run()
+    db.update(garments).set({ status: 'review', ...paths, colors, error: null }).where(eq(garments.id, id)).run()
   } catch (e) {
     const error = e instanceof UnsupportedFormat ? 'Formato non supportato' : e instanceof CutoutFailed ? 'Scontorno non riuscito' : 'Elaborazione non riuscita'
     console.error(`[queue] ${id}:`, e)
     db.update(garments).set({ status: 'error', error }).where(eq(garments.id, id)).run()
+  }
+}
+
+// Versioned names: images are served as immutable, so a re-cut must get a new URL. The old files go.
+async function saveCutout(g: { id: string, cutoutPath: string | null, thumbPath: string | null }, cutout: Buffer) {
+  const v = Date.now().toString(36)
+  const cutoutPath = await writeImage(g.id, `cutout-${v}.webp`, cutout)
+  const thumbPath = await writeImage(g.id, `thumb-${v}.webp`, await thumbnail(cutout))
+  await Promise.all([g.cutoutPath, g.thumbPath].filter(p => p && p !== cutoutPath && p !== thumbPath).map(p => removeImage(p!)))
+  return { cutoutPath, thumbPath }
+}
+
+/** Cutouts saved before trimming existed get their empty border cut away once. */
+// shortcut: reads every cutout at each start, fine for a few hundred garments; keep a "trimmed" flag if it grows.
+export async function retrimCutouts(): Promise<void> {
+  const db = useDb()
+  for (const g of db.select().from(garments).all()) {
+    if (!g.cutoutPath || g.status === 'processing') continue
+    try {
+      const before = await readImage(g.cutoutPath)
+      const after = await trimTransparent(before)
+      if (after === before) continue
+      db.update(garments).set(await saveCutout(g, after)).where(eq(garments.id, g.id)).run()
+    } catch (e) {
+      console.error(`[retrim] ${g.id}:`, e) // a missing or broken file keeps its old image
+    }
   }
 }
 

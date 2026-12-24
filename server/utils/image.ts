@@ -16,6 +16,27 @@ export async function hasUsableAlpha(buf: Buffer): Promise<boolean> {
 export const toWebp = (buf: Buffer) =>
   sharp(buf).rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 85 }).toBuffer()
 
+/**
+ * The garment edge to edge: a cutout's empty border cut away, so garments drawn together on an outfit
+ * keep their real proportions. Opaque or empty images come back as they are.
+ */
+export async function trimTransparent(buf: Buffer): Promise<Buffer> {
+  const img = sharp(buf)
+  const meta = await img.metadata()
+  if (!meta.hasAlpha) return buf
+  const { data, info } = await img.extractChannel('alpha').raw().toBuffer({ resolveWithObject: true })
+  let top = info.height, bottom = -1, left = info.width, right = -1
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+    if (data[y * info.width + x]! < 16) continue // a faint halo is not garment
+    if (y < top) top = y
+    if (y > bottom) bottom = y
+    if (x < left) left = x
+    if (x > right) right = x
+  }
+  if (bottom < 0 || (top === 0 && left === 0 && bottom === info.height - 1 && right === info.width - 1)) return buf
+  return sharp(buf).extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).webp({ quality: 85 }).toBuffer()
+}
+
 export const thumbnail = (buf: Buffer) =>
   sharp(buf).rotate().resize(400, 400, { fit: 'inside' }).webp({ quality: 80 }).toBuffer()
 

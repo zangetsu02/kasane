@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 import { differenceCiede2000 } from 'culori'
-import { extractColors, hasUsableAlpha, thumbnail, toWebp } from '../../server/utils/image'
+import { extractColors, hasUsableAlpha, thumbnail, toWebp, trimTransparent } from '../../server/utils/image'
 
 const solid = (w: number, h: number, rgba: [number, number, number, number]) =>
   sharp({ create: { width: w, height: h, channels: 4, background: { r: rgba[0], g: rgba[1], b: rgba[2], alpha: rgba[3] / 255 } } })
@@ -74,5 +74,18 @@ describe('extractColors', () => {
     const colors = await extractColors(img)
     expect(colors.length).toBeLessThanOrEqual(3)
     expect(colors.reduce((s, c) => s + c.weight, 0)).toBeCloseTo(1, 5)
+  })
+})
+
+describe('trimTransparent', () => {
+  it('cuts the empty border down to the garment', async () => {
+    const meta = await sharp(await trimTransparent(await transparentBorderPng())).metadata()
+    expect([meta.width, meta.height]).toEqual([60, 60])
+  })
+  it('leaves an opaque photo and an empty image as they are', async () => {
+    const opaque = await solid(80, 50, [10, 200, 10, 255]).png().toBuffer()
+    expect((await sharp(await trimTransparent(opaque)).metadata()).width).toBe(80)
+    const empty = await solid(40, 40, [0, 0, 0, 0]).png().toBuffer()
+    expect((await sharp(await trimTransparent(empty)).metadata()).width).toBe(40)
   })
 })
