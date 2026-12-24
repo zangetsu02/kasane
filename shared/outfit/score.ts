@@ -1,6 +1,7 @@
 import { colorFamily, FAMILY_LABELS, isNeutral, toOklch } from '../color'
 import type { Season, Slot } from '../domain'
 import type { OutfitGarment } from './generate'
+import { matchPalette } from './palettes'
 
 // The generator scores thousands of combinations built from the same few hex values.
 const cache = new Map<string, { neutral: boolean, l: number, c: number, h: number }>()
@@ -23,6 +24,9 @@ const BIG = 0.8 // visual weight from which a garment is a big surface
 const SLOT_WEIGHT: Record<Slot, number> = { dress: 1.4, outerwear: 1, layer: 0.9, top: 0.8, bottom: 0.8, feet: 0.3, head: 0.25, accessories: 0.15 }
 const isRed = (h: number) => h >= 15 && h <= 45
 const isGreen = (h: number) => h >= 125 && h <= 165
+
+// Bigger palettes are harder to hit, so they say more; the owner's own count most.
+const PALETTE_BONUS: Record<number | 'own', number> = { 2: 0.75, 3: 1.25, 4: 1.75, own: 2 }
 
 export type ScoreContext = { season?: Season, pinned?: Set<string> }
 type Cluster = { h: number, hex: string, weight: number, garments: Set<string>, lightness: number[], chroma: number[], big: Set<string> }
@@ -78,6 +82,14 @@ const isDarkWithAccent = (garments: OutfitGarment[], hues: Cluster[]) =>
 
 /** The colour rule behind an outfit, in words, so a proposal explains itself. */
 export function outfitRule(garments: OutfitGarment[]): string {
+  const palette = matchPalette(garments)
+  if (palette?.own) return `Abbinamento tuo: ${palette.name}`
+  const rule = colourRule(garments)
+  // A dictionary match says where the combination comes from; the rule still says what it is.
+  return palette ? `${rule} · ${palette.name}` : rule
+}
+
+function colourRule(garments: OutfitGarment[]): string {
   const hues = accentHues(garments)
   if (hues.length === 0) return 'Solo neutri'
   if (hues.length === 1) {
@@ -101,6 +113,7 @@ export function outfitRule(garments: OutfitGarment[]): string {
  */
 export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): number {
   const hues = accentHues(garments)
+  const palette = matchPalette(garments)
 
   let score = 0
   // Spec: "neutrals plus at most one accent colour", so zero accents is as good as one.
@@ -124,10 +137,12 @@ export function scoreOutfit(garments: OutfitGarment[], ctx: ScoreContext = {}): 
   } else {
     score -= 2 * (hues.length - 2)
   }
+  // A tried combination (the owner's own, or Wada's dictionary) is good as it is, however many hues it has.
+  if (palette) score = Math.max(score, 3) + (palette.own ? PALETTE_BONUS.own : PALETTE_BONUS[palette.colors.length] ?? 0)
 
   // Two loud colours each on a big garment shout; one of them belongs on the shoes or the cap.
   if (hues.length >= 2 && new Set(hues.flatMap(c => [...c.big])).size >= 2) score -= 1
-  if (hues.some(c => isRed(c.h) && isVivid(c)) && hues.some(c => isGreen(c.h) && isVivid(c))) score -= 3
+  if (!palette && hues.some(c => isRed(c.h) && isVivid(c)) && hues.some(c => isGreen(c.h) && isVivid(c))) score -= 3
 
   const pinnedAccessories = garments.filter(g => g.slot === 'accessories' && ctx.pinned?.has(g.id))
   if (pinnedAccessories.length) {

@@ -56,7 +56,7 @@ describe('outfitRule', () => {
     expect(rule(['top', NAVY], ['bottom', GREY], ['feet', BLACK], ['accessories', RED])).toBe('Neutri e un accento rosso')
   })
   it('names tone-on-tone when one hue spans two garments at different lightness', () => {
-    expect(rule(['top', LIGHT_BLUE], ['bottom', BLUE], ['feet', WHITE])).toBe('Tono su tono azzurro')
+    expect(rule(['top', LIGHT_BLUE], ['bottom', BLUE], ['feet', WHITE])).toMatch(/^Tono su tono azzurro( · Wada n\. \d+)?$/)
   })
   it('names a complementary pair', () => {
     expect(rule(['top', BLUE], ['bottom', ORANGE], ['feet', WHITE])).toBe('Complementari: blu e arancione')
@@ -87,9 +87,10 @@ describe('colour rules from the guide', () => {
       .toBeGreaterThan(score([g('top', RED), g('bottom', BLUE), g('feet', WHITE)]))
   })
   it('rewards a dark outfit with one strong accent, and says so', () => {
-    const dark = [g('outerwear', BLACK), g('top', RED), g('bottom', BLACK), g('feet', BLACK)]
-    expect(rule(dark)).toBe('Scuro con accento rosso')
-    expect(score(dark)).toBeGreaterThan(score([g('outerwear', GREY), g('top', RED), g('bottom', BEIGE), g('feet', WHITE)]))
+    // Blue, not red: black with red is one of the owner's own combinations and is named as such.
+    const dark = [g('outerwear', BLACK), g('top', BLUE), g('bottom', BLACK), g('feet', BLACK)]
+    expect(rule(dark)).toBe('Scuro con accento blu')
+    expect(score(dark)).toBeGreaterThan(score([g('outerwear', GREY), g('top', BLUE), g('bottom', BEIGE), g('feet', WHITE)]))
   })
   it('never pairs a loud red with a loud green', () => {
     expect(score([g('top', RED), g('bottom', GREEN), g('feet', WHITE)])).toBeLessThan(0)
@@ -106,7 +107,7 @@ describe('colour rules from the guide', () => {
     expect(score(dark, { season: 'cold' })).toBeGreaterThan(score(light, { season: 'cold' }))
   })
   it('treats jeans, cream and olive as neutrals', () => {
-    expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'jeans'), g('feet', WHITE)])).toBe('Neutri e un accento rosso')
+    expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'jeans'), g('feet', WHITE)])).toMatch(/^Neutri e un accento rosso( · Wada n\. \d+)?$/)
     expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'trousers'), g('feet', WHITE)])).not.toBe('Neutri e un accento rosso')
     expect(rule([g('top', RED), g('bottom', '#556b2f'), g('feet', '#f3ead3')])).toBe('Neutri e un accento rosso')
   })
