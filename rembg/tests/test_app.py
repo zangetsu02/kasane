@@ -44,15 +44,18 @@ def _mask(fill: float) -> Image.Image:
 
 
 def test_cut_keeps_the_clothes_model_when_it_finds_a_garment():
-    calls = []
-    out = cut(lambda model: calls.append(model) or _mask(0.3))
-    assert calls == ['clothes']
-    assert out.getpixel((50, 10))[3] == 255
+    # The general model also keeps a hanger (a little extra at the top): the clothes cutout wins.
+    out = cut(lambda model: _mask(0.3) if model == 'clothes' else _mask(0.32))
+    assert out.getpixel((50, 31))[3] == 0
+
+
+def test_cut_falls_back_to_the_general_model_when_the_clothes_model_invents_area():
+    # Shoes half-recognised as clothes: the clothes mask spills over what the general model sees.
+    out = cut(lambda model: _mask(0.5) if model == 'clothes' else _mask(0.4))
+    assert out.getpixel((50, 45))[3] == 0
 
 
 def test_cut_falls_back_to_the_general_model_when_the_clothes_model_finds_nothing():
     # Shoes, bags and jewellery are not clothes to that model: it returns an empty mask.
-    calls = []
-    out = cut(lambda model: calls.append(model) or (_mask(0) if model == 'clothes' else _mask(0.5)))
-    assert calls == ['clothes', 'general']
+    out = cut(lambda model: _mask(0) if model == 'clothes' else _mask(0.5))
     assert out.getpixel((50, 40))[3] == 255
