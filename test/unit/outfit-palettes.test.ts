@@ -44,4 +44,19 @@ describe('colour palettes', () => {
     const off = dress(['top', '#6c5744'], ['layer', '#e5dd34'], ['bottom', '#7a3fb0'], ['feet', '#111111'])
     expect(scoreOutfit(own)).toBeGreaterThan(scoreOutfit(off))
   })
+
+  it('does not count a colour only the shoes carry, nor one hidden under two layers', () => {
+    // The owner's report: black jacket, burgundy hoodie, white tee underneath, navy jeans, light grey sneakers.
+    const o = dress(['outerwear', '#303030'], ['layer', '#692f38'], ['top', '#ffffff'], ['bottom', '#0d1d4f'], ['feet', '#b4b5b2'])
+    expect(matchPalette(o)).toBeNull()
+  })
+
+  it('needs the palette to make most of the outfit: neutrals outside it only in small amounts', () => {
+    // Light grey jacket, off-white tee, burgundy trousers: the palette is the outfit, black sneakers are a detail.
+    expect(matchPalette(dress(['outerwear', '#b4b5b2'], ['top', '#f5f3ef'], ['bottom', '#832026'], ['feet', '#111111']))?.own).toBe(true)
+    // Same three colours, but a big black coat and black trousers make the look: not the owner's combination.
+    const black = dress(['outerwear', '#111111'], ['layer', '#832026'], ['top', '#f5f3ef'], ['bottom', '#111111'], ['feet', '#b4b5b2'])
+    expect(matchPalette(black)?.name).not.toBe('grigio chiaro, bianco sporco e rosso scuro')
+  })
 })
+

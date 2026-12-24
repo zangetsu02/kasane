@@ -1,7 +1,8 @@
 import { colorFamily, FAMILY_LABELS, isNeutral, toOklch } from '../color'
-import type { Season, Slot } from '../domain'
+import type { Season } from '../domain'
 import type { OutfitGarment } from './generate'
 import { matchPalette } from './palettes'
+import { SLOT_WEIGHT } from './visibility'
 
 // The generator scores thousands of combinations built from the same few hex values.
 const cache = new Map<string, { neutral: boolean, l: number, c: number, h: number }>()
@@ -21,7 +22,6 @@ const TRIAD_TOLERANCE_DEG = 25
 const VIVID = 0.11 // OKLCH chroma from which a colour reads as bright rather than muted
 const BIG = 0.8 // visual weight from which a garment is a big surface
 // How much of the outfit a garment covers: a loud colour belongs on a small one (Goethe's light/area rule).
-const SLOT_WEIGHT: Record<Slot, number> = { dress: 1.4, outerwear: 1, layer: 0.9, top: 0.8, bottom: 0.8, feet: 0.3, head: 0.25, accessories: 0.15 }
 const isRed = (h: number) => h >= 15 && h <= 45
 const isGreen = (h: number) => h >= 125 && h <= 165
 

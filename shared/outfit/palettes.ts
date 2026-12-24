@@ -1,6 +1,7 @@
 import { differenceCiede2000 } from 'culori'
 import { isNeutral } from '../color'
 import type { OutfitGarment } from './generate'
+import { visibleWeight } from './visibility'
 import wada from './wada-combinations.json'
 
 export type Palette = { name: string, colors: string[], own: boolean }
@@ -23,6 +24,10 @@ const PALETTES = [...OWN_PALETTES, ...[...WADA_PALETTES].sort((a, b) => b.colors
 
 const MATCH_DELTA_E = 10 // CIEDE2000: close enough to read as the same colour on a garment
 const SIGNIFICANT_WEIGHT = 0.3 // a small trim neither fulfils nor breaks a palette
+// Of what shows of the outfit: the palette must be most of it, and each of its colours more than a detail.
+// Neutrals outside it (black shoes, a navy belt) fit in what is left.
+const PALETTE_SHARE = 0.6
+const COLOUR_SHARE = 0.12 // more than a pair of shoes or a tee hidden under two layers
 
 const deltaE = differenceCiede2000()
 const PALETTE_COLORS = [...new Set(PALETTES.flatMap(p => p.colors))]
@@ -38,17 +43,26 @@ function close(hex: string): Set<number> {
 }
 
 /**
- * The first palette whose every colour is in the outfit and that covers every accent of the outfit.
- * Neutrals outside the palette (black shoes, white sneakers) are allowed: they don't change the combination.
+ * The first palette that makes the look: every colour of it shows, together they are most of the outfit,
+ * and it covers every accent. Each colour is weighed by how much of it shows (a coat over shoes, a tee under
+ * a sweatshirt hardly at all).
  */
 export function matchPalette(garments: OutfitGarment[]): Palette | null {
-  const colors = garments.flatMap(g => g.colors.filter(c => c.weight >= SIGNIFICANT_WEIGHT).map(c => ({ near: close(c.hex), accent: g.typeId !== 'jeans' && !isNeutral(c.hex) })))
+  const colors = garments.flatMap((g) => {
+    const shows = visibleWeight(g, garments)
+    return g.colors.filter(c => c.weight >= SIGNIFICANT_WEIGHT)
+      .map(c => ({ near: close(c.hex), accent: g.typeId !== 'jeans' && !isNeutral(c.hex), weight: c.weight * shows }))
+  })
+  const total = colors.reduce((s, c) => s + c.weight, 0) || 1
+  const shareOf = (has: (near: Set<number>) => boolean) => colors.filter(c => has(c.near)).reduce((s, c) => s + c.weight, 0) / total
   const present = new Set(colors.flatMap(c => [...c.near]))
   const accents = colors.filter(c => c.accent).map(c => c.near)
   for (const [i, p] of PALETTES.entries()) {
     if (!usable[i]) continue
     const own = paletteIndex[i]!
     if (!own.every(c => present.has(c)) || !accents.every(a => own.some(c => a.has(c)))) continue
+    if (shareOf(near => own.some(c => near.has(c))) < PALETTE_SHARE) continue
+    if (own.some(c => shareOf(near => near.has(c)) < COLOUR_SHARE)) continue
     if (eachOnItsOwn(own, colors.map(c => c.near))) return p
   }
   return null

@@ -1,4 +1,4 @@
-import { scoreOutfit } from '../../shared/outfit/score'
+import { outfitRule, scoreOutfit } from '../../shared/outfit/score'
 import { describe, expect, it } from 'vitest'
 import type { Style, Season, Slot } from '../../shared/domain'
 import { generateOutfits, type OutfitGarment } from '../../shared/outfit/generate'
@@ -218,4 +218,20 @@ describe('generateOutfits', () => {
     const w = [g('top', '#f5f5f5', { seasons: ['hot'] }), g('bottom', '#111111'), g('feet', '#808080'), g('outerwear', '#1f2a44')]
     expect(generateOutfits(w, { style: 'casual', season: 'cold' }, {}).missing).toEqual(['top'])
   })
+
+  it('shows the same colour combination on at most two proposals', () => {
+    // Many ways to wear the owner's "grigio chiaro, bianco sporco e rosso scuro", and plenty of others.
+    const w = [
+      g('top', '#f5f3ef'), g('top', '#f3f1ec'), g('top', '#111111'), g('top', '#1f2a44'),
+      g('bottom', '#b4b5b2'), g('bottom', '#b1b3af'), g('bottom', '#345078'), g('bottom', '#d2b48c'),
+      g('outerwear', '#832026'), g('outerwear', '#7f1f26'), g('outerwear', '#111111'),
+      g('feet', '#f5f5f5'), g('feet', '#111111')
+    ]
+    const r = generateOutfits(w, { style: 'casual', season: 'cold' }, {})
+    const own = r.proposals.filter(p => outfitRule(p.garmentIds.map(id => w.find(x => x.id === id)!)).startsWith('Abbinamento tuo'))
+    expect(r.proposals.length).toBe(5)
+    expect(own.length).toBeGreaterThan(0)
+    expect(own.length).toBeLessThanOrEqual(2)
+  })
 })
+

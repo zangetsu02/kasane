@@ -1,5 +1,6 @@
 import { SLOTS, nearStyle, stylesMeet, type Style, type GarmentColor, type Season, type Slot } from '../domain'
 import { mulberry32 } from '../random'
+import { matchPalette } from './palettes'
 import { scoreOutfit } from './score'
 
 export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], styles: Style[], seasons: Season[], typeId: string }
@@ -170,7 +171,9 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
   const sel = select(wardrobe, occasion, opts)
   const { choices, missing } = choicesFor(sel)
   if (missing.length) return { proposals: [], missing }
-  return { proposals: pickVaried(scoreCombinations(sel, choices, opts), opts.count ?? 5), missing: [] }
+  const byId = new Map(sel.wardrobe.map(g => [g.id, g]))
+  const paletteOf = (ids: string[]) => matchPalette(ids.map(id => byId.get(id)!))?.name ?? null
+  return { proposals: pickVaried(scoreCombinations(sel, choices, opts), opts.count ?? 5, paletteOf), missing: [] }
 }
 
 /** Every valid outfit, best first, unpicked: for counting what a garment would add ("Acquisti"). */
@@ -182,21 +185,26 @@ export function allOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: 
 
 const REUSE_PENALTY = 0.75 // per garment already shown in an earlier proposal
 const VARIETY_POOL = 500
+const SAME_PALETTE_MAX = 2 // a colour combination's bonus would otherwise fill every card with the same look
 
-// Greedy: the best proposal first, then each next one trades a little score for garments not shown yet.
-function pickVaried(sorted: Proposal[], count: number): Proposal[] {
-  const pool = sorted.slice(0, VARIETY_POOL)
+// Greedy: the best proposal first, then each next one trades a little score for garments not shown yet,
+// and no colour combination on more than two cards while others are left.
+function pickVaried(sorted: Proposal[], count: number, paletteOf: (ids: string[]) => string | null): Proposal[] {
+  const pool = sorted.slice(0, VARIETY_POOL).map(p => ({ p, palette: paletteOf(p.garmentIds) }))
   const used = new Set<string>()
+  const palettes = new Map<string, number>()
   const picked: Proposal[] = []
   while (picked.length < count && pool.length) {
     let best = 0, bestValue = -Infinity
-    pool.forEach((p, i) => {
-      const value = p.score - REUSE_PENALTY * p.garmentIds.filter(id => used.has(id)).length
+    pool.forEach(({ p, palette }, i) => {
+      const full = palette !== null && (palettes.get(palette) ?? 0) >= SAME_PALETTE_MAX
+      const value = p.score - REUSE_PENALTY * p.garmentIds.filter(id => used.has(id)).length - (full ? 1000 : 0)
       if (value > bestValue) { best = i; bestValue = value }
     })
-    const [p] = pool.splice(best, 1)
-    p!.garmentIds.forEach(id => used.add(id))
-    picked.push(p!)
+    const [{ p, palette }] = pool.splice(best, 1) as [typeof pool[number]]
+    p.garmentIds.forEach(id => used.add(id))
+    if (palette) palettes.set(palette, (palettes.get(palette) ?? 0) + 1)
+    picked.push(p)
   }
   return picked.sort((a, b) => b.score - a.score)
 }
