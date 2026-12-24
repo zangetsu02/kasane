@@ -1,7 +1,7 @@
 import { ref } from 'vue'
-import { apiError } from '../utils/api'
 
-export type UploadItem = { name: string, state: 'queued' | 'uploading' | 'done' | 'failed', error?: string }
+/** error: what the upload threw, worded by the page (apiError) in the owner's language. */
+export type UploadItem = { name: string, state: 'queued' | 'uploading' | 'done' | 'failed', error?: unknown }
 
 const CONCURRENCY = 2
 
@@ -10,9 +10,6 @@ async function defaultUpload(f: File): Promise<void> {
   body.append('file', f)
   await $fetch('/api/garments', { method: 'POST', body })
 }
-
-// A network failure has no response body, only its own message.
-const errorMessage = (e: unknown): string => apiError(e, (e as Error | null)?.message ?? 'Caricamento non riuscito').message
 
 /** One file per request so a large batch never becomes one huge multipart body. */
 export function useUploader(upload: (f: File) => Promise<void> = defaultUpload) {
@@ -31,7 +28,7 @@ export function useUploader(upload: (f: File) => Promise<void> = defaultUpload) 
           await upload(files[i]!)
           item.state = 'done'
         } catch (e) {
-          Object.assign(item, { state: 'failed', error: errorMessage(e) })
+          Object.assign(item, { state: 'failed', error: e })
         }
       }
     }

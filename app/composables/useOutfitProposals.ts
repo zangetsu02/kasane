@@ -1,4 +1,4 @@
-import { SLOT_LABELS, type Season, type Slot, type Style } from '~~/shared/domain'
+import type { Season, Slot, Style } from '~~/shared/domain'
 import { addGarment } from '~~/shared/outfit/validate'
 import type { GarmentDTO, GenerateResult, ProposalDTO } from '~~/shared/types'
 
@@ -10,6 +10,7 @@ type Extra = { exclude?: string[], keep?: string[], avoid?: string[], swapSlot?:
  * `more` asks for proposals not shown yet, `keep` pins a garment, `swap` changes one garment of a proposal.
  */
 export function useOutfitProposals(occasion: () => Occasion) {
+  const { t, locale } = useI18n()
   const pinned = ref<GarmentDTO[]>([])
   const result = ref<GenerateResult | null>(null)
   const busy = ref(false)
@@ -40,7 +41,7 @@ export function useOutfitProposals(occasion: () => Occasion) {
       result.value = hold ? { ...r, proposals: around(hold, r.proposals) } : r
       shown.push(...result.value.proposals.map(p => p.key))
     } catch {
-      if (ticket === runs) error.value = { message: 'Non sono riuscito a preparare le proposte.', retry: () => run(more, hold) }
+      if (ticket === runs) error.value = { message: t('occasion.loadFailed'), retry: () => run(more, hold) }
     } finally {
       if (ticket === runs) busy.value = false
     }
@@ -76,14 +77,14 @@ export function useOutfitProposals(occasion: () => Occasion) {
       const onScreen = new Set(current?.proposals.map(x => x.key))
       const next = r.proposals.find(x => !onScreen.has(x.key))
       if (!next || !current) {
-        swapNote.value = `Nessun’altra scelta per ${SLOT_LABELS[g.slot!].toLowerCase()} con questo stile e questa stagione`
+        swapNote.value = t('occasion.noOtherChoice', { slot: t(`slots.${g.slot!}`).toLocaleLowerCase(locale.value) })
         return
       }
       result.value = { ...current, proposals: current.proposals.map(x => x.key === p.key ? next : x) }
       shown.push(next.key)
       selected.value = null
     } catch {
-      error.value = { message: 'Non sono riuscito a cambiare il capo.', retry: () => swap(p, g) }
+      error.value = { message: t('occasion.swapFailed'), retry: () => swap(p, g) }
     } finally {
       swapping.value = null
       busy.value = false
@@ -99,7 +100,7 @@ export function useOutfitProposals(occasion: () => Occasion) {
       })
       savedKeys.value.push(p.key)
     } catch {
-      error.value = { message: 'Non sono riuscito a salvare l’outfit.', retry: () => save(p) }
+      error.value = { message: t('occasion.saveFailed'), retry: () => save(p) }
     }
   }
 

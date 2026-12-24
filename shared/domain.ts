@@ -16,11 +16,6 @@ export type GarmentStatus = typeof STATUSES[number]
 
 export type GarmentColor = { hex: string, weight: number }
 
-export const SLOT_LABELS: Record<Slot, string> = {
-  head: 'Testa', top: 'Sopra', layer: 'Secondo strato', outerwear: 'Giacca o cappotto',
-  bottom: 'Sotto', dress: 'Vestito o tuta', feet: 'Scarpe', accessories: 'Accessori'
-}
-export const STYLE_LABELS: Record<Style, string> = { streetwear: 'Streetwear', casual: 'Casual', sport: 'Sport', minimal: 'Minimal', elegant: 'Elegante' }
 // Styles that can share an outfit. Sport and Elegante never meet.
 export const NEAR_STYLES: Record<Style, Style[]> = {
   streetwear: ['casual', 'sport'], casual: ['streetwear', 'sport', 'minimal'], sport: ['streetwear', 'casual'],
@@ -35,21 +30,21 @@ export function seasonOfMonth(m = new Date().getMonth() + 1): Season {
   if (m === 12 || m <= 2) return 'cold'
   return 'mild'
 }
-export const SEASON_LABELS: Record<Season, string> = { hot: 'Caldo', mild: 'Mezza stagione', cold: 'Freddo' }
 
 export const SECTIONS = ['clothing', 'shoes', 'accessories'] as const
 export type Section = typeof SECTIONS[number]
-export const SECTION_LABELS: Record<Section, string> = { clothing: 'Abbigliamento', shoes: 'Scarpe', accessories: 'Accessori' }
 export const sectionForSlot = (slot: Slot): Section => slot === 'feet' ? 'shoes' : slot === 'head' || slot === 'accessories' ? 'accessories' : 'clothing'
 
 export const GENDERS = ['all', 'men', 'women'] as const
 export type Gender = typeof GENDERS[number]
 export const GENDER_SETTINGS = ['men', 'women', 'both'] as const
 export type GenderSetting = typeof GENDER_SETTINGS[number]
-export const GENDER_SETTING_LABELS: Record<GenderSetting, string> = { men: 'Uomo', women: 'Donna', both: 'Entrambi' }
 export const showsGender = (setting: GenderSetting, g: Gender) => g === 'all' || setting === 'both' || g === setting
 
-/** Shop-style categories, in shop order (Zalando/ASOS). The migration seeds them; ids are stable. */
+/**
+ * Shop-style categories, in shop order (Zalando/ASOS). The migration seeds them; ids are stable.
+ * label is the Italian one stored in the database; the app shows categories.<id> in the owner's language.
+ */
 export const CATALOGUE: { id: string, label: string, section: Section, gender: Gender, slot: Slot }[] = [
   { id: 't-shirts-tops', label: 'T-shirt e top', section: 'clothing', gender: 'all', slot: 'top' },
   { id: 'shirts', label: 'Camicie', section: 'clothing', gender: 'all', slot: 'top' },

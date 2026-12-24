@@ -20,6 +20,6 @@ describe('useUploader', () => {
     expect(calls.sort()).toEqual(['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg'])
     expect(maxInFlight).toBe(2)
     expect(items.value.filter(i => i.state === 'done')).toHaveLength(4)
-    expect(items.value.find(i => i.name === 'c.jpg')).toMatchObject({ state: 'failed', error: 'Formato non supportato' })
+    expect(items.value.find(i => i.name === 'c.jpg')).toMatchObject({ state: 'failed', error: new Error('Formato non supportato') })
   })
 })

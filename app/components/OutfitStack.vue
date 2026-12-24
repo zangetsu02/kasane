@@ -8,12 +8,14 @@ import { placeOutfit, type FigureBox } from '~~/shared/outfit/figure'
 // selectable: each garment is a button (proposals); selectedId dims the others so the choice reads at a glance.
 const props = defineProps<{ garments: GarmentDTO[], compact?: boolean, selectable?: boolean, selectedId?: string | null }>()
 const emit = defineEmits<{ select: [id: string] }>()
+const { t } = useI18n()
+const { typeName } = useLabels()
 
 const placed = computed(() => placeOutfit(props.garments))
 const shod = computed(() => props.garments.some(g => g.slot === 'feet'))
 const extras = computed(() => props.garments.filter(g => g.slot === 'accessories'))
 const dimmed = (g: GarmentDTO) => !!props.selectedId && props.selectedId !== g.id
-const label = (g: GarmentDTO) => [g.typeLabel, g.name].filter(Boolean).join(': ') || 'Capo'
+const label = (g: GarmentDTO) => [typeName(g), g.name].filter(Boolean).join(': ') || t('common.garment')
 const style = (b: FigureBox) => ({ top: `${b.top}%`, left: `${b.left}%`, width: `${b.width}%`, height: `${b.height}%`, zIndex: b.z })
 </script>
 

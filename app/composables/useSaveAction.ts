@@ -1,7 +1,8 @@
 const SAVED_FOR_MS = 2000
 
 /** Runs a save: busy while it runs, its message and field errors on failure, `saved` for 2 s on success. */
-export function useSaveAction(fallback = 'Salvataggio non riuscito') {
+export function useSaveAction(fallbackKey = 'errors.saveFailed') {
+  const { t } = useI18n()
   const busy = ref(false)
   const error = ref('')
   const fields = ref<Record<string, string>>({})
@@ -18,7 +19,7 @@ export function useSaveAction(fallback = 'Salvataggio non riuscito') {
       clearTimeout(timer)
       timer = setTimeout(() => (saved.value = false), SAVED_FOR_MS)
     } catch (e) {
-      ({ message: error.value, fields: fields.value } = apiError(e, fallback))
+      ({ message: error.value, fields: fields.value } = apiError(e, t, t(fallbackKey)))
     } finally {
       busy.value = false
     }

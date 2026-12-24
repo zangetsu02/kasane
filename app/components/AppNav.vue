@@ -4,11 +4,11 @@ onMounted(refresh)
 const badge = computed(() => counts.value.processing + counts.value.review + counts.value.error)
 // The daily question first, loading last: "Da rivedere" lives under Carica, with its count.
 const links = [
-  { to: '/', label: 'Armadio', match: (p: string) => p === '/' || p.startsWith('/capi') },
-  { to: '/outfit/occasione', label: 'Cosa mi metto', match: (p: string) => p.startsWith('/outfit/occasione') },
-  { to: '/outfit', label: 'Outfit', match: (p: string) => p.startsWith('/outfit') && !p.startsWith('/outfit/occasione') },
-  { to: '/acquisti', label: 'Acquisti', match: (p: string) => p.startsWith('/acquisti') },
-  { to: '/carica', label: 'Carica', badge: true, match: (p: string) => p.startsWith('/carica') || p.startsWith('/da-rivedere') }
+  { to: '/', label: 'nav.wardrobe', match: (p: string) => p === '/' || p.startsWith('/capi') },
+  { to: '/outfit/occasione', label: 'nav.occasion', match: (p: string) => p.startsWith('/outfit/occasione') },
+  { to: '/outfit', label: 'nav.outfits', match: (p: string) => p.startsWith('/outfit') && !p.startsWith('/outfit/occasione') },
+  { to: '/acquisti', label: 'nav.purchases', match: (p: string) => p.startsWith('/acquisti') },
+  { to: '/carica', label: 'nav.upload', badge: true, match: (p: string) => p.startsWith('/carica') || p.startsWith('/da-rivedere') }
 ]
 const route = useRoute()
 </script>
@@ -17,7 +17,7 @@ const route = useRoute()
   <nav
     class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]
       md:static md:border-0 md:pb-0"
-    aria-label="Navigazione principale"
+    :aria-label="$t('nav.label')"
   >
     <div class="mx-auto flex max-w-[90rem] items-center md:px-10 md:pt-8">
       <ul class="flex flex-1 justify-around md:justify-end md:gap-8">
@@ -28,8 +28,8 @@ const route = useRoute()
             :class="l.match(route.path) && 'underline'" :aria-current="l.match(route.path) ? 'page' : undefined"
             active-class="" exact-active-class=""
           >
-            {{ l.label }}
-            <sup v-if="l.badge && badge > 0" class="text-[11px] tracking-normal" :aria-label="`${badge} da rivedere`">{{ badge }}</sup>
+            {{ $t(l.label) }}
+            <sup v-if="l.badge && badge > 0" class="text-[11px] tracking-normal" :aria-label="$t('nav.toReview', { n: badge })">{{ badge }}</sup>
           </NuxtLink>
         </li>
       </ul>

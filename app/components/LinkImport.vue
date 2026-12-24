@@ -4,6 +4,7 @@ import type { Preview } from '~~/shared/types'
 
 const props = defineProps<{ initialUrl?: string | null }>()
 const { refresh } = useCounts()
+const { t } = useI18n()
 
 const url = ref(props.initialUrl ?? '')
 const state = ref<'idle' | 'reading' | 'chosen' | 'saving'>('idle')
@@ -24,7 +25,7 @@ async function read() {
     name.value = preview.value.name
     state.value = 'chosen'
   } catch (e) {
-    error.value = apiError(e, 'Non sono riuscito a leggere la pagina. Puoi caricare le foto a mano.').message
+    error.value = apiError(e, t, t('errors.pageReadFailed')).message
     state.value = 'idle'
   }
 }
@@ -39,7 +40,7 @@ async function add() {
     added.value = true
     await refresh()
   } catch (e) {
-    error.value = apiError(e, 'Non sono riuscito ad aggiungere il capo').message
+    error.value = apiError(e, t, t('import.addFailed')).message
     state.value = 'chosen'
   }
 }
@@ -56,39 +57,39 @@ defineExpose({ read })
 
 <template>
   <section class="space-y-4" aria-labelledby="link-import">
-    <h2 id="link-import" class="label">Da un link</h2>
+    <h2 id="link-import" class="label">{{ $t('import.title') }}</h2>
 
     <form v-if="state === 'idle' || state === 'reading'" class="flex items-end gap-3" @submit.prevent="read">
-      <input v-model="url" type="url" inputmode="url" class="field" placeholder="Incolla il link del capo" aria-label="Link del capo" :disabled="state === 'reading'">
-      <button type="submit" class="btn btn-primary shrink-0" :disabled="state === 'reading' || !url.trim()">Importa</button>
+      <input v-model="url" type="url" inputmode="url" class="field" :placeholder="$t('import.placeholder')" :aria-label="$t('import.url')" :disabled="state === 'reading'">
+      <button type="submit" class="btn btn-primary shrink-0" :disabled="state === 'reading' || !url.trim()">{{ $t('import.submit') }}</button>
     </form>
     <p v-if="state === 'reading'" class="label flex items-center gap-2 text-mute" role="status">
-      <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />Leggo la pagina…
+      <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />{{ $t('import.reading') }}
     </p>
 
     <div v-if="preview && (state === 'chosen' || state === 'saving')" class="space-y-5">
       <p v-if="preview.brand" class="label text-mute">{{ preview.brand }}</p>
-      <div class="-mx-4 flex gap-0.5 overflow-x-auto px-4 md:mx-0 md:px-0" role="group" aria-label="Foto da usare">
+      <div class="-mx-4 flex gap-0.5 overflow-x-auto px-4 md:mx-0 md:px-0" role="group" :aria-label="$t('import.photos')">
         <button
           v-for="(src, i) in preview.images" :key="src" type="button"
-          class="relative w-32 shrink-0 bg-ground md:w-40" :aria-pressed="chosen === i" :aria-label="`Foto ${i + 1}`"
+          class="relative w-32 shrink-0 bg-ground md:w-40" :aria-pressed="chosen === i" :aria-label="$t('import.photo', { n: i + 1 })"
           @click="chosen = i"
         >
           <img :src="src" alt="" class="aspect-[3/4] w-full object-contain p-[8%]" :class="chosen !== i && 'opacity-70'">
-          <span v-if="chosen === i" class="label absolute left-2 top-2 bg-ink px-1.5 text-paper">Scelta</span>
+          <span v-if="chosen === i" class="label absolute left-2 top-2 bg-ink px-1.5 text-paper">{{ $t('import.chosen') }}</span>
         </button>
       </div>
-      <p class="text-mute">Scegli la foto col solo capo, se c’è: lo sfondo viene tolto in automatico.</p>
-      <input v-model="name" class="field" placeholder="Nome (facoltativo)" aria-label="Nome del capo" maxlength="80">
+      <p class="text-mute">{{ $t('import.hint') }}</p>
+      <input v-model="name" class="field" :placeholder="$t('common.optionalName')" :aria-label="$t('import.name')" maxlength="80">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <button type="button" class="btn btn-primary sm:min-w-44" :disabled="state === 'saving'" @click="add">Aggiungi</button>
-        <button type="button" class="link justify-center" :disabled="state === 'saving'" @click="reset">Annulla</button>
+        <button type="button" class="btn btn-primary sm:min-w-44" :disabled="state === 'saving'" @click="add">{{ $t('common.add') }}</button>
+        <button type="button" class="link justify-center" :disabled="state === 'saving'" @click="reset">{{ $t('common.cancel') }}</button>
       </div>
     </div>
 
     <p v-if="error" class="text-alert" role="alert">{{ error }}</p>
-    <p v-if="added" class="flex flex-wrap items-center gap-x-2" role="status">
-      Aggiunto. Lo trovi in <NuxtLink to="/da-rivedere" class="link !min-h-0 underline">Da rivedere</NuxtLink>.
-    </p>
+    <i18n-t v-if="added" keypath="import.added" tag="p" class="flex flex-wrap items-center gap-x-2" role="status" scope="global">
+      <template #link><NuxtLink to="/da-rivedere" class="link !min-h-0 underline">{{ $t('review.title') }}</NuxtLink></template>
+    </i18n-t>
   </section>
 </template>
