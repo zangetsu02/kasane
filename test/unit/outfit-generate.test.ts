@@ -57,8 +57,11 @@ describe('generateOutfits', () => {
     const el = { styles: ['elegante'] as Style[] }
     const blazer = g('capospalla', '#1f2a44', { ...el, typeId: 'capospalla-blazer' })
     const w = [g('sopra_base', '#f5f5f5', el), g('sotto', '#111111', el), g('piedi', '#5c4033', el), blazer]
-    const r = generateOutfits(w, { style: 'elegante', season: 'caldo' }, { blazerTypeIds: ['capospalla-blazer'], count: 5 })
-    expect(r.proposals.some(p => p.garmentIds.includes(blazer.id))).toBe(true)
+    for (const style of ['elegante', 'minimal'] as Style[]) {
+      const r = generateOutfits(w, { style, season: 'caldo' }, { blazerTypeIds: ['capospalla-blazer'], count: 5 })
+      expect(r.proposals.some(p => p.garmentIds.includes(blazer.id)), style).toBe(true)
+    }
+    expect(generateOutfits(w, { style: 'casual', season: 'caldo' }, { blazerTypeIds: ['capospalla-blazer'], count: 5 }).proposals.some(p => p.garmentIds.includes(blazer.id))).toBe(false)
   })
 
   it('returns different proposals when the previous ones are excluded', () => {
@@ -130,5 +133,33 @@ describe('generateOutfits', () => {
   it('reports top and bottom as missing only when there is no dress either', () => {
     const r = generateOutfits([g('sopra_base', '#f5f5f5'), g('piedi', '#f5f5f5')], { style: 'casual', season: 'caldo' }, {})
     expect(r.missing).toEqual(['sotto'])
+  })
+  it('fills a minimal outfit from casual garments when there is nothing minimal', () => {
+    const w = basics().map(x => ({ ...x, styles: ['streetwear', 'casual'] as Style[] }))
+    const r = generateOutfits(w, { style: 'minimal', season: 'mezza' }, {})
+    expect(r.missing).toEqual([])
+    expect(r.proposals.length).toBeGreaterThan(0)
+  })
+  it('leaves out garments whose styles are far from the chosen one', () => {
+    const w = basics().map(x => ({ ...x, styles: ['streetwear'] as Style[] }))
+    expect(generateOutfits(w, { style: 'minimal', season: 'mezza' }, {}).missing).toEqual(['sopra_base', 'sotto', 'piedi'])
+  })
+  it('never puts garments of styles that do not meet in one outfit', () => {
+    const sportTop = g('sopra_base', '#f5f5f5', { styles: ['sport'] })
+    const w = [sportTop, g('sopra_base', '#1f2a44', { styles: ['casual'] }), g('sotto', '#345078', { styles: ['minimal'] }), g('sotto', '#d2b48c', { styles: ['casual'] }), g('piedi', '#5c4033', { styles: ['casual'] })]
+    const minimalBottom = w[2]!
+    for (const p of generateOutfits(w, { style: 'casual', season: 'mezza' }, { count: 20 }).proposals) {
+      expect(p.garmentIds.includes(sportTop.id) && p.garmentIds.includes(minimalBottom.id)).toBe(false)
+    }
+  })
+  it('prefers the chosen style when the colours are equally good', () => {
+    // Ids chosen so that, on a tie, the casual top would sort first.
+    const street = g('sopra_base', '#f5f5f5', { id: 'z-street', styles: ['streetwear'] })
+    const w = [g('sopra_base', '#f5f5f5', { id: 'a-casual', styles: ['casual'] }), street, g('sotto', '#111111', { styles: ['streetwear'] }), g('piedi', '#808080', { styles: ['streetwear'] })]
+    expect(generateOutfits(w, { style: 'streetwear', season: 'mezza' }, {}).proposals[0]!.garmentIds).toContain(street.id)
+  })
+  it('never uses an avoided garment', () => {
+    const w = basics()
+    for (const p of generateOutfits(w, { style: 'casual', season: 'mezza' }, { avoid: [w[0]!.id], count: 20 }).proposals) expect(p.garmentIds).not.toContain(w[0]!.id)
   })
 })

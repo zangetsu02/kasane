@@ -1,12 +1,14 @@
-import { SLOTS, type Style, type GarmentColor, type Season, type Slot } from '../domain'
+import { SLOTS, nearStyle, stylesMeet, type Style, type GarmentColor, type Season, type Slot } from '../domain'
 import { scoreOutfit } from './score'
 
 export type OutfitGarment = { id: string, slot: Slot, colors: GarmentColor[], styles: Style[], seasons: Season[], typeId: string }
 export type Occasion = { style: Style, season: Season }
-export type GenerateOptions = { pinned?: string[], exclude?: string[], count?: number, seed?: number, blazerTypeIds?: string[] }
+// avoid: garment ids never offered ("Cambia solo questo").
+export type GenerateOptions = { pinned?: string[], exclude?: string[], avoid?: string[], count?: number, seed?: number, blazerTypeIds?: string[] }
 export type Proposal = { garmentIds: string[], score: number }
 
 const MAX_COMBINATIONS = 20_000
+const EXACT_STYLE_BONUS = 0.75 // per garment of the chosen style, over a near one
 
 type Rule = 'required' | 'optional' | 'never' | 'pinned-only'
 function slotRules({ style, season }: Occasion): Record<Slot, Rule> {
@@ -18,7 +20,7 @@ function slotRules({ style, season }: Occasion): Record<Slot, Rule> {
     sotto: 'required',
     piedi: 'required',
     sopra_strato: season === 'caldo' ? 'never' : 'optional',
-    capospalla: season === 'freddo' ? 'required' : season === 'mezza' || style === 'elegante' ? 'optional' : 'never'
+    capospalla: season === 'freddo' ? 'required' : season === 'mezza' || style === 'elegante' || style === 'minimal' ? 'optional' : 'never'
   }
 }
 
@@ -36,7 +38,9 @@ function mulberry32(seed: number) {
 export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOptions): { proposals: Proposal[], missing: Slot[] } {
   const pinned = new Set(opts.pinned ?? [])
   const rules = slotRules(occasion)
-  const fits = (g: OutfitGarment) => g.styles.includes(occasion.style) && g.seasons.includes(occasion.season)
+  const avoid = new Set(opts.avoid ?? [])
+  // The chosen style or a near one; the exact style is preferred in the score.
+  const fits = (g: OutfitGarment) => !avoid.has(g.id) && g.styles.some(s => nearStyle(occasion.style, s)) && g.seasons.includes(occasion.season)
   const blazers = new Set(opts.blazerTypeIds ?? [])
 
   // Accessories are 0–n: every pinned one is a fixed extra, never a choice.
@@ -95,12 +99,15 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
     }
     return ids
   }
+  // Every two garments must have styles that meet (Sport never with Elegante); pinned ones are the owner's call.
+  const meet = (gs: OutfitGarment[]) => gs.every((a, i) => gs.slice(i + 1).every(b => pinned.has(a.id) || pinned.has(b.id) || stylesMeet(a.styles, b.styles)))
   const consider = (index: number) => {
     const gs = pick(index)
     const key = proposalKey(gs.map(g => g.id))
-    if (seen.has(key) || exclude.has(key)) return
+    if (seen.has(key) || exclude.has(key) || !meet(gs)) return
     seen.add(key)
-    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs) })
+    const exact = gs.filter(g => g.styles.includes(occasion.style)).length
+    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs) + EXACT_STYLE_BONUS * exact })
   }
   if (total <= MAX_COMBINATIONS) {
     for (let i = 0; i < total; i++) consider(i)
