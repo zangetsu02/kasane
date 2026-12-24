@@ -104,7 +104,8 @@ const tileColumns = computed(() => Math.max(5, ...(result.value?.proposals ?? []
         :class="busy && !swapping && 'opacity-50'" :aria-busy="busy"
       >
         <article v-for="(p, i) in result.proposals" :key="p.key" class="w-[82%] shrink-0 snap-center md:w-auto" :aria-label="$t('occasion.proposalOf', { i: i + 1, n: result.proposals.length })">
-          <div class="relative">
+          <!-- isolate: the figure's layers stack inside the card, never over a menu. -->
+          <div class="relative isolate">
             <OutfitStack :garments="p.garments" selectable :selected-id="selectedIn(p)?.id" @select="id => toggleSelected(p, id)" />
             <span class="label pointer-events-none absolute right-3 top-3 z-[70] text-mute">{{ i + 1 }} / {{ result.proposals.length }}</span>
             <button type="button" class="absolute bottom-1 right-1 z-[70] grid size-11 place-items-center text-mute hover:text-ink" :aria-label="$t('occasion.viewLarge', { n: i + 1 })" @click="viewing = p">
