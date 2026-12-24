@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm'
 import { garments } from '../database/schema'
 import { useDb } from './db'
 import { extractColors, hasUsableAlpha, normalize, thumbnail } from './image'
-import { readImage, writeImage } from './storage'
+import { readImage, removeImage, writeImage } from './storage'
 
 export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer> }
 
@@ -37,8 +37,11 @@ export async function processGarment(id: string, deps: QueueDeps = defaultDeps):
       throw new UnsupportedFormat()
     }
     const cutout = await normalize(source)
-    const cutoutPath = await writeImage(id, 'cutout.webp', cutout)
-    const thumbPath = await writeImage(id, 'thumb.webp', await thumbnail(cutout))
+    // Versioned names: images are served as immutable, so a re-cut must get a new URL.
+    const v = Date.now().toString(36)
+    const cutoutPath = await writeImage(id, `cutout-${v}.webp`, cutout)
+    const thumbPath = await writeImage(id, `thumb-${v}.webp`, await thumbnail(cutout))
+    await Promise.all([g.cutoutPath, g.thumbPath].filter(p => p && p !== cutoutPath && p !== thumbPath).map(p => removeImage(p!)))
     const colors = await extractColors(cutout)
     db.update(garments).set({ status: 'review', cutoutPath, thumbPath, colors, error: null }).where(eq(garments.id, id)).run()
   } catch (e) {

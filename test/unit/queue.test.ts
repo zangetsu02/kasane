@@ -64,6 +64,19 @@ describe('processGarment', () => {
   })
 })
 
+describe('reprocessing', () => {
+  it('writes a new cutout path and removes the old file, so cached images never go stale', async () => {
+    await insertGarment('g1', await solid(50, 50, [1, 2, 3, 255]).jpeg().toBuffer())
+    await processGarment('g1', { removeBg: fakeRemoveBg })
+    const first = row('g1').cutoutPath!
+    useDb().update(garments).set({ status: 'processing' }).where(eq(garments.id, 'g1')).run()
+    await new Promise(r => setTimeout(r, 5))
+    await processGarment('g1', { removeBg: fakeRemoveBg })
+    expect(row('g1').cutoutPath).not.toBe(first)
+    expect(existsSync(join(env.dir, 'images', first))).toBe(false)
+  })
+})
+
 describe('startQueue', () => {
   it('resumes garments left in processing, oldest first', async () => {
     // Widths tell the two originals apart inside removeBg.

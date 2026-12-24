@@ -1,0 +1,112 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { eq } from 'drizzle-orm'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { garments } from '../../server/database/schema'
+import { useDb } from '../../server/utils/db'
+import { countGarments, createType, deleteGarment, listGarments, patchGarment, retryGarment } from '../../server/utils/garments'
+import { HttpError } from '../../server/utils/http'
+import { writeImage } from '../../server/utils/storage'
+import { useTempData } from './helpers'
+
+let env: Awaited<ReturnType<typeof useTempData>>
+beforeEach(async () => { env = await useTempData() })
+afterEach(() => env.cleanup())
+
+const noQueue = { removeBg: async (b: Buffer) => b }
+async function seed(id: string, over: Partial<typeof garments.$inferInsert> = {}) {
+  const originalPath = await writeImage(id, 'original.jpg', Buffer.from('x'))
+  useDb().insert(garments).values({
+    id, status: 'review', originalPath, cutoutPath: `${id}/cutout.webp`, thumbPath: `${id}/thumb.webp`,
+    colors: [{ hex: '#ffffff', weight: 0.6 }, { hex: '#1f2a44', weight: 0.4 }], createdAt: Date.now(), ...over
+  }).run()
+}
+const row = (id: string) => useDb().select().from(garments).where(eq(garments.id, id)).get()!
+const httpError = (fn: () => unknown) => { try { fn() } catch (e) { return e as HttpError } throw new Error('did not throw') }
+
+describe('patchGarment', () => {
+  it('refuses to confirm without seasons', async () => {
+    await seed('g1')
+    const e = httpError(() => patchGarment('g1', { typeId: 'sotto-jeans', formality: ['casual'], confirm: true }))
+    expect(e.statusCode).toBe(422)
+    expect(e.data.fields.seasons).toBe('Scegli almeno una stagione')
+  })
+
+  it('confirms with the slot taken from the type', async () => {
+    await seed('g1')
+    patchGarment('g1', { typeId: 'sotto-jeans', formality: ['casual', 'smart'], seasons: ['mezza'], confirm: true })
+    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'sotto', formality: ['casual', 'smart'] })
+    expect(row('g1').confirmedAt).toBeTypeOf('number')
+  })
+
+  it('updates the slot when the type of a ready garment changes', async () => {
+    await seed('g1', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto', formality: ['casual'], seasons: ['caldo'] })
+    patchGarment('g1', { typeId: 'piedi-sneakers' })
+    expect(row('g1')).toMatchObject({ status: 'ready', slot: 'piedi' })
+  })
+
+  it('rejects colours whose weights do not sum to 1', async () => {
+    await seed('g1')
+    expect(httpError(() => patchGarment('g1', { colors: [{ hex: '#ffffff', weight: 0.5 }] })).statusCode).toBe(422)
+  })
+
+  it('returns 404 for an unknown garment', () => {
+    expect(httpError(() => patchGarment('nope', { notes: 'x' })).statusCode).toBe(404)
+  })
+})
+
+describe('listGarments', () => {
+  it('returns only ready garments by default', async () => {
+    await seed('r', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
+    await seed('v')
+    expect(listGarments({}).map(g => g.id)).toEqual(['r'])
+  })
+
+  it('filters by colour family on any colour', async () => {
+    await seed('navy2', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
+    await seed('red', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto', colors: [{ hex: '#d62828', weight: 1 }] })
+    expect(listGarments({ family: 'blu_scuro' }).map(g => g.id)).toEqual(['navy2'])
+  })
+
+  it('exposes urls and the type label', async () => {
+    await seed('r', { status: 'ready', typeId: 'sotto-jeans', slot: 'sotto' })
+    expect(listGarments({})[0]).toMatchObject({ cutoutUrl: '/images/r/cutout.webp', typeLabel: 'Jeans' })
+  })
+
+  it('lists the review queue oldest first', async () => {
+    await seed('b', { createdAt: 2 })
+    await seed('a', { createdAt: 1 })
+    expect(listGarments({ status: 'review' }).map(g => g.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('deleteGarment / retryGarment / counts', () => {
+  it('removes the row and its image folder', async () => {
+    await seed('g1')
+    await deleteGarment('g1')
+    expect(useDb().select().from(garments).all()).toHaveLength(0)
+    expect(existsSync(join(env.dir, 'images', 'g1'))).toBe(false)
+  })
+
+  it('puts an errored garment back in processing', async () => {
+    await seed('g1', { status: 'error', error: 'Scontorno non riuscito' })
+    const job = retryGarment('g1', noQueue)
+    expect(row('g1')).toMatchObject({ status: 'processing', error: null })
+    await job
+  })
+
+  it('counts processing, review and error', async () => {
+    await seed('a', { status: 'processing' })
+    await seed('b')
+    await seed('c', { status: 'error' })
+    await seed('d', { status: 'ready' })
+    expect(countGarments()).toEqual({ processing: 1, review: 1, error: 1 })
+  })
+})
+
+describe('createType', () => {
+  it('adds a custom type and refuses duplicates in the same slot', () => {
+    expect(createType({ slot: 'piedi', label: 'Mocassini' })).toMatchObject({ slot: 'piedi', builtin: false })
+    expect(httpError(() => createType({ slot: 'piedi', label: 'mocassini' })).statusCode).toBe(409)
+  })
+})

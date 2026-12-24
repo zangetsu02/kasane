@@ -21,3 +21,4 @@ export async function writeImage(id: string, name: string, buf: Buffer): Promise
 
 export const readImage = (rel: string) => readFile(imagePath(rel))
 export const removeGarmentImages = (id: string) => rm(imagePath(id), { recursive: true, force: true })
+export const removeImage = (rel: string) => rm(imagePath(rel), { force: true })
