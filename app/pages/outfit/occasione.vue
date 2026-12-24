@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { ArrowLeft, Plus, RefreshCw, X } from '@lucide/vue'
-import type { GarmentDTO, GenerateResult as Result, ProposalDTO as Proposal } from '~~/shared/types'
+import type { ProposalDTO } from '~~/shared/types'
 import { outfitRule } from '~~/shared/outfit/score'
-import { addGarment } from '~~/shared/outfit/validate'
 import type { OutfitGarment } from '~~/shared/outfit/generate'
 import { STYLES, STYLE_LABELS, SEASONS, SEASON_LABELS, SLOT_LABELS, type Style, type Season, type Slot } from '~~/shared/domain'
 
 useHead({ title: 'Cosa mi metto · Armadio' })
 
-const STYLE_KEY = 'armadio:style'
 // Italy: June–September hot, December–February cold, the rest in between.
 function seasonOfMonth(m = new Date().getMonth() + 1): Season {
   if (m >= 6 && m <= 9) return 'caldo'
@@ -17,81 +15,22 @@ function seasonOfMonth(m = new Date().getMonth() + 1): Season {
 }
 
 // Read on setup, so the first request already uses the saved style.
-const savedStyle = useStoredRef<Style>(STYLE_KEY, 'streetwear', v => STYLES.find(s => s === v))
+const savedStyle = useStoredRef<Style>('armadio:style', 'streetwear', v => STYLES.find(s => s === v))
 const style = ref<Style[]>([savedStyle.value])
 const season = ref<Season[]>([seasonOfMonth()])
-const pinned = ref<GarmentDTO[]>([])
-const result = ref<Result | null>(null)
-const shown = ref<string[]>([])
-const busy = ref(false)
-const savedKeys = ref<string[]>([])
-const pinning = ref<Slot | null>(null)
-// The garment tapped in a proposal: its actions show under that proposal.
-const selected = ref<{ key: string, id: string } | null>(null)
-const swapNote = ref<string | null>(null)
-
 watch(style, ([s]) => { if (s) savedStyle.value = s })
+const occasion = () => ({ style: style.value[0]!, season: season.value[0]! })
+
+const { pinned, result, busy, selected, swapNote, savedKeys, more, keep, unpin, swap, save, isSelected, toggleSelected } = useOutfitProposals(occasion)
+const pinning = ref<Slot | null>(null)
 
 const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
 const { settings } = useSettings()
 const PIN_SLOTS = computed<Slot[]>(() => ['sopra_base', 'sopra_strato', 'capospalla', 'sotto', ...(settings.value.gender === 'uomo' ? [] : ['intero' as const]), 'piedi', 'testa', 'accessori'])
 
-const request = (extra: { exclude?: string[], keep?: string[], avoid?: string[], swapSlot?: Slot } = {}) =>
-  $fetch<Result>('/api/outfits/generate', { method: 'POST', body: { style: style.value[0], season: season.value[0], pinned: pinned.value.map(g => g.id), ...extra } })
-
-let runs = 0
-async function run(more = false) {
-  if (!more) shown.value = []
-  selected.value = null
-  swapNote.value = null
-  busy.value = true
-  const ticket = ++runs
-  try {
-    const r = await request({ exclude: shown.value })
-    if (ticket !== runs) return // a newer tap on the chips already asked again
-    result.value = r
-    shown.value.push(...r.proposals.map(p => p.key))
-  } finally {
-    busy.value = false
-  }
-}
-watch([style, season, pinned], () => run(), { deep: true, immediate: true })
-
-async function save(p: Proposal) {
-  await $fetch('/api/outfits', {
-    method: 'POST',
-    body: { origin: 'generated', style: style.value[0], season: season.value[0], items: p.garments.map(g => ({ slot: g.slot, garmentId: g.id })) }
-  })
-  savedKeys.value.push(p.key)
-}
-const changeLink = (p: Proposal) =>
-  ({ path: '/outfit/nuovo', query: { items: p.garments.map(g => g.id).join(','), from: 'generated', style: style.value[0], season: season.value[0] } })
-
-const pin = (g: GarmentDTO) => (pinned.value = addGarment(pinned.value, g))
-
-// "Cambia solo questo": the rest of the outfit stays, the generator picks another garment for that place.
-async function swap(p: Proposal, g: GarmentDTO) {
-  swapNote.value = null
-  busy.value = true
-  try {
-    const keep = p.garments.filter(x => x.id !== g.id).map(x => x.id)
-    const r = await request({ keep, avoid: [g.id], swapSlot: g.slot! })
-    // Never the same outfit as another card already on screen.
-    const onScreen = new Set(result.value?.proposals.map(x => x.key))
-    const next = r.proposals.find(x => !onScreen.has(x.key))
-    if (!next || !result.value) {
-      swapNote.value = `Nessun’altra scelta per ${SLOT_LABELS[g.slot!].toLowerCase()} con questo stile e questa stagione`
-      return
-    }
-    result.value.proposals = result.value.proposals.map(x => x.key === p.key ? next : x)
-    shown.value.push(next.key)
-    selected.value = null
-  } finally {
-    busy.value = false
-  }
-}
-const isSelected = (p: Proposal, g: GarmentDTO) => selected.value?.key === p.key && selected.value.id === g.id
+const changeLink = (p: ProposalDTO) =>
+  ({ path: '/outfit/nuovo', query: { items: p.garments.map(g => g.id).join(','), from: 'generated', ...occasion() } })
 const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]).join(', '))
 </script>
 
@@ -106,7 +45,7 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
       <div>
         <p class="label pb-2 text-mute">Parti da un capo</p>
         <div class="flex flex-wrap items-center gap-0.5">
-          <button v-for="g in pinned" :key="g.id" type="button" class="relative" :aria-label="`Togli ${g.typeLabel}`" @click="pinned = pinned.filter(x => x.id !== g.id)">
+          <button v-for="g in pinned" :key="g.id" type="button" class="relative" :aria-label="`Togli ${g.typeLabel}`" @click="unpin(g.id)">
             <GarmentImage :garment="g" thumb class="h-14 w-11" />
             <X class="absolute right-0 top-0 size-4 bg-paper/80 p-0.5" aria-hidden="true" />
           </button>
@@ -140,14 +79,14 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
           <div class="flex flex-wrap gap-0.5 px-2 pt-2" role="group" :aria-label="`Capi della proposta ${i + 1}`">
             <button
               v-for="g in p.garments" :key="g.id" type="button" class="shrink-0" :aria-pressed="isSelected(p, g)" :aria-label="g.typeLabel ?? 'Capo'"
-              @click="selected = isSelected(p, g) ? null : { key: p.key, id: g.id }"
+              @click="toggleSelected(p, g)"
             >
               <GarmentImage :garment="g" thumb class="h-14 w-11" :class="isSelected(p, g) ? 'outline outline-1 outline-ink' : ''" />
             </button>
           </div>
           <div v-if="selected?.key === p.key" class="flex gap-4 px-2">
-            <button class="link" :disabled="busy" @click="pin(p.garments.find(g => g.id === selected!.id)!)">Tienilo</button>
-            <button class="link" :disabled="busy" @click="swap(p, p.garments.find(g => g.id === selected!.id)!)">Cambia solo questo</button>
+            <button class="link" :disabled="busy" @click="keep(selected.garment)">Tienilo</button>
+            <button class="link" :disabled="busy" @click="swap(p, selected.garment)">Cambia solo questo</button>
           </div>
           <p v-else class="label truncate px-2 text-mute">{{ p.garments.map(g => g.typeLabel).join(' · ') }}</p>
           <div class="flex justify-between px-2">
@@ -156,10 +95,10 @@ const missingText = computed(() => result.value?.missing.map(s => SLOT_LABELS[s]
           </div>
         </article>
       </div>
-      <button v-if="result.proposals.length" class="btn w-full sm:w-auto" :disabled="busy" @click="run(true)">
+      <button v-if="result.proposals.length" class="btn w-full sm:w-auto" :disabled="busy" @click="more">
         <RefreshCw class="size-3.5" :class="busy && 'animate-spin'" aria-hidden="true" />Altre proposte
       </button>
     </template>
-    <SlotPicker v-if="pinning" :garment-slot="pinning" :selected="pinned.map(g => g.id)" @pick="pin" @close="pinning = null" />
+    <SlotPicker v-if="pinning" :garment-slot="pinning" :selected="pinned.map(g => g.id)" @pick="keep" @close="pinning = null" />
   </section>
 </template>

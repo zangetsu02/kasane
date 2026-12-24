@@ -17,7 +17,7 @@ function slotRules({ style, season }: Occasion): Record<Slot, Rule> {
   return {
     testa: 'pinned-only',
     accessori: 'pinned-only',
-    intero: 'pinned-only', // handled with top and bottom as the body, see generateOutfits
+    intero: 'pinned-only', // handled with top and bottom as the body, see bodyChoice
     sopra_base: 'required',
     sotto: 'required',
     piedi: 'required',
@@ -28,96 +28,132 @@ function slotRules({ style, season }: Occasion): Record<Slot, Rule> {
 
 export const proposalKey = (ids: string[]) => [...ids].sort().join(',')
 
-export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOptions): { proposals: Proposal[], missing: Slot[] } {
+// An option is the garments one choice adds (empty = skip the slot); a choice lists its options.
+type Option = OutfitGarment[]
+type Choice = Option[]
+
+/** Who is fixed and who fits: everything the steps below ask about a garment. */
+type Selection = {
+  occasion: Occasion
+  swap?: Slot
+  /** The owner's pins: kept whatever their style. */
+  pinned: Set<string>
+  /** Pins plus the garments kept while swapping one. */
+  held: Set<string>
+  heatOuterwear: Set<string>
+  wardrobe: OutfitGarment[]
+  pinOf: (slot: Slot) => OutfitGarment | undefined
+  /** The chosen style or a near one; the exact style is preferred in the score. */
+  fitsStyle: (g: OutfitGarment) => boolean
+  candidatesOf: (slot: Slot) => OutfitGarment[]
+  /** Cold weather: a summer top is offered only when there is a layer to cover it. */
+  canLayer: boolean
+  needsLayer: (g: OutfitGarment) => boolean
+}
+
+function select(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOptions): Selection {
   const avoid = new Set(opts.avoid ?? [])
   const pinned = new Set((opts.pinned ?? []).filter(id => !avoid.has(id)))
   const held = new Set([...pinned, ...(opts.keep ?? [])].filter(id => !avoid.has(id)))
   const swap = opts.swapSlot
-  const rules = slotRules(occasion)
-  // The chosen style or a near one; the exact style is preferred in the score.
   const fitsStyle = (g: OutfitGarment) => !avoid.has(g.id) && g.styles.some(s => nearStyle(occasion.style, s))
-  const fits = (g: OutfitGarment) => fitsStyle(g) && g.seasons.includes(occasion.season)
-  const blazers = new Set(opts.blazerTypeIds ?? [])
-
-  // Accessories are 0–n: every pinned one is a fixed extra, never a choice.
-  const fixed = wardrobe.filter(g => g.slot === 'accessori' && held.has(g.id))
-  // Each choice is a list of options; an option is the garments it adds (empty = skip the slot).
-  const choices: OutfitGarment[][][] = []
-  const missing: Slot[] = []
+  const candidatesOf = (slot: Slot) => wardrobe.filter(g => g.slot === slot && fitsStyle(g) && g.seasons.includes(occasion.season))
   const pinOf = (slot: Slot) => wardrobe.find(g => g.slot === slot && held.has(g.id))
-  const candidatesOf = (slot: Slot) => wardrobe.filter(g => g.slot === slot && fits(g))
-  // In the cold a summer top still works under a sweater: offered only when there is a layer to cover it.
   const cold = occasion.season === 'freddo'
-  const canLayer = cold && (!!pinOf('sopra_strato') || (!swap && candidatesOf('sopra_strato').length > 0))
-  const needsLayer = (g: OutfitGarment) => cold && g.slot === 'sopra_base' && !g.seasons.includes('freddo') && !held.has(g.id)
+  return {
+    occasion, swap, pinned, held, wardrobe, pinOf, fitsStyle, candidatesOf,
+    heatOuterwear: new Set(opts.blazerTypeIds ?? []),
+    canLayer: cold && (!!pinOf('sopra_strato') || (!swap && candidatesOf('sopra_strato').length > 0)),
+    needsLayer: g => cold && g.slot === 'sopra_base' && !g.seasons.includes('freddo') && !held.has(g.id)
+  }
+}
 
-  // The body: a top with a bottom, or a dress/jumpsuit on its own.
-  const dressPin = pinOf('intero')
-  if (dressPin) {
-    choices.push([[dressPin]])
-  } else {
-    const topPin = pinOf('sopra_base')
-    const bottomPin = pinOf('sotto')
-    const tops = topPin ? [topPin] : canLayer ? wardrobe.filter(g => g.slot === 'sopra_base' && fitsStyle(g)) : candidatesOf('sopra_base')
-    const bottoms = bottomPin ? [bottomPin] : candidatesOf('sotto')
-    const dresses = topPin || bottomPin ? [] : candidatesOf('intero')
-    // Swapping a dress offers only dresses; swapping a top or bottom keeps the other half.
-    const pairs = swap === 'intero' ? [] : tops.flatMap(t => bottoms.map(b => [t, b]))
-    const body = [...pairs, ...dresses.map(d => [d])]
-    if (!body.length && swap === 'intero') missing.push('intero')
-    else if (!body.length) {
-      if (!tops.length) missing.push('sopra_base')
-      if (!bottoms.length) missing.push('sotto')
-    }
-    choices.push(body)
+/** The body: a top with a bottom, or a dress/jumpsuit on its own. */
+function bodyChoice(sel: Selection, missing: Slot[]): Choice {
+  const dressPin = sel.pinOf('intero')
+  if (dressPin) return [[dressPin]]
+  const topPin = sel.pinOf('sopra_base')
+  const bottomPin = sel.pinOf('sotto')
+  const tops = topPin ? [topPin] : sel.canLayer ? sel.wardrobe.filter(g => g.slot === 'sopra_base' && sel.fitsStyle(g)) : sel.candidatesOf('sopra_base')
+  const bottoms = bottomPin ? [bottomPin] : sel.candidatesOf('sotto')
+  const dresses = topPin || bottomPin ? [] : sel.candidatesOf('intero')
+  // Swapping a dress offers only dresses; swapping a top or bottom keeps the other half.
+  const pairs = sel.swap === 'intero' ? [] : tops.flatMap(t => bottoms.map(b => [t, b]))
+  const body = [...pairs, ...dresses.map(d => [d])]
+  if (!body.length && sel.swap === 'intero') missing.push('intero')
+  else if (!body.length) {
+    if (!tops.length) missing.push('sopra_base')
+    if (!bottoms.length) missing.push('sotto')
   }
+  return body
+}
 
-  for (const slot of SLOTS.filter(s => !['accessori', 'sopra_base', 'sotto', 'intero'].includes(s))) {
-    const pin = pinOf(slot)
-    if (pin) { choices.push([[pin]]); continue }
-    if (swap && slot !== swap) continue // changing one garment never adds another
-    const rule = swap === slot ? 'required' : rules[slot]
-    if (rule === 'never' || rule === 'pinned-only') continue
-    let candidates = candidatesOf(slot)
-    // In the heat, outerwear only makes sense as a blazer for an elegant occasion.
-    if (slot === 'capospalla' && occasion.season === 'caldo') candidates = candidates.filter(g => blazers.has(g.typeId))
-    if (rule === 'required') {
-      if (!candidates.length) missing.push(slot)
-      choices.push(candidates.map(c => [c]))
-    } else if (candidates.length) {
-      choices.push([[], ...candidates.map(c => [c])])
-    }
+/** The options for one slot outside the body, or null when the slot stays out of the outfit. */
+function slotChoice(sel: Selection, slot: Slot, rule: Rule, missing: Slot[]): Choice | null {
+  const pin = sel.pinOf(slot)
+  if (pin) return [[pin]]
+  if (sel.swap && slot !== sel.swap) return null // changing one garment never adds another
+  const effective = sel.swap === slot ? 'required' : rule
+  if (effective === 'never' || effective === 'pinned-only') return null
+  let candidates = sel.candidatesOf(slot)
+  // In the heat, outerwear only makes sense as a blazer for an elegant occasion.
+  if (slot === 'capospalla' && sel.occasion.season === 'caldo') candidates = candidates.filter(g => sel.heatOuterwear.has(g.typeId))
+  if (effective === 'required') {
+    if (!candidates.length) missing.push(slot)
+    return candidates.map(c => [c])
   }
-  if (swap === 'accessori') {
-    const others = candidatesOf('accessori').filter(g => !held.has(g.id))
-    if (!others.length) missing.push('accessori')
-    choices.push(others.map(g => [g]))
+  return candidates.length ? [[], ...candidates.map(c => [c])] : null
+}
+
+/** Swapping an accessory: another one in its place. */
+function accessorySwapChoice(sel: Selection, missing: Slot[]): Choice {
+  const others = sel.candidatesOf('accessori').filter(g => !sel.held.has(g.id))
+  if (!others.length) missing.push('accessori')
+  return others.map(g => [g])
+}
+
+const OUTSIDE_BODY = SLOTS.filter(s => !['accessori', 'sopra_base', 'sotto', 'intero'].includes(s))
+
+function choicesFor(sel: Selection): { choices: Choice[], missing: Slot[] } {
+  const missing: Slot[] = []
+  const rules = slotRules(sel.occasion)
+  const choices = [bodyChoice(sel, missing)]
+  for (const slot of OUTSIDE_BODY) {
+    const choice = slotChoice(sel, slot, rules[slot], missing)
+    if (choice) choices.push(choice)
   }
+  if (sel.swap === 'accessori') choices.push(accessorySwapChoice(sel, missing))
   missing.sort((a, b) => SLOTS.indexOf(a) - SLOTS.indexOf(b))
-  if (missing.length) return { proposals: [], missing }
+  return { choices, missing }
+}
 
+/** Every valid combination of the choices (or a sample of them on a large wardrobe), scored. */
+function scoreCombinations(sel: Selection, choices: Choice[], opts: GenerateOptions): Proposal[] {
+  // Accessories are 0–n: every pinned one is a fixed extra, never a choice.
+  const fixed = sel.wardrobe.filter(g => g.slot === 'accessori' && sel.held.has(g.id))
   const total = choices.reduce((p, c) => p * c.length, 1)
   const exclude = new Set(opts.exclude ?? [])
   const seen = new Set<string>()
   const proposals: Proposal[] = []
-  const pick = (index: number) => {
-    const ids: OutfitGarment[] = [...fixed]
+  // Index → one option per choice, like digits of a mixed-radix number.
+  const combination = (index: number) => {
+    const gs: OutfitGarment[] = [...fixed]
     for (const c of choices) {
-      ids.push(...c[index % c.length]!)
+      gs.push(...c[index % c.length]!)
       index = Math.floor(index / c.length)
     }
-    return ids
+    return gs
   }
   // Every two garments must have styles that meet (Sport never with Elegante); pinned ones are the owner's call.
-  const meet = (gs: OutfitGarment[]) => gs.every((a, i) => gs.slice(i + 1).every(b => pinned.has(a.id) || pinned.has(b.id) || stylesMeet(a.styles, b.styles)))
+  const meet = (gs: OutfitGarment[]) => gs.every((a, i) => gs.slice(i + 1).every(b => sel.pinned.has(a.id) || sel.pinned.has(b.id) || stylesMeet(a.styles, b.styles)))
   const consider = (index: number) => {
-    const gs = pick(index)
+    const gs = combination(index)
     const key = proposalKey(gs.map(g => g.id))
     if (seen.has(key) || exclude.has(key) || !meet(gs)) return
-    if (gs.some(needsLayer) && !gs.some(g => g.slot === 'sopra_strato')) return
+    if (gs.some(sel.needsLayer) && !gs.some(g => g.slot === 'sopra_strato')) return
     seen.add(key)
-    const share = gs.filter(g => g.styles.includes(occasion.style)).length / gs.length
-    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: occasion.season, pinned }) + EXACT_STYLE_BONUS * share })
+    const share = gs.filter(g => g.styles.includes(sel.occasion.style)).length / gs.length
+    proposals.push({ garmentIds: gs.map(g => g.id), score: scoreOutfit(gs, { season: sel.occasion.season, pinned: sel.pinned }) + EXACT_STYLE_BONUS * share })
   }
   if (total <= MAX_COMBINATIONS) {
     for (let i = 0; i < total; i++) consider(i)
@@ -126,9 +162,15 @@ export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, o
     const rand = mulberry32(opts.seed ?? 1)
     for (let i = 0; i < MAX_COMBINATIONS; i++) consider(Math.floor(rand() * total))
   }
+  return proposals.sort((a, b) => b.score - a.score || proposalKey(a.garmentIds).localeCompare(proposalKey(b.garmentIds)))
+}
 
-  proposals.sort((a, b) => b.score - a.score || proposalKey(a.garmentIds).localeCompare(proposalKey(b.garmentIds)))
-  return { proposals: pickVaried(proposals, opts.count ?? 5), missing: [] }
+/** Steps: who is fixed and who fits → the options per slot → valid combinations, scored → a varied few. */
+export function generateOutfits(wardrobe: OutfitGarment[], occasion: Occasion, opts: GenerateOptions): { proposals: Proposal[], missing: Slot[] } {
+  const sel = select(wardrobe, occasion, opts)
+  const { choices, missing } = choicesFor(sel)
+  if (missing.length) return { proposals: [], missing }
+  return { proposals: pickVaried(scoreCombinations(sel, choices, opts), opts.count ?? 5), missing: [] }
 }
 
 const REUSE_PENALTY = 0.75 // per garment already shown in an earlier proposal
