@@ -69,7 +69,7 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
       <h1 class="title">Kasane</h1>
       <div class="flex items-center gap-2">
         <span class="label text-mute">{{ $t('wardrobe.count', data.length) }}</span>
-        <NuxtLink to="/impostazioni" class="grid size-11 place-items-center" :aria-label="$t('wardrobe.settings')"><Settings class="size-4" aria-hidden="true" /></NuxtLink>
+        <NuxtLink to="/impostazioni" class="flex size-11 items-center justify-end" :aria-label="$t('wardrobe.settings')"><Settings class="size-4" aria-hidden="true" /></NuxtLink>
       </div>
     </header>
     <GarmentFilters v-model="filters" />
@@ -83,7 +83,7 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
       <div class="flex" role="group" :aria-label="$t('wardrobe.perRowGroup')">
         <template v-for="(set, k) in { m: MOBILE, d: DESKTOP }" :key="k">
           <button
-            v-for="n in set" :key="n" type="button" class="label size-11 underline-offset-[5px]"
+            v-for="n in set" :key="n" type="button" class="label h-11 w-11 text-right underline-offset-[5px]"
             :class="[k === 'm' ? 'md:hidden' : 'hidden md:block', density[k] === n ? 'underline' : 'text-mute']"
             :aria-pressed="density[k] === n" :aria-label="$t('wardrobe.perRow', { n })" @click="setDensity(k, n)"
           >{{ n }}</button>
