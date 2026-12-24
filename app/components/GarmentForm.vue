@@ -2,12 +2,12 @@
 import { Plus } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 import type { GarmentPatch } from '~~/shared/schemas'
-import { STYLES, STYLE_LABELS, defaultStyles, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Season, type Slot } from '~~/shared/domain'
+import { FITS, FIT_LABELS, PATTERNS, PATTERN_LABELS, STYLES, STYLE_LABELS, defaultStyles, SECTIONS, SECTION_LABELS, SEASONS, SEASON_LABELS, SLOTS, SLOT_LABELS, type Fit, type Pattern, type Season, type Slot } from '~~/shared/domain'
 
 const props = defineProps<{ garment: GarmentDTO, defaults?: { seasons: Season[] }, submitLabel: string, busy?: boolean, errors?: Record<string, string> }>()
 const emit = defineEmits<{ save: [patch: GarmentPatch] }>()
 
-const { bySection, create } = useGarmentTypes()
+const { types, bySection, create } = useGarmentTypes()
 const { shows } = useSettings()
 
 const form = reactive({
@@ -16,7 +16,10 @@ const form = reactive({
   notes: props.garment.notes ?? '',
   colors: props.garment.colors.length ? props.garment.colors : [{ hex: '#808080', weight: 1 }],
   styles: props.garment.styles.length ? props.garment.styles : defaultStyles(props.garment.typeId),
-  seasons: props.garment.seasons.length ? props.garment.seasons : props.defaults?.seasons ?? []
+  seasons: props.garment.seasons.length ? props.garment.seasons : props.defaults?.seasons ?? [],
+  // One choice each, kept as a list for ChipGroup; empty until the owner or the AI picks.
+  pattern: props.garment.pattern ? [props.garment.pattern] : [] as Pattern[],
+  fit: props.garment.fit ? [props.garment.fit] : [] as Fit[]
 })
 
 // Picking a category fills its starting styles, unless the owner already changed them.
@@ -27,6 +30,10 @@ watch(() => form.typeId, (id, old) => {
 
 const styleOptions = STYLES.map(value => ({ value, label: STYLE_LABELS[value] }))
 const seasonOptions = SEASONS.map(value => ({ value, label: SEASON_LABELS[value] }))
+const patternOptions = PATTERNS.map(value => ({ value, label: PATTERN_LABELS[value] }))
+const fitOptions = FITS.map(value => ({ value, label: FIT_LABELS[value] }))
+// The fit only means something for what is worn on the legs.
+const isBottom = computed(() => types.value.find(t => t.id === form.typeId)?.slot === 'bottom')
 
 // The other gender's categories are hidden, but never the one this garment already has.
 const groups = computed(() => SECTIONS.map(s => ({ section: s, types: bySection.value[s].filter(t => shows(t.gender) || t.id === form.typeId) })))
@@ -49,7 +56,9 @@ function submit() {
     notes: form.notes.trim() || null,
     colors: form.colors,
     styles: form.styles,
-    seasons: form.seasons
+    seasons: form.seasons,
+    pattern: form.pattern[0] ?? null,
+    fit: isBottom.value ? form.fit[0] ?? null : null
   })
 }
 </script>
@@ -93,6 +102,8 @@ function submit() {
       <ChipGroup v-model="form.seasons" :options="seasonOptions" label="Stagione" multiple />
       <p v-if="errors?.seasons" class="pt-1.5 text-alert">{{ errors.seasons }}</p>
     </div>
+    <ChipGroup v-model="form.pattern" :options="patternOptions" label="Fantasia" />
+    <ChipGroup v-if="isBottom" v-model="form.fit" :options="fitOptions" label="Vestibilità" />
 
     <details class="group">
       <summary class="link cursor-pointer list-none"><Plus class="size-3.5 transition-transform group-open:rotate-45" aria-hidden="true" />Nome e note</summary>

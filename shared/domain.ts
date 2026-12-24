@@ -37,6 +37,15 @@ export function seasonOfMonth(m = new Date().getMonth() + 1): Season {
 }
 export const SEASON_LABELS: Record<Season, string> = { hot: 'Caldo', mild: 'Mezza stagione', cold: 'Freddo' }
 
+// What the eye reads first on a garment: a pattern makes it the outfit's statement piece.
+export const PATTERNS = ['solid', 'graphic', 'camo', 'check', 'stripes'] as const
+export type Pattern = typeof PATTERNS[number]
+export const PATTERN_LABELS: Record<Pattern, string> = { solid: 'Tinta unita', graphic: 'Grafica', camo: 'Camo', check: 'Quadri', stripes: 'Righe' }
+// How a bottom falls on the leg.
+export const FITS = ['wide', 'straight', 'slim'] as const
+export type Fit = typeof FITS[number]
+export const FIT_LABELS: Record<Fit, string> = { wide: 'Ampio', straight: 'Dritto', slim: 'Stretto' }
+
 export const SECTIONS = ['clothing', 'shoes', 'accessories'] as const
 export type Section = typeof SECTIONS[number]
 export const SECTION_LABELS: Record<Section, string> = { clothing: 'Abbigliamento', shoes: 'Scarpe', accessories: 'Accessori' }

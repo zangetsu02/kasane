@@ -1,5 +1,5 @@
 // What the API sends to the app. The server builds these from its database rows (server/utils).
-import type { Gender, GarmentColor, GarmentStatus, GenderSetting, Season, Section, Slot, Style } from './domain'
+import type { Fit, Gender, GarmentColor, GarmentStatus, GenderSetting, Pattern, Season, Section, Slot, Style } from './domain'
 
 export type Garment = {
   id: string
@@ -10,6 +10,8 @@ export type Garment = {
   colors: GarmentColor[]
   styles: Style[]
   seasons: Season[]
+  pattern: Pattern | null
+  fit: Fit | null
   notes: string | null
   brand: string | null
   sourceUrl: string | null
@@ -37,7 +39,7 @@ export type GenerateResult = { missing: Slot[], proposals: ProposalDTO[] }
 /** A link import waiting for the owner to pick a photo. */
 export type Preview = { previewId: string, name: string, brand: string | null, images: string[], suggested: number }
 
-export type Settings = { gender: GenderSetting }
+export type Settings = { gender: GenderSetting, ai: boolean }
 
 /** "Acquisti": a garment worth buying, labelled for the page; example = the owner's garments it would be worn with. */
 export type PurchaseDTO = { typeId: string, typeLabel: string, slot: Slot, hex: string, colorLabel: string, styles: Style[], seasons: Season[], unlocks: number, example: GarmentDTO[], palettes: string[] }
