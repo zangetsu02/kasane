@@ -12,13 +12,13 @@ function toggle(v: T) {
 <template>
   <fieldset>
     <legend class="label pb-2 text-mute">{{ label }}</legend>
-    <div class="flex flex-wrap gap-x-6">
+    <div class="flex flex-wrap gap-x-3 md:gap-x-6">
       <button
         v-for="o in options"
         :key="o.value"
         type="button"
         :aria-pressed="model.includes(o.value)"
-        class="label min-h-11 transition-colors"
+        class="label min-h-11 min-w-11 transition-colors"
         :class="model.includes(o.value) ? 'underline underline-offset-[6px]' : 'text-mute hover:text-ink'"
         @click="toggle(o.value)"
       >
