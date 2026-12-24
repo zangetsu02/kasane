@@ -47,6 +47,8 @@ const missingText = computed(() => {
   const occasion = { style: t(`styles.${style.value[0]!}`), season: t(`seasons.${season.value[0]!}`) }
   return t('occasion.missing', { ...occasion, needs: labels.list(missing.map(s => t(`needs.${s}`))) }, count)
 })
+// The same tile size on every card, so the buttons under them line up whatever the garment count.
+const tileColumns = computed(() => Math.max(5, ...(result.value?.proposals ?? []).map(p => p.garments.length)))
 </script>
 
 <template>
@@ -80,7 +82,7 @@ const missingText = computed(() => {
     </div>
 
     <!-- First load: the shape of the proposals, so the page never looks empty. -->
-    <div v-if="busy && !result" class="-mx-4 flex gap-0.5 overflow-hidden px-4 md:mx-0 md:grid md:grid-cols-3 md:px-0 xl:grid-cols-4" aria-busy="true" :aria-label="$t('occasion.preparing')">
+    <div v-if="busy && !result" class="-mx-4 flex gap-4 overflow-hidden px-4 md:mx-0 md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-12 md:px-0 xl:grid-cols-4" aria-busy="true" :aria-label="$t('occasion.preparing')">
       <div v-for="n in 4" :key="n" class="aspect-[3/4] w-[82%] shrink-0 animate-pulse bg-ground md:w-auto" :class="n === 4 && 'max-xl:hidden'" />
     </div>
 
@@ -98,7 +100,7 @@ const missingText = computed(() => {
       <p v-else class="label text-mute">{{ $t('occasion.count', result.proposals.length) }}</p>
       <p v-if="swapNote" class="text-mute" role="status">{{ swapNote }}</p>
       <div
-        class="-mx-4 flex snap-x snap-mandatory gap-0.5 overflow-x-auto px-4 transition-opacity md:mx-0 md:grid md:grid-cols-3 md:px-0 xl:grid-cols-4"
+        class="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 transition-opacity md:mx-0 md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-12 md:px-0 xl:grid-cols-4"
         :class="busy && !swapping && 'opacity-50'" :aria-busy="busy"
       >
         <article v-for="(p, i) in result.proposals" :key="p.key" class="w-[82%] shrink-0 snap-center md:w-auto" :aria-label="$t('occasion.proposalOf', { i: i + 1, n: result.proposals.length })">
@@ -118,9 +120,9 @@ const missingText = computed(() => {
               <p class="text-mute">{{ whyOf(p) }}</p>
             </div>
             <!-- The garments as small tiles: tap one to keep it or change it. -->
-            <div class="flex gap-0.5" role="group" :aria-label="$t('occasion.garmentsOf', { i: i + 1 })">
+            <div class="grid gap-0.5" :style="{ gridTemplateColumns: `repeat(${tileColumns}, minmax(0, 1fr))` }" role="group" :aria-label="$t('occasion.garmentsOf', { i: i + 1 })">
               <button
-                v-for="g in p.garments" :key="g.id" type="button" class="min-w-0 flex-1 outline-offset-[-1px]"
+                v-for="g in p.garments" :key="g.id" type="button" class="min-w-0 outline-offset-[-1px]"
                 :class="selectedIn(p)?.id === g.id && 'outline outline-1 outline-ink'" :aria-pressed="selectedIn(p)?.id === g.id"
                 :aria-label="nameOf(g) ?? ''" @click="toggleSelected(p, g.id)"
               >
