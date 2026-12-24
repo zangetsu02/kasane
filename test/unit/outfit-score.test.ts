@@ -50,19 +50,19 @@ describe('scoreOutfit', () => {
 describe('outfitRule', () => {
   const rule = (...items: [Slot, string][]) => outfitRule(items.map(([s, h]) => g(s, h)))
   it('names an all-neutral outfit', () => {
-    expect(rule(['top', NAVY], ['bottom', GREY], ['feet', BLACK])).toBe('Solo neutri')
+    expect(rule(['top', NAVY], ['bottom', GREY], ['feet', BLACK])).toEqual({ rule: 'neutrals', colours: [], palette: null })
   })
   it('names the single accent', () => {
-    expect(rule(['top', NAVY], ['bottom', GREY], ['feet', BLACK], ['accessories', RED])).toBe('Neutri e un accento rosso')
+    expect(rule(['top', NAVY], ['bottom', GREY], ['feet', BLACK], ['accessories', RED])).toEqual({ rule: 'oneAccent', colours: ['red'], palette: null })
   })
   it('names tone-on-tone when one hue spans two garments at different lightness', () => {
-    expect(rule(['top', LIGHT_BLUE], ['bottom', BLUE], ['feet', WHITE])).toMatch(/^Tono su tono azzurro( · Wada n\. \d+)?$/)
+    expect(rule(['top', LIGHT_BLUE], ['bottom', BLUE], ['feet', WHITE])).toMatchObject({ rule: 'toneOnTone', colours: ['light_blue'] })
   })
   it('names a complementary pair', () => {
-    expect(rule(['top', BLUE], ['bottom', ORANGE], ['feet', WHITE])).toBe('Complementari: blu e arancione')
+    expect(rule(['top', BLUE], ['bottom', ORANGE], ['feet', WHITE])).toEqual({ rule: 'complementary', colours: ['blue', 'orange'], palette: null })
   })
   it('names more than two accents', () => {
-    expect(rule(['top', RED], ['bottom', GREEN], ['feet', PURPLE])).toBe('Più accenti')
+    expect(rule(['top', RED], ['bottom', GREEN], ['feet', PURPLE])).toEqual({ rule: 'manyAccents', colours: [], palette: null })
   })
 })
 
@@ -72,13 +72,13 @@ describe('colour rules from the guide', () => {
 
   it('names and rewards a split complementary trio of equal intensity', () => {
     const trio = [g('top', hue(255)), g('bottom', hue(45)), g('feet', hue(105))]
-    expect(rule(trio)).toMatch(/^Complementari divergenti: /)
+    expect(rule(trio)).toMatchObject({ rule: 'splitComplementary' })
     expect(score(trio)).toBeGreaterThan(score([g('top', hue(255)), g('bottom', hue(330)), g('feet', hue(200))]))
   })
   it('names a triad and wants the three at the same intensity', () => {
     // One big garment each, so only the intensity differs.
     const bright = [g('top', hue(0)), g('head', hue(240)), g('feet', hue(120, 0.15, 0.75)), g('bottom', BLACK)]
-    expect(rule(bright)).toMatch(/^Triade: /)
+    expect(rule(bright)).toMatchObject({ rule: 'triad' })
     const mixed = [g('top', hue(0)), g('head', hue(240, 0.06)), g('feet', hue(120, 0.15, 0.75)), g('bottom', BLACK)]
     expect(score(bright)).toBeGreaterThan(score(mixed))
   })
@@ -89,7 +89,7 @@ describe('colour rules from the guide', () => {
   it('rewards a dark outfit with one strong accent, and says so', () => {
     // Blue, not red: black with red is one of the owner's own combinations and is named as such.
     const dark = [g('outerwear', BLACK), g('top', BLUE), g('bottom', BLACK), g('feet', BLACK)]
-    expect(rule(dark)).toBe('Scuro con accento blu')
+    expect(rule(dark)).toEqual({ rule: 'darkAccent', colours: ['blue'], palette: null })
     expect(score(dark)).toBeGreaterThan(score([g('outerwear', GREY), g('top', BLUE), g('bottom', BEIGE), g('feet', WHITE)]))
   })
   it('never pairs a loud red with a loud green', () => {
@@ -107,8 +107,8 @@ describe('colour rules from the guide', () => {
     expect(score(dark, { season: 'cold' })).toBeGreaterThan(score(light, { season: 'cold' }))
   })
   it('treats jeans, cream and olive as neutrals', () => {
-    expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'jeans'), g('feet', WHITE)])).toMatch(/^Neutri e un accento rosso( · Wada n\. \d+)?$/)
-    expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'trousers'), g('feet', WHITE)])).not.toBe('Neutri e un accento rosso')
-    expect(rule([g('top', RED), g('bottom', '#556b2f'), g('feet', '#f3ead3')])).toBe('Neutri e un accento rosso')
+    expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'jeans'), g('feet', WHITE)])).toMatchObject({ rule: 'oneAccent', colours: ['red'] })
+    expect(rule([g('top', RED), g('bottom', '#4a6a8a', 'trousers'), g('feet', WHITE)])).not.toEqual({ rule: 'oneAccent', colours: ['red'], palette: null })
+    expect(rule([g('top', RED), g('bottom', '#556b2f'), g('feet', '#f3ead3')])).toEqual({ rule: 'oneAccent', colours: ['red'], palette: null })
   })
 })

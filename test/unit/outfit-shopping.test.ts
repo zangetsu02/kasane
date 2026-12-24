@@ -84,7 +84,7 @@ describe('suggestPurchases', () => {
     ]
     const red = suggestPurchases(w, { gender: 'men' }).more.find(m => m.hex === '#832026')
     expect(red).toBeDefined()
-    expect(red!.palettes).toContain('grigio chiaro, bianco sporco e rosso scuro')
+    expect(red!.palettes).toContain('greyOffWhiteDarkRed')
   })
 
   it('adds colour: at most one neutral, never two purchases of the same colour', () => {

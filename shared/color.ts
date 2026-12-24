@@ -4,12 +4,6 @@ export const COLOR_FAMILIES = ['black', 'white', 'grey', 'beige', 'brown', 'navy
   'yellow', 'green', 'light_blue', 'blue', 'purple', 'pink'] as const
 export type ColorFamily = typeof COLOR_FAMILIES[number]
 
-export const FAMILY_LABELS: Record<ColorFamily, string> = {
-  black: 'Nero', white: 'Bianco', grey: 'Grigio', beige: 'Beige', brown: 'Marrone', navy: 'Blu scuro',
-  red: 'Rosso', orange: 'Arancione', yellow: 'Giallo', green: 'Verde', light_blue: 'Azzurro', blue: 'Blu',
-  purple: 'Viola', pink: 'Rosa'
-}
-
 export function toOklch(hex: string): { l: number, c: number, h: number } {
   const o = oklch(hex)
   if (!o) throw new Error(`Invalid colour: ${hex}`)

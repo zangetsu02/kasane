@@ -260,7 +260,7 @@ describe('generateOutfits', () => {
       g('feet', '#f5f5f5'), g('feet', '#111111')
     ]
     const r = generateOutfits(w, { style: 'casual', season: 'cold' }, {})
-    const own = r.proposals.filter(p => outfitRule(p.garmentIds.map(id => w.find(x => x.id === id)!)).startsWith('Abbinamento tuo'))
+    const own = r.proposals.filter(p => outfitRule(p.garmentIds.map(id => w.find(x => x.id === id)!)).rule === 'own')
     expect(r.proposals.length).toBe(5)
     expect(own.length).toBeGreaterThan(0)
     expect(own.length).toBeLessThanOrEqual(2)

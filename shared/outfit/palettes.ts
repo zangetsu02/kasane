@@ -7,11 +7,12 @@ import wada from './wada-combinations.json'
 export type Palette = { name: string, colors: string[], own: boolean }
 
 // The owner's combinations, sampled from their screenshots (2026-12-23). The camo band is the average of the print.
+// Named by a key the app puts in words (palettes.<name>); Wada's keep their number, a proper name.
 export const OWN_PALETTES: Palette[] = [
-  { name: 'camo, nero e rosa', colors: ['#7d6c57', '#111111', '#efacc9'] },
-  { name: 'grigio chiaro, bianco sporco e rosso scuro', colors: ['#b4b5b2', '#f5f3ef', '#832026'] },
-  { name: 'marrone, giallo e verde scuro', colors: ['#6c5744', '#e5dd34', '#3c6333'] },
-  { name: 'nero, antracite e rosso', colors: ['#111111', '#1e1e1e', '#d7242e'] }
+  { name: 'camoBlackPink', colors: ['#7d6c57', '#111111', '#efacc9'] },
+  { name: 'greyOffWhiteDarkRed', colors: ['#b4b5b2', '#f5f3ef', '#832026'] },
+  { name: 'brownYellowDarkGreen', colors: ['#6c5744', '#e5dd34', '#3c6333'] },
+  { name: 'blackAnthraciteRed', colors: ['#111111', '#1e1e1e', '#d7242e'] }
 ].map(p => ({ ...p, own: true }))
 
 // Sanzo Wada, "A Dictionary of Color Combinations" (1933): 348 combinations of 2–4 colours, numbered as in the book.

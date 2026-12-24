@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { colorFamily, FAMILY_LABELS } from '../../shared/color'
+import { colorFamily } from '../../shared/color'
 import { seasonOfMonth } from '../../shared/domain'
 import { suggestPurchases, type Purchase } from '../../shared/outfit/shopping'
 import type { PurchaseDTO, PurchasesResult } from '../../shared/types'
@@ -25,7 +25,7 @@ export function purchases(): PurchasesResult {
   const dto = (p: Purchase): PurchaseDTO => ({
     ...p,
     typeLabel: labels.get(p.typeId) ?? p.typeId,
-    colorLabel: FAMILY_LABELS[colorFamily(p.hex)],
+    family: colorFamily(p.hex),
     example: p.example.map(id => toDTO(byId.get(id)!, labels))
   })
   const value = { garments: wardrobe.length, gaps: r.gaps.map(g => ({ style: g.style, season: g.season, unlocks: g.unlocks, items: g.items.map(dto) })), more: r.more.map(dto) }

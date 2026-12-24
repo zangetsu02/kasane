@@ -1,7 +1,7 @@
-import { colorFamily, FAMILY_LABELS, isNeutral, toOklch } from '../color'
+import { colorFamily, isNeutral, toOklch, type ColorFamily } from '../color'
 import type { Season } from '../domain'
 import type { OutfitGarment } from './generate'
-import { matchPalette } from './palettes'
+import { matchPalette, type Palette } from './palettes'
 import { SLOT_WEIGHT } from './visibility'
 
 // The generator scores thousands of combinations built from the same few hex values.
@@ -52,8 +52,7 @@ const isToneOnTone = (c: Cluster) => c.garments.size >= 2 && Math.max(...c.light
 const isComplementary = (a: Cluster, b: Cluster) => Math.abs(hueDist(a.h, b.h) - 180) <= COMPLEMENT_TOLERANCE_DEG
 const isVivid = (c: Cluster) => Math.max(...c.chroma) >= VIVID
 const sameIntensity = (cs: Cluster[]) => cs.every(isVivid) || !cs.some(isVivid)
-const family = (c: Cluster) => FAMILY_LABELS[colorFamily(c.hex)].toLowerCase()
-const names = (cs: Cluster[]) => `${cs.slice(0, -1).map(family).join(', ')} e ${family(cs.at(-1)!)}`
+const family = (c: Cluster) => colorFamily(c.hex)
 
 const isTriad = (cs: Cluster[]) => cs.length === 3 && cs.every((a, i) => cs.slice(i + 1).every(b => Math.abs(hueDist(a.h, b.h) - 120) <= TRIAD_TOLERANCE_DEG))
 /** Base colour first, then the two either side of its complement; null when the trio is not split-complementary. */
@@ -80,30 +79,34 @@ function neutralLightness(garments: OutfitGarment[]): number | null {
 const isDarkWithAccent = (garments: OutfitGarment[], hues: Cluster[]) =>
   hues.length === 1 && isVivid(hues[0]!) && (neutralLightness(garments) ?? 1) < 0.4
 
-/** The colour rule behind an outfit, in words, so a proposal explains itself. */
-export function outfitRule(garments: OutfitGarment[]): string {
+type ColourRule = 'neutrals' | 'toneOnTone' | 'darkAccent' | 'oneAccent' | 'complementary' | 'twoAccents' | 'splitComplementary' | 'triad' | 'manyAccents'
+/** The colour rule behind an outfit and the colours it names; the app puts it in words (rules.<rule>). */
+export type OutfitRule = { rule: ColourRule | 'own', colours: ColorFamily[], palette: Palette | null }
+
+/** The colour rule behind an outfit, so a proposal explains itself. */
+export function outfitRule(garments: OutfitGarment[]): OutfitRule {
   const palette = matchPalette(garments)
-  if (palette?.own) return `Abbinamento tuo: ${palette.name}`
-  const rule = colourRule(garments)
+  if (palette?.own) return { rule: 'own', colours: [], palette }
   // A dictionary match says where the combination comes from; the rule still says what it is.
-  return palette ? `${rule} · ${palette.name}` : rule
+  return { ...colourRule(garments), palette }
 }
 
-function colourRule(garments: OutfitGarment[]): string {
+function colourRule(garments: OutfitGarment[]): { rule: ColourRule, colours: ColorFamily[] } {
   const hues = accentHues(garments)
-  if (hues.length === 0) return 'Solo neutri'
+  if (hues.length === 0) return { rule: 'neutrals', colours: [] }
   if (hues.length === 1) {
-    if (isToneOnTone(hues[0]!)) return `Tono su tono ${family(hues[0]!)}`
-    return isDarkWithAccent(garments, hues) ? `Scuro con accento ${family(hues[0]!)}` : `Neutri e un accento ${family(hues[0]!)}`
+    const colours = [family(hues[0]!)]
+    if (isToneOnTone(hues[0]!)) return { rule: 'toneOnTone', colours }
+    return { rule: isDarkWithAccent(garments, hues) ? 'darkAccent' : 'oneAccent', colours }
   }
   if (hues.length === 2) {
     const [a, b] = hues as [Cluster, Cluster]
-    return isComplementary(a, b) ? `Complementari: ${family(a)} e ${family(b)}` : `Due accenti: ${family(a)} e ${family(b)}`
+    return { rule: isComplementary(a, b) ? 'complementary' : 'twoAccents', colours: [family(a), family(b)] }
   }
   const split = splitComplementary(hues)
-  if (split) return `Complementari divergenti: ${names(split)}`
-  if (isTriad(hues)) return `Triade: ${names(hues)}`
-  return 'Più accenti'
+  if (split) return { rule: 'splitComplementary', colours: split.map(family) }
+  if (isTriad(hues)) return { rule: 'triad', colours: hues.map(family) }
+  return { rule: 'manyAccents', colours: [] }
 }
 
 /**

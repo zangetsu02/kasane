@@ -19,14 +19,14 @@ describe('colour palettes', () => {
   it('recognises an owner combination with close, not identical, colours', () => {
     // Light grey, off-white and dark red, as in the owner's screenshot, a few shades off.
     const o = dress(['layer', '#b0b2ae'], ['top', '#f2f0ea'], ['bottom', '#7e1f25'], ['feet', '#111111'])
-    expect(outfitRule(o)).toBe('Abbinamento tuo: grigio chiaro, bianco sporco e rosso scuro')
+    expect(outfitRule(o)).toMatchObject({ rule: 'own', palette: { name: 'greyOffWhiteDarkRed' } })
   })
 
   it('recognises a dictionary combination and names its number', () => {
     const [first] = WADA_PALETTES
     const o = dress(['top', first!.colors[0]!], ['bottom', first!.colors[1]!], ['feet', '#f5f5f5'])
     expect(matchPalette(o)?.name).toMatch(/Wada n\. \d+$/)
-    expect(outfitRule(o)).toMatch(/Wada n\. \d+$/)
+    expect(outfitRule(o).palette?.name).toMatch(/Wada n\. \d+$/)
   })
 
   it('needs every colour of the palette in the outfit', () => {
