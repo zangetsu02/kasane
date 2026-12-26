@@ -2,6 +2,17 @@
 
 A private, self-hosted wardrobe. Photograph your clothes, and Kasane cuts each one out, reads its colours and proposes outfits by explicit colour rules (neutrals plus one accent, tone-on-tone, analogous, one complementary pair) instead of an opaque model.
 
+![What to wear: five outfit proposals for streetwear in cold weather, each drawn as a figure from the cut-out garments](docs/images/what-to-wear.webp)
+
+<table>
+  <tr>
+    <td><img src="docs/images/demo.gif" alt="Demo on a phone: open a garment from the wardrobe, go back, browse outfit proposals and open one full screen" width="220"></td>
+    <td><img src="docs/images/wardrobe.webp" alt="The wardrobe, grouped by category" width="220"></td>
+    <td><img src="docs/images/garment.webp" alt="A garment's page with its category and colours" width="220"></td>
+    <td><img src="docs/images/outfit-full-screen.webp" alt="An outfit proposal full screen, ready to save" width="220"></td>
+  </tr>
+</table>
+
 - **Cutouts on your own server**: a small Python service runs [rembg](https://github.com/danielgatis/rembg); no photo leaves the machine.
 - **Outfits by rules you can switch**: formality, season, colour pairings and layering rules are settings, not a black box.
 - **Import from a shop link**: paste a product page and Kasane fetches the photos through a sandboxed headless browser.
