@@ -68,3 +68,7 @@ rembg/.venv/bin/pytest -q -c rembg/pytest.ini --rootdir rembg rembg/tests
 ```
 
 `PRODUCT.md` describes who the app is for and what it must do; `DESIGN.md` the visual system.
+
+## License
+
+MIT, see `LICENSE`.
