@@ -12,7 +12,7 @@ import { readImage, removeImage, writeImage } from './storage'
 /** describe: what the AI adds to a fresh cutout (only empty fields). */
 export type QueueDeps = { removeBg: (buf: Buffer) => Promise<Buffer>, describe?: (g: Fillable, cutout: Buffer) => Promise<Partial<Fillable>> }
 
-// The homeserver (i7-7700, two models) takes ~40 s on a photo: 60 s left no room for a big one.
+// On a CPU-only server both models take ~40 s on a photo: 60 s left no room for a big one.
 const REMBG_TIMEOUT_MS = 180_000
 
 /** Neither sharp nor rembg can decode the file. */

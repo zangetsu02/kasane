@@ -107,19 +107,19 @@ describe('readProductPage', () => {
   })
   it('blocks service workers and websockets to private hosts', async () => {
     const { deps, browser, ctx } = fakeBrowser()
-    deps.isPublicHost = async h => h !== '192.168.178.1'
+    deps.isPublicHost = async h => h !== '192.168.1.1'
     await readProductPage(url, deps)
     expect(browser.newContext).toHaveBeenCalledWith(expect.objectContaining({ serviceWorkers: 'block' }))
     const handler = (ctx.routeWebSocket.mock.calls[0] as unknown as [unknown, (ws: unknown) => Promise<void>])[1]
     const ws = (u: string) => ({ url: () => u, close: vi.fn(async () => {}), connectToServer: vi.fn() })
-    const home = ws('ws://192.168.178.1:8080/'); await handler(home)
+    const home = ws('ws://192.168.1.1:8080/'); await handler(home)
     const shop = ws('wss://www.zara.com/live'); await handler(shop)
     expect(home.close).toHaveBeenCalled(); expect(home.connectToServer).not.toHaveBeenCalled()
     expect(shop.connectToServer).toHaveBeenCalled()
   })
   it('refuses a page that redirected to a private host', async () => {
-    const { deps } = fakeBrowser({ landedOn: 'http://192.168.178.1/' })
-    deps.isPublicHost = async h => h !== '192.168.178.1'
+    const { deps } = fakeBrowser({ landedOn: 'http://192.168.1.1/' })
+    deps.isPublicHost = async h => h !== '192.168.1.1'
     await expect(readProductPage(url, deps)).rejects.toMatchObject({ statusCode: 422 })
   })
 })

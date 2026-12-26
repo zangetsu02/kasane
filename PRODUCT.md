@@ -29,7 +29,7 @@ A private, self-hosted wardrobe: photos are cut out automatically on the owner's
 - Bulk first run: the owner uploads many photos at once (the whole wardrobe), then confirms drafts one by one in "Da rivedere".
 - Photos come from the phone camera or gallery and from the PC; backgrounds are beds, floors, hangers.
 - Daily use: pick formality and season, optionally pin a garment ("parti da…"), browse proposals, save or tweak.
-- Runs on the owner's Proxmox homelab, reached over the LAN or Tailscale; installable PWA.
+- Self-hosted on the owner's own server, reached over the home network or a VPN; installable PWA.
 
 ## Capabilities and Constraints
 

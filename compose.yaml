@@ -19,7 +19,7 @@ services:
     build: ./rembg
     environment:
       REMBG_MODEL: isnet-general-use
-    mem_limit: 3g # two models; at 1.5g a cutout thrashed past the 60 s timeout on the homeserver
+    mem_limit: 3g # two models: at 1.5g a cutout on a CPU-only server ran past the timeout
     restart: unless-stopped
 
   # Reads shop pages for the link import: shops block plain server requests, a real browser gets through.
@@ -29,7 +29,7 @@ services:
       CONCURRENT: 1
       TIMEOUT: 60000
     mem_limit: 1536m
-    # Its own subnet, so the host firewall can cut it off from the home network (deploy/README.md).
+    # Its own subnet, so the host firewall can cut it off from the home network (README.md).
     networks: [shop]
     restart: unless-stopped
 

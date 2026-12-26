@@ -6,7 +6,7 @@ const resolvesTo = (...ips: string[]) => async () => ips
 
 describe('assertPublicUrl', () => {
   it('rejects http, localhost, IP literals and garbage', async () => {
-    for (const u of ['http://www.zara.com/x', 'https://localhost/x', 'https://192.168.178.165/x', 'https://[::1]/x', 'non è un link']) {
+    for (const u of ['http://www.zara.com/x', 'https://localhost/x', 'https://192.168.1.10/x', 'https://[::1]/x', 'non è un link']) {
       await expect(assertPublicUrl(u, resolvesTo('23.45.67.89'))).rejects.toMatchObject({ statusCode: 400, message: MSG })
     }
   })
@@ -44,7 +44,7 @@ describe('isPublicHost', () => {
       let ip = '23.45.67.89'
       const lookup = async () => [ip]
       expect(await isPublicHost('evil.example', lookup, cache)).toBe(true)
-      ip = '192.168.178.165'
+      ip = '192.168.1.10'
       expect(await isPublicHost('evil.example', lookup, cache)).toBe(true)
       vi.advanceTimersByTime(6 * 60_000)
       expect(await isPublicHost('evil.example', lookup, cache)).toBe(false)
