@@ -11,7 +11,9 @@ useHead({ title: () => t('purchases.title') })
 
 // Lazy: the page draws at once and shows its shape while the server tries the purchases.
 const { data, status, refresh } = useFetch<PurchasesResult>('/api/purchases', { lazy: true })
-const outfits = (n: number) => t('purchases.outfits', n)
+// 16.112 rather than 16112: a long bare number reads as a glitch.
+const count = (key: string, n: number) => t(key, { n: n.toLocaleString(locale.value) }, n)
+const outfits = (n: number) => count('purchases.outfits', n)
 // "your 'camo, black and pink'" for the owner's own, the book number for Wada's; two named, the rest counted.
 const combinations = (names: string[]) => {
   const [a, b] = names.slice(0, 2).map(n => n.startsWith('Wada') ? n : t('purchases.yours', { name: palette(n) }))
@@ -75,7 +77,7 @@ const occasionsText = (p: Piece) => t('purchases.opens', { occasions: list(p.occ
           <div class="space-y-2">
             <div class="flex items-baseline justify-between gap-4 md:block md:space-y-1">
               <h2 class="label">{{ i + 1 }} · {{ what(p) }}</h2>
-              <p class="label text-mute">{{ $t('purchases.gains', p.unlocks) }}</p>
+              <p class="label text-mute">{{ count('purchases.gains', p.unlocks) }}</p>
             </div>
             <p v-if="p.occasions.length" class="text-mute">{{ occasionsText(p) }}</p>
             <p v-if="p.with.length" class="text-mute">{{ $t('purchases.together', { items: list(p.with.map(what)) }) }}</p>

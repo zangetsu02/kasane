@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Maximize2 } from '@lucide/vue'
+import { Loader2, Maximize2 } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 import { BODY_ORDER, type Style, type Season, type Slot } from '~~/shared/domain'
 import { addGarment, validateOutfit } from '~~/shared/outfit/validate'
@@ -50,7 +50,7 @@ const viewing = ref(false)
       </div>
       <div v-else class="grid aspect-[3/4] place-items-center bg-studio"><span class="label text-mute">{{ $t('builder.empty') }}</span></div>
       <input v-model="name" class="field" :placeholder="$t('common.optionalName')" :aria-label="$t('builder.name')">
-      <button class="btn btn-primary w-full" :disabled="!check.ok || busy" @click="save">{{ $t('builder.save') }}</button>
+      <button class="btn btn-primary w-full" :disabled="!check.ok || busy" :aria-busy="busy" @click="save"><Loader2 v-if="busy" class="size-3.5 animate-spin" aria-hidden="true" />{{ $t('builder.save') }}</button>
       <p v-if="reason" class="label text-mute">{{ reason }}</p>
     </aside>
     <OutfitViewer v-if="viewing && picked.length" :garments="picked" :title="name || $t('common.outfit')" @close="viewing = false" />

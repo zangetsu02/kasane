@@ -21,8 +21,14 @@ body { @apply bg-paper text-ink text-sm antialiased; font-feature-settings: "tnu
 input, textarea { caret-color: var(--color-ink); }
 * { scrollbar-color: var(--color-line) transparent; scrollbar-width: thin; }
 
-/* Density switch: the grid crossfades instead of jumping. */
+/* Pages and the density switch crossfade instead of jumping; the opened garment travels to its page. */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+::view-transition-group(garment) { animation-duration: 420ms; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+::view-transition-old(garment), ::view-transition-new(garment) { height: 100%; object-fit: contain; }
+/* <Transition name="fade">: content that arrives after the page (lazy lists) fades in instead of popping. */
+.fade-enter-active { transition: opacity 260ms cubic-bezier(.16, 1, .3, 1); }
+.fade-leave-active { transition: opacity 150ms ease-out; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 @utility title {

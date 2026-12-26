@@ -8,6 +8,7 @@ useHead({
 
 <template>
   <NuxtRouteAnnouncer />
+  <NuxtLoadingIndicator color="#111111" :height="2" :throttle="150" />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

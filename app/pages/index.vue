@@ -96,6 +96,8 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
       </div>
     </div>
 
+    <!-- A filter change keeps the old grid, dimmed, until the new one arrives. -->
+    <div class="transition-opacity duration-200" :class="status === 'pending' && 'opacity-40'" :aria-busy="status === 'pending'">
     <section v-for="s in sections" :key="s.id" class="mt-4" :aria-label="s.heading ?? $t('common.uncategorised')">
       <h2 v-if="s.heading" class="label border-t border-line pb-2 pt-6 text-mute">{{ s.heading }}</h2>
       <div class="grid gap-x-0.5" :class="gridClass">
@@ -107,6 +109,7 @@ const gridClass = computed(() => [MOBILE_COLS[density.value.m], DESKTOP_COLS[den
         </div>
       </div>
     </section>
+    </div>
 
     <div v-if="status !== 'pending' && !data.length" class="flex flex-col items-center gap-5 py-24 text-center">
       <template v-if="Object.values(filters).some(Boolean)">

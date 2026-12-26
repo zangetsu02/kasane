@@ -8,6 +8,7 @@ import type { GarmentPatch } from '~~/shared/schemas'
 definePageMeta({ path: '/capi/:id' })
 
 const route = useRoute()
+useState<string | null>('opened-garment').value = route.params.id as string // a deep link still lands back on its tile
 const id = route.params.id as string
 const { data: garment, error, refresh } = await useFetch<GarmentDTO>(`/api/garments/${id}`)
 const { t } = useI18n()
@@ -53,7 +54,7 @@ async function remove() {
   <section v-if="garment" class="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-16">
     <div>
       <NuxtLink to="/" class="link -mt-3 md:hidden"><ArrowLeft class="size-3.5" aria-hidden="true" />{{ $t('nav.wardrobe') }}</NuxtLink>
-      <GarmentImage :garment="garment" class="aspect-[4/5] md:sticky md:top-6" />
+      <GarmentImage :garment="garment" class="aspect-[4/5] md:sticky md:top-6" style="view-transition-name: garment" />
     </div>
     <div class="space-y-8">
       <NuxtLink to="/" class="link hidden md:inline-flex"><ArrowLeft class="size-3.5" aria-hidden="true" />{{ $t('nav.wardrobe') }}</NuxtLink>
@@ -84,6 +85,7 @@ async function remove() {
           <p v-if="saved" class="label" role="status">{{ $t('common.saved') }}</p>
         </div>
         <NuxtLink :to="{ path: '/outfit/nuovo', query: { items: garment.id } }" class="btn btn-primary w-full">{{ $t('garment.makeOutfit') }}</NuxtLink>
+        <Transition name="fade">
         <div v-if="outfits.length" class="space-y-2">
           <h2 class="label">{{ $t('garment.inOutfits', outfits.length) }}</h2>
           <div class="grid grid-cols-3 gap-0.5">
@@ -92,6 +94,7 @@ async function remove() {
             </NuxtLink>
           </div>
         </div>
+        </Transition>
       </template>
       <template v-else>
         <GarmentForm :key="garment.cutoutPath ?? ''" :garment="garment" :submit-label="$t('garment.saveChanges')" :busy="busy" :errors="errors" @save="save">

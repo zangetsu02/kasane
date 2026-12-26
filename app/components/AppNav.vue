@@ -14,7 +14,9 @@ const route = useRoute()
 </script>
 
 <template>
+  <!-- Its own transition layer: the menu stays still while the page under it changes. -->
   <nav
+    style="view-transition-name: nav"
     class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]
       md:static md:border-0 md:pb-0"
     :aria-label="$t('nav.label')"

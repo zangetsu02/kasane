@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   modules: ['@nuxt/eslint', '@ui-sdk/vue', '@nuxtjs/i18n'],
   // Personal PWA behind Tailscale: no SEO, and client-only avoids hydration issues with localStorage.
   ssr: false,
+  // Page changes crossfade, and the garment opened from the grid grows into its page (Nuxt skips it under reduced motion).
+  experimental: { viewTransition: true },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
   runtimeConfig: {

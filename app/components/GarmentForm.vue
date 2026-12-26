@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { Loader2, Plus } from '@lucide/vue'
 import type { GarmentDTO } from '~~/shared/types'
 import type { GarmentPatch } from '~~/shared/schemas'
 import { FITS, PATTERNS, STYLES, defaultStyles, SECTIONS, SEASONS, SLOTS, type Fit, type Pattern, type Season, type Slot } from '~~/shared/domain'
@@ -124,7 +124,7 @@ function submit() {
     </details>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-      <button type="submit" class="btn btn-primary sm:min-w-44" :disabled="busy">{{ submitLabel }}</button>
+      <button type="submit" class="btn btn-primary sm:min-w-44" :disabled="busy" :aria-busy="busy"><Loader2 v-if="busy" class="size-3.5 animate-spin" aria-hidden="true" />{{ submitLabel }}</button>
       <slot name="actions" />
     </div>
   </form>

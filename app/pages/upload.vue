@@ -101,7 +101,7 @@ const failure = (e: unknown) => apiError(e, t, (e as Error | null)?.message ?? t
         <p v-if="!queue.length" class="text-mute">{{ $t('upload.nothingWaiting') }}</p>
         <ul v-else class="grid grid-cols-3 gap-0.5 sm:grid-cols-4">
           <li v-for="g in queue.slice(0, 8)" :key="g.id" class="min-w-0">
-            <GarmentImage :garment="g" thumb class="aspect-[3/4]" :class="g.status === 'processing' && 'opacity-50'" />
+            <GarmentImage :garment="g" thumb class="aspect-[3/4]" :class="g.status === 'processing' && 'animate-pulse opacity-60'" />
             <p class="label flex items-center gap-1 truncate px-1 pb-2 pt-1.5" :class="g.status !== 'review' && 'text-mute'">
               <span class="truncate" :class="g.status === 'error' && 'text-alert'">{{ g.status === 'processing' ? $t('upload.cutting') : g.status === 'error' ? $t('upload.cutFailed') : (g.name || typeName(g) || $t('common.garment')) }}</span>
               <AiTag v-if="g.status === 'review' && g.suggested.length" class="!ml-0 shrink-0" />
